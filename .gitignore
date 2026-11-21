@@ -1,0 +1,18 @@
+# 自测生成的 Chrome 用户目录（smoke.js 自动重建）
+_dev/profile/
+
+# 自测截图（可重新生成）
+_shots/
+
+# 日志与临时文件
+*.log
+*.tmp
+
+# 系统与编辑器垃圾
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+.idea/
+.vscode/
+node_modules/

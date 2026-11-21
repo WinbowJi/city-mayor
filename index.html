@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的城市 · 2.5D 城市经营</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="world"></canvas>
+
+  <header id="topbar">
+    <div class="brand"><span class="brand-mark">市</span><span class="brand-text">我的城市</span></div>
+    <div id="statChips" class="chips"></div>
+    <div class="clock">
+      <div class="dateline">
+        <span id="dateText" class="date">第 1 年 1 月 1 日</span>
+        <span id="clockText" class="tclock">06:00</span>
+      </div>
+      <div class="speedrow">
+        <button class="sp" data-speed="0" title="暂停 (空格)">❚❚</button>
+        <button class="sp active" data-speed="1" title="1×：5 分钟一天">1×</button>
+        <button class="sp" data-speed="2">2×</button>
+        <button class="sp" data-speed="4">4×</button>
+        <button class="sp" data-speed="8">8×</button>
+        <button class="sp" data-speed="16">16×</button>
+        <button class="sp" data-speed="32">32×</button>
+        <button class="sp" data-speed="64">64×</button>
+        <button class="sp" data-speed="128">128×</button>
+        <button class="sp sp-custom" id="btnCustomSpeed" title="自定义速度">自定义</button>
+        <input class="sp-speed-input hidden" id="customSpeedInput" type="number" min="0.1" max="100000" step="0.1" value="1" title="自定义速度（0.1~100000 倍）">
+      </div>
+      <div class="progress"><i id="dayBar"></i></div>
+    </div>
+    <div class="topbtns">
+      <button id="btnBgRun" class="tb" title="仅当前页面可见时推进">后台运行：关</button>
+      <button id="btnSeed" class="tb" title="查看/复制地图种子">种子</button>
+      <button id="btnSave" class="tb">存档</button>
+      <button id="btnMenu" class="tb">菜单</button>
+    </div>
+  </header>
+
+  <aside id="toolbar"></aside>
+  <aside id="sidepanel"></aside>
+  <div id="infoPanel" class="hidden"></div>
+  <div id="layerbar"></div>
+  <div id="toasts"></div>
+  <div id="modalRoot"></div>
+
+  <div id="startScreen">
+    <div class="start-card">
+      <div class="start-kicker">城市经营 · 2.5D</div>
+      <h1>我的<span class="gold">城市</span></h1>
+      <p class="start-sub">一座海中央的小岛交到你手上：四面是海，岛的<b>大小与形状由种子决定</b>。开荒、修路、划区、通水通电——地不够用，就填海造陆。</p>
+
+      <div class="setup">
+        <div class="setup-row">
+          <span class="setup-label">地图种子</span>
+          <input id="seedInput" class="seedinput" value="20261115" maxlength="10" spellcheck="false">
+          <span id="seedHint" class="setup-hint">岛的大小、形状、地块与地图尺寸，全部由种子决定</span>
+        </div>
+      </div>
+
+      <div class="modes">
+        <button class="mode" data-mode="manage">
+          <b>经营模式</b>
+          <span>预算有限，钱要算着花；赤字时不能动工</span>
+        </button>
+        <button class="mode" data-mode="sandbox">
+          <b>沙盒模式</b>
+          <span>资金无限，随便造，只看城市怎么长大</span>
+        </button>
+      </div>
+
+      <div class="start-foot">
+        <button id="btnContinue" class="ghost hidden">继续上次存档</button>
+        <button id="btnStartSave" class="ghost">存档管理 / 导入</button>
+        <div class="start-tip">开局：开荒 3 块 → 修路接到市政厅 → 划住宅区 → 建小型水站和风力发电机 → 划商业区。地图边缘都是海，想扩地就用「填海造陆」（需紧邻陆地，越深越贵）。</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/defs.js"></script>
+<script src="js/mapgen.js"></script>
+<script src="js/render.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
