@@ -175,6 +175,10 @@
       }
     }
 
+    /* 城市污染指数：取已开发地块（口径与污染图层一致）的平均局部污染。
+     * 不按全岛平均，否则大面积未开发地会把指数稀释到恒为 0，
+     * 顶部污染指示与 wellbeing 的污染惩罚将完全失效。 */
+    let polSum = 0, polN = 0;
     for (i = 0; i < tiles.length; i++) {
       t = tiles[i];
       if (t.terrain === 'sea') { t.value = 0; continue; }
@@ -189,7 +193,9 @@
       if (t.coast) v += 16;
       if (t.terrain === 'beach') v += 4;
       t.value = Math.round(CM.clamp(v, 6, 180));
+      if (t.cleared || t.road || t.zone || t.building) { polSum += t.pollution; polN++; }
     }
+    st.pollution = polN ? Math.round(CM.clamp(polSum / polN, 0, 100)) : 0;
 
     st.summary = {
       cap: cap, jobs: jobs, resN: resN, ciN: ciN, roads: roads,
