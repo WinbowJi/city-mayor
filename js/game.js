@@ -443,6 +443,9 @@
     window.addEventListener('keydown', function (e) {
       const st = G.state;
       if (!st) return;
+      /* 焦点在输入控件上时让按键归输入框，避免自定义速度打字时误触变速、暂停与切工具 */
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target.isContentEditable) return;
       const k = e.key.toLowerCase();
       if (e.key === 'Escape') {
         if (CM.ui.modalOpen) return;
