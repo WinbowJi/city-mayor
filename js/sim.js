@@ -59,7 +59,7 @@
       if (!b) continue;
       const d = bdef(b);
       if (!d || !d.svc) continue;
-      if (CM.PUB[b.kind] && b.kind === 'park') parks++;
+      if (CM.PUB[b.kind] && d.svc === 'park') parks++;
 
       let acc = false;
       for (let k = 0; k < 4; k++) {
