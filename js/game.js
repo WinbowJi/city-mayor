@@ -525,7 +525,8 @@
     st.selected = st.selectedIdx >= 0 ? st.tiles[st.selectedIdx] : null;
     st.hover = null;
     st.paused = false;
-    st.speed = st.speed || 1;
+    /* speed=0 是合法暂停态，|| 1 会把它误恢复成运行；与 validateImport 的 typeof 守卫一致 */
+    st.speed = typeof st.speed === 'number' ? st.speed : 1;
     if (st.bgRun == null) st.bgRun = G.getBgPref();
     delete st.selectedIdx;
 
