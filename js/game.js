@@ -462,6 +462,9 @@
         else G.setSpeed(G._sp || 1);
         return;
       }
+      /* 弹窗打开时屏蔽数字变速、镜头平移与切工具，避免遮挡下误改底层游戏状态
+         （Escape、空格已在上方各自处理弹窗语义） */
+      if (CM.ui.modalOpen) return;
       if (e.key === '0') G.setSpeed(0);
       if (e.key === '1') G.setSpeed(1);
       if (e.key === '2') G.setSpeed(2);
