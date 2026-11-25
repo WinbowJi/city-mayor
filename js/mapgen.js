@@ -268,8 +268,6 @@
         tiles[i].terrain = 'sea';
         tiles[i].seaDepth = null;
         pruned++;
-      } else if (!tiles[i].__islet) {
-        tiles[i].__islet = 1;
       }
     }
     for (let c = 0; c < sizes.length; c++) if (c !== hallCid && sizes[c] >= 4) islets++;

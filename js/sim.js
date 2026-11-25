@@ -354,14 +354,12 @@
   /* ---------- 一天 ---------- */
   function tick(st) {
     st.day += 1;
-    /* 更新月度统计用不到，直接按天算 */
     recompute(st);
     economy(st);
     population(st);
     development(st);
     recompute(st);
     wellbeing(st);
-    st.monthTick = (st.monthTick || 0) + 1;
   }
 
   /* ---------- 日历 ---------- */
