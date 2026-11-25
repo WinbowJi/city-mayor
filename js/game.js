@@ -441,6 +441,11 @@
     }, { passive: false });
 
     window.addEventListener('keydown', function (e) {
+      /* Esc 关弹窗优先级最高：开始界面（尚无对局）也要能关，因此放在 st 判空之前 */
+      if (e.key === 'Escape' && CM.ui.modalOpen) {
+        CM.ui.closeModal();
+        return;
+      }
       const st = G.state;
       if (!st) return;
       /* 焦点在输入控件上时让按键归输入框，避免自定义速度打字时误触变速、暂停与切工具 */
@@ -450,7 +455,6 @@
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toLowerCase();
       if (e.key === 'Escape') {
-        if (CM.ui.modalOpen) return;
         G.setTool('select');
         G.select(null);
         return;
@@ -463,7 +467,7 @@
         return;
       }
       /* 弹窗打开时屏蔽数字变速、镜头平移与切工具，避免遮挡下误改底层游戏状态
-         （Escape、空格已在上方各自处理弹窗语义） */
+         （Esc 关弹窗在监听器最前面处理，空格的弹窗语义在上方处理） */
       if (CM.ui.modalOpen) return;
       if (e.key === '0') G.setSpeed(0);
       if (e.key === '1') G.setSpeed(1);

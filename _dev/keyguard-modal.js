@@ -1,5 +1,5 @@
 /* 弹窗快捷键守卫回归：modalOpen 期间数字变速/WASD 与方向键平移/QE 切工具一律屏蔽，
- * Escape 与空格保持各自既有弹窗语义；弹窗关闭后快捷键立即恢复。
+ * 空格保持弹窗内屏蔽语义，Escape 改为关闭弹窗（等同继续/关闭按钮）；弹窗关闭后快捷键立即恢复。
  * 真实 Chrome 无头跑，失败时退出码 1，并截图到 _shots/。 */
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -129,22 +129,32 @@ function httpJson(url) {
     const afterW = await key({ key: 'w' });
     check('弹窗内 w 键不平移视角', afterW.camX === base.camX && afterW.camY === base.camY);
 
-    /* 4. Escape 与空格维持既有弹窗语义：Escape 无操作、空格拦截默认动作且不切换暂停 */
-    const toolBeforeEsc = await js('CM.game.state.tool');
-    const escInModal = await key({ key: 'Escape' });
-    check('弹窗内 Escape 不切工具且不关弹窗',
-      escInModal.tool === toolBeforeEsc && await js('CM.ui.modalOpen === true'));
+    /* 4. 空格维持弹窗屏蔽语义；Escape 改为关闭弹窗并恢复运行（等同“继续游戏”按钮） */
     const spaceInModal = await key({ key: ' ' });
     check('弹窗内空格拦截页面默认动作', spaceInModal.prevented === true);
     check('弹窗内空格不改变速度', spaceInModal.speed === base.speed);
+    check('空格后弹窗仍保持打开', await js('CM.ui.modalOpen === true'));
+    const toolBeforeEsc = await js('CM.game.state.tool');
+    const pausedBeforeEsc = await js('CM.game.state.paused');
+    const escInModal = await key({ key: 'Escape' });
+    check('弹窗内 Escape 关闭弹窗', await js('CM.ui.modalOpen === false'));
+    check('弹窗内 Escape 不切工具', escInModal.tool === toolBeforeEsc);
+    check('Esc 关弹窗后自动恢复运行',
+      pausedBeforeEsc === true && await js('CM.game.state.paused === false'));
 
-    /* 5. 关闭弹窗（等同“继续游戏”按钮）后快捷键立即恢复 */
-    await js('CM.ui.closeModal(); CM.game.state.paused = false;');
-    check('弹窗已关闭', await js('CM.ui.modalOpen === false'));
+    /* 5. 弹窗关闭后快捷键立即恢复 */
     check('关窗后数字键恢复变速', (await key({ key: '3' })).speed === 4);
     check('关窗后 e 键恢复切工具', (await key({ key: 'e' })).tool === 'road');
     const camAfterModal = await js('CM.renderer.cam.x');
     check('关窗后 d 键恢复平移', Math.abs((await key({ key: 'd' })).camX - (camAfterModal - 46)) < 0.001);
+
+    /* 6. 开始界面（无对局）弹窗也能 Esc 关闭：覆盖 st 判空之前的监听路径 */
+    await js('CM.game.toStart()');
+    check('已回到开始界面（无对局）', await js('CM.game.state === null'));
+    await js('CM.ui.showSave(null)');
+    check('开始界面存档弹窗已打开', await js('CM.ui.modalOpen === true'));
+    await js("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))");
+    check('开始界面弹窗 Esc 可关闭', await js('CM.ui.modalOpen === false'));
 
     check('页面无脚本/控制台报错', errors.length === 0, errors.join(' | '));
 

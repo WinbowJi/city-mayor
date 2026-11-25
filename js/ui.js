@@ -401,7 +401,7 @@
       html += '<button class="mbtn" data-import="' + slot + '"><b>存入「' + CM.game.slotName(slot) + '」</b><span>覆盖该槽位，之后可从存档界面读取</span></button>';
     });
     html += '</div><div class="mrow"><button id="impCancel">取消</button></div>';
-    U.openModal(html);
+    U.openModal(html, playing ? function () { state.paused = false; } : null);
     CM.$$('[data-import]', U.els.modalRoot).forEach(function (b) {
       b.addEventListener('click', function () {
         const choice = b.dataset.import;
@@ -436,7 +436,7 @@
       CM.esc(location.origin + location.pathname + '?start=' + encodeURIComponent(state.mode) + '&seed=' + encodeURIComponent(seed)) +
       '</code></p>' +
       '<div class="mrow"><button id="seedClose">关闭</button></div>';
-    U.openModal(html);
+    U.openModal(html, function () { state.paused = false; });
     state.paused = true;
 
     function copy(text, label) {
@@ -483,7 +483,7 @@
       '<input type="file" id="svImportFile" accept=".json,application/json" class="hidden">' +
       '</div>';
     html += '<div class="mrow"><button id="svClose">关闭</button></div>';
-    U.openModal(html);
+    U.openModal(html, playing ? function () { state.paused = false; } : null);
     if (playing) state.paused = true;
     CM.$('#svClose', U.els.modalRoot).addEventListener('click', function () { U.closeModal(); if (playing) state.paused = false; });
     const exportCur = CM.$('#svExportCur', U.els.modalRoot);
@@ -548,7 +548,7 @@
       '<button class="mbtn" id="mHelp"><b>玩法说明</b><span>核心机制与数值含义</span></button>' +
       '<button class="mbtn" id="mRestart"><b>重新开始</b><span>放弃当前城市，回到开始界面</span></button>' +
       '</div>';
-    U.openModal(html);
+    U.openModal(html, function () { state.paused = false; });
     state.paused = true;
     CM.$('#mResume', U.els.modalRoot).addEventListener('click', function () { U.closeModal(); state.paused = false; });
     CM.$('#mBg', U.els.modalRoot).addEventListener('click', function () {
@@ -572,7 +572,7 @@
       '<p><b>5. 钱来自税收。</b>住宅提供人口、商业和工业提供岗位；月收入＝人口税＋岗位税，维护费每月扣。经营模式里金库为负时不能继续动工。</p>' +
       '<p><b>6. 沙盒模式</b>资金无限，适合试验布局、看城市长大。</p>' +
       '<div class="mrow"><button id="hpClose" class="primary">知道了</button></div>';
-    U.openModal(html);
+    U.openModal(html, function () { state.paused = false; });
     state.paused = true;
     CM.$('#hpClose', U.els.modalRoot).addEventListener('click', function () {
       U.closeModal();
