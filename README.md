@@ -178,6 +178,7 @@ js/main.js          启动与错误兜底
   - `node _dev/island.js`：多种子的岛屿统计、尺寸范围、连通性与确定性检查。
   - `node _dev/greenrate.js`：绿地率统计回归（街心公园 / 中央公园 / 社区服务中心都必须计入 parks 与绿地率），纯 Node 无头断言，失败时退出码 1。
   - `node _dev/keyguard-modifiers.js`：快捷键修饰键守卫回归（Ctrl/Meta/Alt 组合键不触发变速、暂停、切工具与视角平移，普通按键照常生效），无头 Chrome 断言并截图，失败时退出码 1。
+  - `node _dev/paint-drag-out.js`：画笔工具（道路/区划等）按住拖出地图边界、经过 `pick()` 返回 null 的屏幕区域时不抛异常，松开后拖拽状态正常清理且后续刷地照常生效，无头 Chrome 断言并截图，失败时退出码 1。
   - `node _dev/seedparams.js`：打印每个种子的岛参数（半径/拉伸/朝向/抖动/沙滩带）与最终地图尺寸，用于确认"尺寸形状由种子决定"。
   - `node _dev/perf.js`：渲染性能基准（一帧成本、分阶段耗时、模拟日成本）；`js/render.js` 里有 `CM.PROFILE` 开关可开分阶段计时。
   - `node _dev/pixcheck.py`：把截图转成 ASCII + 亮度统计，用来确认"海中央一座岛"与昼夜明暗。

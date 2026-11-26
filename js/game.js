@@ -412,11 +412,12 @@
 
       if (G.drag && PAINT_TOOLS[G.drag.tool] && !G.drag.blocked) {
         G.drag.moved = true;
-        if (!G.drag.last || G.drag.last === t) return;
+        /* 光标移出网格时 pick() 返回 null：本帧跳过，保留 last 等回到地图再续画 */
+        if (!t || !G.drag.last || G.drag.last === t) return;
         lineTiles(G.drag.last, t, function (tt) {
           if (tt && applyTool(tt, G.drag.tool)) G.drag.last = tt;
         });
-        if (t) G.drag.last = t;
+        G.drag.last = t;
       }
     });
 
