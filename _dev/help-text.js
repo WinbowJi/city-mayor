@@ -108,6 +108,11 @@ function httpJson(url) {
     check('文案不再出现不存在的河流', text.indexOf('河流') < 0);
     check('文案不再使用含糊的水域说法', text.indexOf('水域') < 0);
     check('文案明确海面不能建', text.indexOf('海面不能建') >= 0);
+    /* 速度档位文案必须与顶栏实际档位（CM.SPEEDS）同步，防止再次停在旧档位 16× */
+    const maxSpeed = await js('CM.SPEEDS[CM.SPEEDS.length - 1]');
+    check('速度文案顶格档位与 CM.SPEEDS 一致', text.indexOf(maxSpeed + '×') >= 0, 'max=' + maxSpeed);
+    check('速度文案提及自定义倍率', text.indexOf('自定义倍率') >= 0);
+    check('速度文案不再停在 16× 旧表述', text.indexOf('2×/4×/8×/16×') < 0);
     check('页面无脚本/控制台报错', errors.length === 0, errors.join(' | '));
 
     const stamp = new Date();
