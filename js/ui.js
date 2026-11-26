@@ -95,6 +95,9 @@
     const applyCustomSpeed = function () {
       const v = parseFloat(U.els.speedInput.value);
       if (!isFinite(v) || v <= 0) { U.toast('请输入大于 0 的速度倍率', 'bad'); return; }
+      /* 开始界面无对局时输入框仍可能被 Tab 聚焦触发 change/回车：没有 state 可设，直接忽略，
+         否则下一行 CM.game.state.speed 会对 null 解引用并抛出 TypeError（触发全局错误兜底）。 */
+      if (!CM.game.state) return;
       CM.game.setSpeed(Math.min(CM.MAX_SPEED, v));
       U.toast('自定义速度：' + CM.game.state.speed + '×（约 ' + (CM.DAY_SECONDS / CM.game.state.speed / 60).toFixed(2) + ' 分钟一天）', 'good');
     };
