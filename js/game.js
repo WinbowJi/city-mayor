@@ -599,6 +599,13 @@
     /* 引导字段缺失会在首次操作的 tutCheck 中空指针，按新局默认值补齐并视为已完成 */
     if (!st.tut) st.tut = { step: 0, cleared: 0, sawLayer: false };
     if (typeof st.tutDone !== 'boolean') st.tutDone = true;
+    /* 模式非法会在 showMenu 的 CM.MODE[mode] 处解引用崩溃；
+     * 经济/人口标量缺失或非有限数会让首次月结把金库与人口污染成 NaN，按新局默认值补齐 */
+    if (st.mode !== 'manage' && st.mode !== 'sandbox') st.mode = 'manage';
+    if (typeof st.taxRate !== 'number' || !isFinite(st.taxRate)) st.taxRate = 0.1;
+    if (typeof st.money !== 'number' || !isFinite(st.money)) st.money = CM.startMoney(st.W, st.H);
+    if (typeof st.pop !== 'number' || !isFinite(st.pop)) st.pop = 0;
+    if (typeof st.satisfaction !== 'number' || !isFinite(st.satisfaction)) st.satisfaction = 58;
     return { ok: true, st: st };
   };
 

@@ -107,5 +107,43 @@ expectRejectRaw('非法 JSON 文本被拦截', '{not json');
   check('回填后 tutCheck 不再崩溃', !crashed);
 })();
 
+/* 4. 核心标量缺失：通过校验并回填，载入推进后不得出现 NaN；缺失模式回退经营模式 */
+(function () {
+  const obj = JSON.parse(realExport('20261115'));
+  ['mode', 'taxRate', 'money', 'pop', 'satisfaction'].forEach(function (f) { delete obj.data[f]; });
+  const chk = CM.game.validateImport(JSON.stringify(obj));
+  check('缺核心标量字段仍通过校验', chk.ok === true, chk.reason);
+  check('缺失 mode 回填为 manage', chk.st.mode === 'manage');
+  check('缺失 taxRate 回填 0.1', chk.st.taxRate === 0.1);
+  check('缺失 money 按地图面积回填', chk.st.money === CM.startMoney(chk.st.W, chk.st.H));
+  check('缺失 pop 回填 0', chk.st.pop === 0);
+  check('缺失 satisfaction 回填 58', chk.st.satisfaction === 58);
+  let crashed = false, nan = false;
+  try {
+    CM.game.importIntoSlot(chk.st, 'auto');
+    CM.game.loadGame('auto');
+    for (let i = 0; i < 5; i++) CM.sim.tick(CM.game.state);
+    const st = CM.game.state;
+    nan = [st.money, st.pop, st.revenue, st.net, st.satisfaction].some(function (v) { return Number.isNaN(v); });
+  } catch (e) { crashed = true; }
+  check('回填后推进 5 天不崩溃且无 NaN', !crashed && !nan);
+})();
+
+/* 5. 非法模式字符串与 null/NaN 标量同样被规范化，合法 sandbox 模式保持不变 */
+(function () {
+  const obj = JSON.parse(realExport('20261115'));
+  obj.data.mode = 'hacker';
+  obj.data.taxRate = NaN;      /* JSON 序列化后落为 null */
+  obj.data.money = Infinity;   /* 同上 */
+  const chk = CM.game.validateImport(JSON.stringify(obj));
+  check('非法 mode 字符串规范化为 manage', chk.ok && chk.st.mode === 'manage');
+  check('null 税率回填 0.1', chk.ok && chk.st.taxRate === 0.1);
+  check('null 金库按地图面积回填', chk.ok && chk.st.money === CM.startMoney(chk.st.W, chk.st.H));
+
+  CM.game.start('sandbox', '8888');
+  const s2 = CM.game.validateImport(CM.game.exportGame());
+  check('合法 sandbox 模式不被误改', s2.ok && s2.st.mode === 'sandbox');
+})();
+
 console.log(failures === 0 ? '全部通过：导入校验拦截畸形结构，合法存档不误杀' : ('存在 ' + failures + ' 项失败'));
 process.exit(failures === 0 ? 0 : 1);
