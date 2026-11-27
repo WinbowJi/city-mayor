@@ -183,7 +183,4 @@
     return d.roadRange != null ? d.roadRange : Math.round(d.radius * 1.6);
   };
 
-  CM.isPublic = function (k) { return !!CM.PUB[k]; };
-  CM.defOf = function (k) { return CM.RES[k] || CM.PUB[k] || null; };
-
 })(window.CM);

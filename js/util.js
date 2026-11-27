@@ -7,7 +7,6 @@ window.CM = window.CM || {};
   CM.clamp = function (v, a, b) { return v < a ? a : (v > b ? b : v); };
   CM.lerp = function (a, b, t) { return a + (b - a) * t; };
   CM.smooth = function (t) { return t * t * (3 - 2 * t); };
-  CM.len2 = function (dx, dy) { return Math.sqrt(dx * dx + dy * dy); };
 
   /* 确定性伪随机：mulberry32 */
   CM.rng = function (seed) {
@@ -78,8 +77,6 @@ window.CM = window.CM || {};
     n = Math.round(n || 0);
     return (n < 0 ? '-' : '') + '¥' + CM.num(Math.abs(n));
   };
-
-  CM.rate = function (v) { return (v * 100).toFixed(0) + '%'; };
 
   /* ---------- DOM ---------- */
   CM.$ = function (sel, root) { return (root || document).querySelector(sel); };

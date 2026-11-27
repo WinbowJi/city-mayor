@@ -11,8 +11,6 @@
 (function (CM) {
   'use strict';
 
-  CM.idx = function (st, x, y) { return y * st.W + x; };
-
   CM.tileAt = function (st, x, y) {
     if (x < 0 || y < 0 || x >= st.W || y >= st.H) return null;
     return st.tiles[y * st.W + x];
