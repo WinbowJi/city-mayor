@@ -579,13 +579,26 @@
     const st = obj.data;
     if (!Array.isArray(st.tiles) || !st.W || !st.H) return { ok: false, reason: '存档缺少地图数据' };
     if (st.tiles.length !== st.W * st.H) return { ok: false, reason: '地图数据尺寸不一致（' + st.tiles.length + ' ≠ ' + st.W * st.H + '）' };
-    if (!st.hall || typeof st.hall.x !== 'number') return { ok: false, reason: '存档缺少市政厅坐标' };
+    if (!st.hall || typeof st.hall.x !== 'number' || typeof st.hall.y !== 'number') return { ok: false, reason: '存档缺少市政厅坐标' };
+    if (!CM.tileAt(st, st.hall.x, st.hall.y)) return { ok: false, reason: '市政厅坐标超出地图范围' };
+    /* 逐格校验结构：空地块、坐标越界或非法地形都会在 recompute/渲染时空指针崩溃 */
+    for (let i = 0; i < st.tiles.length; i++) {
+      const tile = st.tiles[i];
+      if (!tile || typeof tile.x !== 'number' || typeof tile.y !== 'number' ||
+          tile.x < 0 || tile.x >= st.W || tile.y < 0 || tile.y >= st.H ||
+          !CM.TERRAIN[tile.terrain]) {
+        return { ok: false, reason: '地图数据存在损坏的地块（第 ' + (i + 1) + ' 格）' };
+      }
+    }
     if (!st.day || typeof st.day !== 'number') st.day = 1;
     /* 补齐新版本才有的字段，保证旧存档导入后不崩 */
     if (st.bgRun == null) st.bgRun = false;
     if (typeof st.tOfDay !== 'number') st.tOfDay = 0.28;
     if (typeof st.speed !== 'number') st.speed = 1;
     if (!st.summary) st.summary = { cap: 0, jobs: 0, svcRates: {}, land: st.W * st.H };
+    /* 引导字段缺失会在首次操作的 tutCheck 中空指针，按新局默认值补齐并视为已完成 */
+    if (!st.tut) st.tut = { step: 0, cleared: 0, sawLayer: false };
+    if (typeof st.tutDone !== 'boolean') st.tutDone = true;
     return { ok: true, st: st };
   };
 
