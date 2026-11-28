@@ -375,7 +375,10 @@
     const html = '<div class="m-kicker">存档</div><h2>' + CM.esc(title) + '</h2>' +
       '<input id="askTextInput" class="seedinput" style="width:100%;margin:12px 0" maxlength="40" value="' + CM.esc(defaultVal || '') + '">' +
       '<div class="mrow"><button id="askCancel">取消</button><button id="askOk" class="primary">确定</button></div>';
-    U.openModal(html, null);
+    /* askText 是嵌套弹窗：保留父弹窗的关闭回调（对局中即解除暂停）；
+     * 传 null 会在取消/Esc 时丢掉回调，导致弹窗关闭后游戏卡在暂停态 */
+    const prevOnClose = U.onModalClose;
+    U.openModal(html, prevOnClose);
     const inp = CM.$('#askTextInput', U.els.modalRoot);
     inp.focus(); inp.select();
     function done() { const v = inp.value; U.closeModal(); cb(v); }
