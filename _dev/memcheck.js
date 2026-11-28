@@ -1,4 +1,4 @@
-﻿const { spawn } = require('child_process');
+const { spawn } = require('child_process');
 const http = require('http');
 const { killChromeTree, awaitProfileClear } = require('./chrome-proc');
 const path = require('path');

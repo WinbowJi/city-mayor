@@ -1,4 +1,4 @@
-﻿const fs=require('fs'),vm=require('vm'),nodePath=require('path');
+const fs=require('fs'),vm=require('vm'),nodePath=require('path');
 const ctx={window:{},console,Math,Date,JSON}; ctx.window.window=ctx.window; vm.createContext(ctx);
 ['util','defs','mapgen','sim'].forEach(f=>vm.runInContext(fs.readFileSync(nodePath.join(__dirname,'..','js',f+'.js'),'utf8'),ctx,{filename:f+'.js'}));
 const CM=ctx.window.CM;
