@@ -507,6 +507,8 @@
           '<button data-del="' + s.id + '">删除</button>' : '') +
         '</div>';
     });
+    /* 云端存档分区：仅在接入云端且已登录时填充（独立游戏版无 MCCloud，自动跳过） */
+    html += '<div id="cloudSavesWrap"></div>';
     html += '<div class="save-io">' +
       (playing ? '<button id="svExportCur" class="primary">导出当前城市（文件）</button>' : '') +
       '<button id="svImportBtn">导入存档文件…</button>' +
@@ -516,6 +518,68 @@
     U.openModal(html, playing ? function () { state.paused = false; } : null);
     if (playing) state.paused = true;
     CM.$('#svClose', U.els.modalRoot).addEventListener('click', function () { U.closeModal(); if (playing) state.paused = false; });
+
+    /* ---------- 云端存档分区（换设备/换浏览器后在这里读云端的档） ---------- */
+    (function setupCloudSaves() {
+      const wrap = CM.$('#cloudSavesWrap', U.els.modalRoot);
+      if (!wrap || !window.MCCloud || !CM.game.cloudUser) return;
+      const userName = CM.game.cloudUser.username;
+      function cloudDesc(s) {
+        const m = s.meta || {};
+        const c = CM.sim.calendar(m.day || 1);
+        const parts = [
+          m.mode === 'sandbox' ? '沙盒' : '经营',
+          '第 ' + c.year + ' 年 ' + c.month + ' 月 ' + c.day + ' 日',
+          '人口 ' + Math.round(m.pop || 0)
+        ];
+        if (m.seed) parts.push('种子 ' + m.seed);
+        parts.push(Math.round(s.bytes / 1024) + ' KB');
+        parts.push(new Date(s.updatedAt * 1000).toLocaleString('zh-CN', { hour12: false }));
+        return parts.join(' · ');
+      }
+      function render(list) {
+        if (!list.length) {
+          wrap.innerHTML = '<div class="cloud-saves"><div class="cloud-saves__head">云端存档 · ' + CM.esc(userName) + '</div>' +
+            '<p style="font-size:11.5px;color:var(--muted);margin:6px 0 0">云端还没有存档。本机新建的存档会自动同步上来。</p></div>';
+          return;
+        }
+        let h = '<div class="cloud-saves"><div class="cloud-saves__head">云端存档 · ' + CM.esc(userName) + '（' + list.length + '）</div>';
+        list.forEach(function (s) {
+          const label = s.id === 'auto' ? '自动存档' : (s.name || '未命名存档');
+          h += '<div class="slot slot--cloud"><div class="sinfo"><b>' + CM.esc(label) + '</b><span>' + CM.esc(cloudDesc(s)) + '</span></div>' +
+            '<button data-cload="' + CM.esc(s.id) + '">读取</button>' +
+            '<button data-cldel="' + CM.esc(s.id) + '">删除</button></div>';
+        });
+        h += '</div>';
+        wrap.innerHTML = h;
+      }
+      wrap.innerHTML = '<p style="font-size:11.5px;color:var(--muted);margin:8px 0">正在读取云端存档…</p>';
+      MCCloud.saves().then(function (j) {
+        render(j.saves || []);
+      }).catch(function () {
+        wrap.innerHTML = '<p style="font-size:11.5px;color:var(--muted);margin:8px 0">云端存档暂时连不上。</p>';
+      });
+      /* 异步插入的按钮用委托处理 */
+      wrap.addEventListener('click', function (e) {
+        const loadBtn = e.target.closest('[data-cload]');
+        const delBtn = e.target.closest('[data-cldel]');
+        if (loadBtn) {
+          const id = loadBtn.dataset.cload;
+          loadBtn.disabled = true;
+          CM.game.loadCloud(id).then(function (ok) {
+            if (ok) { U.closeModal(); U.toast('已读取云端存档', 'good'); }
+            else { U.toast('云端存档损坏或版本不符', 'bad'); loadBtn.disabled = false; }
+          });
+        } else if (delBtn) {
+          const id = delBtn.dataset.cldel;
+          MCCloud.del(id).then(function () {
+            U.toast('已删除云端存档', 'good');
+            return MCCloud.saves();
+          }).then(function (j) { render(j.saves || []); })
+            .catch(function () { U.toast('删除失败', 'bad'); });
+        }
+      });
+    })();
 
     const svNew = CM.$('#svNew', U.els.modalRoot);
     if (svNew) svNew.addEventListener('click', function () {
