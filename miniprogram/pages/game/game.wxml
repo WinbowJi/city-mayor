@@ -1,0 +1,73 @@
+<view class="page">
+  <!-- 游戏画布：全屏，2d 类型与网页 Canvas API 对齐 -->
+  <canvas type="2d" id="world" class="world"
+    bindtouchstart="onTouchStart" bindtouchmove="onTouchMove" bindtouchend="onTouchEnd"
+    bindtouchcancel="onTouchEnd"></canvas>
+
+  <!-- ============ 对局 HUD ============ -->
+  <view class="hud" wx:if="{{started}}">
+    <view class="hud__stats">
+      <view class="chip chip--gold">{{hud.money}}</view>
+      <view class="chip">人口 {{hud.pop}}</view>
+      <view class="chip">第 {{hud.year}} 年 {{hud.month}} 月</view>
+      <view class="chip chip--clock">{{hud.clock}}</view>
+    </view>
+
+    <view class="hud__speeds">
+      <view wx:for="{{speeds}}" wx:key="v"
+        class="sp {{hud.speed === item.v ? 'sp--on' : ''}}"
+        data-v="{{item.v}}" bindtap="onSpeed">{{item.label}}</view>
+    </view>
+  </view>
+
+  <!-- 工具栏 -->
+  <scroll-view class="toolbar" scroll-x wx:if="{{started}}">
+    <view wx:for="{{tools}}" wx:key="id"
+      class="tool {{hud.tool === item.id ? 'tool--on' : ''}}"
+      data-id="{{item.id}}" bindtap="onTool">
+      <text class="tool__name">{{item.name}}</text>
+    </view>
+  </scroll-view>
+
+  <view class="hud__actions" wx:if="{{started}}">
+    <button class="btn" bindtap="onOpenSaves">存档</button>
+    <button class="btn" bindtap="onPause" data-p="{{hud.speed === 0 ? 1 : 0}}">{{hud.speed === 0 ? '继续' : '暂停'}}</button>
+  </view>
+
+  <!-- ============ 开始界面 ============ -->
+  <view class="start" wx:if="{{!started}}">
+    <view class="start__card">
+      <view class="start__title">我的城市</view>
+      <view class="start__sub">海中央的一座小岛，大小形状由种子决定</view>
+      <input class="start__seed" value="{{seedInput}}" bindinput="onSeedInput"
+        placeholder="地图种子（留空随机）" maxlength="16" />
+      <view class="start__modes">
+        <button class="btn btn--primary" data-mode="manage" bindtap="onStart">经营模式</button>
+        <button class="btn" data-mode="sandbox" bindtap="onStart">沙盒模式</button>
+      </view>
+      <button class="btn btn--ghost" wx:if="{{hasAutoSave}}" bindtap="onContinue">继续上次自动存档</button>
+    </view>
+  </view>
+
+  <!-- ============ 存档弹窗 ============ -->
+  <view class="modal" wx:if="{{saveOpen}}" bindtap="onCloseSaves">
+    <view class="modal__card" catchtap="noop">
+      <view class="modal__title">存档（本机）</view>
+      <button class="btn btn--primary modal__new" bindtap="onNewSave">＋ 新建存档</button>
+      <scroll-view class="modal__list" scroll-y>
+        <view wx:for="{{saves}}" wx:key="id" class="save">
+          <view class="save__info">
+            <text class="save__name">{{item.name}}</text>
+            <text class="save__desc">{{item.desc}}</text>
+          </view>
+          <button class="mini" data-id="{{item.id}}" bindtap="onLoadSave">读取</button>
+          <button class="mini mini--danger" data-id="{{item.id}}" bindtap="onDeleteSave">删除</button>
+        </view>
+        <view wx:if="{{saves.length === 0}}" class="modal__empty">还没有存档</view>
+      </scroll-view>
+      <button class="btn modal__close" bindtap="onCloseSaves">关闭</button>
+    </view>
+  </view>
+
+  <view class="toast {{toastKind}}" wx:if="{{toast}}">{{toast}}</view>
+</view>

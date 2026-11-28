@@ -1,0 +1,11 @@
+{
+  "pages": ["pages/game/game"],
+  "window": {
+    "navigationStyle": "custom",
+    "backgroundColor": "#081118",
+    "backgroundTextStyle": "light",
+    "disableScroll": true
+  },
+  "sitemapLocation": "sitemap.json",
+  "style": "v2"
+}

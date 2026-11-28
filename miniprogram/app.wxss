@@ -1,0 +1,10 @@
+/* 全局样式：配色与网页版保持一致 */
+page {
+  background: #081118;
+  color: #cfe0ee;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+view, text, button, input { box-sizing: border-box; }
+button { margin: 0; padding: 0; line-height: normal; }
+button::after { border: none; }
