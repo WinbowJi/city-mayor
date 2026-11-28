@@ -3,8 +3,7 @@
   "window": {
     "navigationStyle": "custom",
     "backgroundColor": "#081118",
-    "backgroundTextStyle": "light",
-    "disableScroll": true
+    "backgroundTextStyle": "light"
   },
   "sitemapLocation": "sitemap.json",
   "style": "v2"

@@ -9,7 +9,9 @@ const env = {
   width: info.windowWidth || 375,
   height: info.windowHeight || 667,
   hidden: false,
+  destroyed: false,
   resizeCbs: [],
+  _timers: [],
 
   /* 持久化存储：与浏览器 localStorage 语义对齐（同步、字符串） */
   storage: {
@@ -35,12 +37,25 @@ const env = {
 
   onResize(cb) { this.resizeCbs.push(cb); wx.onWindowResize && wx.onWindowResize(cb); },
 
-  /* 帧循环：优先用 canvas requestAnimationFrame，没有则 setTimeout 兜底 */
+  /* 帧循环：30fps 定时器模拟 rAF，回调传入时间戳（与浏览器 rAF 语义对齐）。
+     destroyed 后停止调度，避免页面卸载后帧链空转 */
   raf(cb) {
-    if (typeof setTimeout === 'function') return setTimeout(function () { cb(); }, 1000 / 30);
-    return 0;
+    if (this.destroyed) return 0;
+    return setTimeout(function () { if (!env.destroyed) cb(Date.now()); }, 1000 / 30);
   },
   cancelRaf(id) { clearTimeout(id); },
+
+  setInterval(fn, ms) {
+    const id = setInterval(function () { if (!env.destroyed) fn(); }, ms);
+    this._timers.push(id);
+    return id;
+  },
+
+  destroy() {
+    this.destroyed = true;
+    this._timers.forEach(clearInterval);
+    this._timers = [];
+  },
 
   now() { return Date.now(); }
 };

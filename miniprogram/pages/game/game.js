@@ -75,6 +75,8 @@ Page({
 
   onUnload() {
     if (this.hudTimer) clearInterval(this.hudTimer);
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    G.destroy && G.destroy();
   },
 
   /* ---------------- 开局 ---------------- */

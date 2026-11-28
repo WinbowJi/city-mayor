@@ -87,6 +87,9 @@ def build_game(s):
     s = s.replace("  function bindInput() {", "  function bindInput() { return;")
     # 全局 rAF 走适配层
     s = s.replace("requestAnimationFrame(loop)", "CM.env.raf(loop)")
+    # 定时器纳入 env 管理，页面卸载时可统一销毁
+    s = s.replace("setInterval(function () { if (G.state && G.state.bgRun) pumpGame(); }, 1000);",
+                  "CM.env.setInterval(function () { if (G.state && G.state.bgRun) pumpGame(); }, 1000);")
     # 小程序 canvas 节点无 classList，DOM 样式切换加保护
     s = s.replace("CM.renderer.canvas.classList.toggle('placing', key !== 'select');",
                   "if (CM.renderer.canvas.classList) CM.renderer.canvas.classList.toggle('placing', key !== 'select');")
@@ -102,10 +105,12 @@ def build_game(s):
     pre, post = s.split(marker, 1)
     init_start = pre.index("  G.init = function () {")
     new_init = """  G.init = function () {
-    const frame = function () { loop(); CM.env.raf(frame); };
-    CM.env.raf(frame);
-    setInterval(function () { if (G.state && G.state.bgRun) pumpGame(); }, 1000);
+    CM.env.destroyed = false;
+    CM.env.raf(loop);
+    CM.env.setInterval(function () { if (G.state && G.state.bgRun) pumpGame(); }, 1000);
   };
+
+  G.destroy = function () { CM.env.destroy(); };
 
 """
     pre = pre[:init_start] + new_init

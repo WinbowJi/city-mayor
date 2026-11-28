@@ -1,9 +1,8 @@
 {
   "description": "我的城市 - 城市经营小游戏（小程序版）",
   "packOptions": {
-    "ignore": [
-      { "type": "folder", "name": "node_modules" }
-    ]
+    "ignore": [],
+    "include": []
   },
   "setting": {
     "urlCheck": false,
@@ -11,11 +10,29 @@
     "enhance": true,
     "postcss": true,
     "minified": true,
-    "newFeature": true
+    "newFeature": true,
+    "compileWorklet": false,
+    "uglifyFileName": false,
+    "uploadWithSourceMap": true,
+    "packNpmManually": false,
+    "packNpmRelationList": [],
+    "minifyWXSS": true,
+    "minifyWXML": true,
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "useCompilerPlugins": false,
+    "condition": false,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
   },
   "compileType": "miniprogram",
   "libVersion": "3.0.0",
-  "appid": "touristappid",
+  "appid": "wxe3a043edf9a9dc50",
   "projectname": "my-city",
-  "condition": {}
+  "condition": {},
+  "simulatorPluginLibVersion": {},
+  "editorSetting": {}
 }

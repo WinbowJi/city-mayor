@@ -748,10 +748,12 @@ const { CM } = require('./cm.js');
   G.lineTiles = lineTiles;
 
   G.init = function () {
-    const frame = function () { loop(); CM.env.raf(frame); };
-    CM.env.raf(frame);
-    setInterval(function () { if (G.state && G.state.bgRun) pumpGame(); }, 1000);
+    CM.env.destroyed = false;
+    CM.env.raf(loop);
+    CM.env.setInterval(function () { if (G.state && G.state.bgRun) pumpGame(); }, 1000);
   };
+
+  G.destroy = function () { CM.env.destroy(); };
 
   /* ---------- 开发自测：?demo=1&d=180&tod=0.5&size=24 ---------- */
   G.demo = function (opts) {

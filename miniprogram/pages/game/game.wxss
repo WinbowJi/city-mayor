@@ -6,6 +6,7 @@
 .hud { position: absolute; top: 0; left: 0; right: 0; padding: calc(env(safe-area-inset-top) + 8px) 10px 8px;
   display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
 .hud__stats { display: flex; flex-wrap: wrap; gap: 5px; }
+.hud__speeds { pointer-events: auto; align-self: flex-start; }
 .chip { font-size: 11px; padding: 4px 9px; border-radius: 20px;
   background: rgba(8,17,24,.82); border: 1px solid rgba(255,255,255,.14); color: #cfe0ee; white-space: nowrap; }
 .chip--gold { color: #e2b45f; border-color: rgba(226,180,95,.45); }
