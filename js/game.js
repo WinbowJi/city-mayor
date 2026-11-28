@@ -504,14 +504,54 @@
     }
   }
 
-  /* ---------- 存档 ---------- */
-  const SLOTS = { auto: '自动存档', s1: '存档位 一', s2: '存档位 二', s3: '存档位 三' };
-  G.slotName = function (slot) { return SLOTS[slot] || slot; };
-  function key(slot) { return 'cm_save_' + slot; }
+  /* ---------- 存档（1 个自动档 + 不限数量的命名手动档） ---------- */
+  const AUTO_ID = 'auto';
+  const INDEX_KEY = 'cm_save_index_v2';
+  const LEGACY_SLOTS = { s1: '存档位 一', s2: '存档位 二', s3: '存档位 三' };
+  function key(id) { return 'cm_save_' + id; }
 
-  G.saveGame = function (slot) {
+  function readIndex() {
+    let idx = null;
+    const raw = store.get(INDEX_KEY);
+    if (raw != null) {
+      try { idx = JSON.parse(raw); } catch (e) { idx = null; }
+    }
+    if (Array.isArray(idx)) return idx.filter(function (e) { return e && typeof e.id === 'string'; }).slice(0, 200);
+    /* 一次性迁移：旧版固定三槽（s1/s2/s3）收编进索引 */
+    idx = [];
+    Object.keys(LEGACY_SLOTS).forEach(function (sid) {
+      if (store.get(key(sid))) idx.push({ id: sid, name: LEGACY_SLOTS[sid], at: 0 });
+    });
+    writeIndex(idx);
+    return idx;
+  }
+  function writeIndex(idx) { return store.set(INDEX_KEY, JSON.stringify(idx.slice(0, 200))); }
+  function newSaveId() {
+    return 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+  }
+  function defaultSaveName(st) {
+    const c = CM.sim.calendar(st.day);
+    const d = new Date();
+    const pad = function (n) { return String(n).padStart(2, '0'); };
+    return (st.mode === 'sandbox' ? '沙盒' : '经营') + ' · 第 ' + c.year + ' 年 ' + c.month + ' 月 · ' +
+      pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function describeSave(raw) {
+    try {
+      const d = JSON.parse(raw).data;
+      const c = CM.sim.calendar(d.day);
+      const landPct = d.tiles ? Math.round(d.tiles.filter(function (t) { return t.terrain !== 'sea'; }).length / d.tiles.length * 100) : 0;
+      return (d.mode === 'sandbox' ? '沙盒' : '经营') + ' · 海岛 ' + d.W + '×' + d.H + '（陆地 ' + landPct + '%）' +
+        ' · 第 ' + c.year + ' 年 ' + c.month + ' 月 ' + c.day + ' 日 · 人口 ' + Math.round(d.pop) +
+        ' · 种子 ' + (d.seed != null ? d.seed : '—') +
+        ' · ' + new Date(d.savedAt || 0).toLocaleString('zh-CN', { hour12: false });
+    } catch (e) { return '存档损坏'; }
+  }
+
+  /* 序列化当前对局为存档对象 */
+  G.serialize = function () {
     const st = G.state;
-    if (!st) return false;
+    if (!st) return null;
     const data = {};
     for (const k in st) {
       if (k === 'selected' || k === 'hover') continue;
@@ -519,11 +559,51 @@
     }
     data.selectedIdx = st.selected ? (st.selected.y * st.W + st.selected.x) : -1;
     data.savedAt = Date.now();
-    return store.set(key(slot), JSON.stringify({ v: 4, data: data }));
+    return { v: 4, data: data };
   };
 
-  G.loadGame = function (slot) {
-    const raw = store.get(key(slot));
+  /* 写入指定存档 id（纯写入，索引由 createSave/importAsNew 管理）。返回是否落盘成功 */
+  G.saveGame = function (id) {
+    const obj = G.serialize();
+    if (!obj) return false;
+    return store.set(key(id), JSON.stringify(obj));
+  };
+
+  /* 新建一个命名存档，返回 {id, name}；失败（如存储配额不足）返回 null */
+  G.createSave = function (name) {
+    const id = newSaveId();
+    const finalName = String(name || '').trim().slice(0, 40) || defaultSaveName(G.state);
+    if (!G.saveGame(id)) return null;
+    const idx = readIndex();
+    idx.unshift({ id: id, name: finalName, at: Date.now() });
+    if (!writeIndex(idx)) { store.del(key(id)); return null; }
+    return { id: id, name: finalName };
+  };
+
+  /* 用当前对局覆盖已有存档 */
+  G.overwriteSave = function (id) {
+    if (id === AUTO_ID) return G.saveGame(AUTO_ID);
+    const idx = readIndex();
+    const entry = idx.find(function (e) { return e.id === id; });
+    if (!entry) return false;
+    if (!G.saveGame(id)) return false;
+    entry.at = Date.now();
+    writeIndex(idx);
+    return true;
+  };
+
+  G.renameSave = function (id, name) {
+    const finalName = String(name || '').trim().slice(0, 40);
+    if (!finalName) return false;
+    const idx = readIndex();
+    const entry = idx.find(function (e) { return e.id === id; });
+    if (!entry) return false;
+    entry.name = finalName;
+    return writeIndex(idx);
+  };
+
+  G.loadGame = function (id) {
+    const raw = store.get(key(id));
     if (!raw) return false;
     let obj;
     try { obj = JSON.parse(raw); } catch (e) { return false; }
@@ -552,23 +632,22 @@
     return true;
   };
 
-  G.getSaveRaw = function (slot) { return store.get(key(slot)); };
+  G.getSaveRaw = function (id) { return store.get(key(id)); };
 
-  G.deleteSave = function (slot) { store.del(key(slot)); };
+  G.deleteSave = function (id) {
+    store.del(key(id));
+    if (id !== AUTO_ID) {
+      const idx = readIndex().filter(function (e) { return e.id !== id; });
+      writeIndex(idx);
+    }
+  };
 
   /* 导出当前游戏为可下载的文本（JSON）。携带版本号与元数据，便于跨设备迁移。 */
   G.exportGame = function () {
-    const st = G.state;
-    if (!st) return null;
-    const data = {};
-    for (const k in st) {
-      if (k === 'selected' || k === 'hover') continue;
-      data[k] = st[k];
-    }
-    data.selectedIdx = st.selected ? (st.selected.y * st.W + st.selected.x) : -1;
-    data.savedAt = Date.now();
-    data.app = 'city-mayor';
-    return JSON.stringify({ v: 4, app: 'city-mayor', data: data }, null, 0);
+    const obj = G.serialize();
+    if (!obj) return null;
+    obj.app = 'city-mayor';
+    return JSON.stringify(obj, null, 0);
   };
 
   /* 校验并规范化导入数据，返回 {ok, st} 或 {ok:false, reason} */
@@ -609,39 +688,54 @@
     return { ok: true, st: st };
   };
 
-  /* 把校验通过的 state 写入指定槽位 */
-  G.importIntoSlot = function (st, slot) {
+  /* 把校验通过的 state 写入指定存档 id */
+  G.importIntoSlot = function (st, id) {
     st.selected = st.selectedIdx >= 0 ? st.tiles[st.selectedIdx] : null;
     st.hover = null;
     st.selectedIdx = -1;
     st.paused = false;
     delete st.savedAt;
     delete st.app;
-    return store.set(key(slot), JSON.stringify({ v: 4, data: st }));
+    return store.set(key(id), JSON.stringify({ v: 4, data: st }));
   };
 
+  /* 导入的城市直接存为一个新的命名存档，返回新 id（失败返回 null） */
+  G.importAsNew = function (st, name) {
+    const id = newSaveId();
+    if (!G.importIntoSlot(st, id)) return null;
+    const idx = readIndex();
+    idx.unshift({ id: id, name: String(name || '').trim().slice(0, 40) || defaultSaveName(st), at: Date.now() });
+    if (!writeIndex(idx)) { store.del(key(id)); return null; }
+    return id;
+  };
+
+  G.slotName = function (id) {
+    if (id === AUTO_ID) return '自动存档';
+    const entry = readIndex().find(function (e) { return e.id === id; });
+    return entry ? entry.name : id;
+  };
+
+  /* 自动档在前，手动档按索引顺序（新的在前） */
   G.listSaves = function () {
-    return Object.keys(SLOTS).map(function (slot) {
-      const raw = store.get(key(slot));
-      let desc = '空存档位', exists = false;
-      if (raw) {
-        try {
-          const o = JSON.parse(raw);
-          const d = o.data;
-          const c = CM.sim.calendar(d.day);
-          const landPct = d.tiles ? Math.round(d.tiles.filter(function (t) { return t.terrain !== 'sea'; }).length / d.tiles.length * 100) : 0;
-          desc = (d.mode === 'sandbox' ? '沙盒' : '经营') + ' · 海岛 ' + d.W + '×' + d.H + '（陆地 ' + landPct + '%）' +
-            ' · 第 ' + c.year + ' 年 ' + c.month + ' 月 ' + c.day + ' 日 · 人口 ' + Math.round(d.pop) +
-            ' · 种子 ' + (d.seed != null ? d.seed : '—') +
-            ' · ' + new Date(d.savedAt || 0).toLocaleString('zh-CN', { hour12: false });
-          exists = true;
-        } catch (e) { desc = '存档损坏'; }
-      }
-      return { slot: slot, name: SLOTS[slot], desc: desc, exists: exists };
+    const out = [];
+    const autoRaw = store.get(key(AUTO_ID));
+    if (autoRaw) {
+      out.push({ id: AUTO_ID, name: '自动存档', desc: describeSave(autoRaw), exists: true, isAuto: true });
+    }
+    readIndex().forEach(function (entry) {
+      const raw = store.get(key(entry.id));
+      out.push({
+        id: entry.id,
+        name: entry.name,
+        desc: raw ? describeSave(raw) : '空存档位',
+        exists: !!raw,
+        isAuto: false
+      });
     });
+    return out;
   };
 
-  G.hasSave = function () { return !!store.get(key('auto')); };
+  G.hasSave = function () { return !!store.get(key(AUTO_ID)); };
 
   G.toStart = function () {
     G.state = null;

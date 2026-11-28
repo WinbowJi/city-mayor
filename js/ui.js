@@ -370,6 +370,23 @@
     if (cb) cb();
   };
 
+  /* 单行输入弹窗（命名存档/重命名用）。cb 收到字符串；取消不调用 */
+  U.askText = function (title, defaultVal, cb) {
+    const html = '<div class="m-kicker">存档</div><h2>' + CM.esc(title) + '</h2>' +
+      '<input id="askTextInput" class="seedinput" style="width:100%;margin:12px 0" maxlength="40" value="' + CM.esc(defaultVal || '') + '">' +
+      '<div class="mrow"><button id="askCancel">取消</button><button id="askOk" class="primary">确定</button></div>';
+    U.openModal(html, null);
+    const inp = CM.$('#askTextInput', U.els.modalRoot);
+    inp.focus(); inp.select();
+    function done() { const v = inp.value; U.closeModal(); cb(v); }
+    CM.$('#askOk', U.els.modalRoot).addEventListener('click', done);
+    CM.$('#askCancel', U.els.modalRoot).addEventListener('click', function () { U.closeModal(); });
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') done();
+      if (e.key === 'Escape') U.closeModal();
+    });
+  };
+
   /* 把存档文本下载为 .json 文件 */
   U.doExport = function (text, label) {
     if (!text) { U.toast('没有可导出的存档', 'bad'); return; }
@@ -390,36 +407,36 @@
     } catch (e) { U.toast('导出失败：' + e.message, 'bad'); }
   };
 
-  /* 导入校验通过，让玩家选择覆盖哪个槽位（或仅载入到当前游戏） */
+  /* 导入校验通过：直接载入，或存为一个新的命名存档 */
   U.confirmImport = function (state, st) {
     const playing = !!state;
     const c = CM.sim.calendar(st.day);
     const info = (st.mode === 'sandbox' ? '沙盒' : '经营') + ' · 种子 ' + st.seed +
       ' · 第 ' + c.year + ' 年 ' + c.month + ' 月 ' + c.day + ' 日 · 人口 ' + Math.round(st.pop || 0);
+    const defaultName = (st.mode === 'sandbox' ? '沙盒' : '经营') + ' · 导入 · 第 ' + c.year + ' 年 ' + c.month + ' 月';
     let html = '<div class="m-kicker">导入存档</div><h2>存档已校验通过</h2>' +
-      '<p>' + CM.esc(info) + '</p><p>选择导入方式（覆盖会替换原有存档）：</p>' +
+      '<p>' + CM.esc(info) + '</p><p>选择导入方式：</p>' +
       '<div class="m-actions">' +
-      '<button class="mbtn" data-import="play"><b>直接载入并开始</b><span>' + (playing ? '把这座城市加载到当前游戏' : '载入并开始游戏') + '</span></button>';
-    ['s1', 's2', 's3'].forEach(function (slot) {
-      html += '<button class="mbtn" data-import="' + slot + '"><b>存入「' + CM.game.slotName(slot) + '」</b><span>覆盖该槽位，之后可从存档界面读取</span></button>';
-    });
-    html += '</div><div class="mrow"><button id="impCancel">取消</button></div>';
+      '<button class="mbtn" data-import="play"><b>直接载入并开始</b><span>' + (playing ? '把这座城市加载到当前游戏' : '载入并开始游戏') + '</span></button>' +
+      '<button class="mbtn" data-import="new"><b>存为新存档</b><span>起个名字放进存档列表，之后随时读取</span></button>' +
+      '</div><div class="mrow"><button id="impCancel">取消</button></div>';
     U.openModal(html, playing ? function () { state.paused = false; } : null);
     CM.$$('[data-import]', U.els.modalRoot).forEach(function (b) {
       b.addEventListener('click', function () {
         const choice = b.dataset.import;
         if (choice === 'play') {
-          /* 用导入数据走一次 loadGame：临时写回 auto 槽再读取，避免重复状态装配逻辑 */
+          /* 用导入数据走一次 loadGame：临时写回自动档再读取，避免重复状态装配逻辑 */
           CM.game.importIntoSlot(st, 'auto');
           U.closeModal();
           const ok = CM.game.loadGame('auto');
           U.toast(ok ? '已载入导入的城市' : '载入失败', ok ? 'good' : 'bad');
         } else {
-          const ok = CM.game.importIntoSlot(st, choice);
-          U.closeModal();
-          if (playing) state.paused = false;
-          else U.showSave(null); /* 首页：刷新存档列表，让新导入的槽位立即可读 */
-          U.toast(ok ? '已导入到「' + CM.game.slotName(choice) + '」' : '导入失败：浏览器禁止本地存储', ok ? 'good' : 'bad');
+          U.askText('给导入的城市起个名字', defaultName, function (name) {
+            const id = CM.game.importAsNew(st, name);
+            if (playing) state.paused = false;
+            if (id) { U.toast('已存为新存档：' + CM.game.slotName(id), 'good'); U.showSave(playing ? state : null); }
+            else U.toast('导入失败：浏览器存储配额不足或被禁止', 'bad');
+          });
         }
       });
     });
@@ -471,13 +488,23 @@
   /* state 可为空：首页（尚未开局）也能管理存档 */
   U.showSave = function (state) {
     const playing = !!state;
-    const slots = CM.game.listSaves();
+    const saves = CM.game.listSaves();
     let html = '<div class="m-kicker">存档</div><h2>保存与读取</h2>';
-    html += '<p style="font-size:11.5px">存档保存在本机浏览器里；每 3 个月自动存档一次。需要换设备或备份时，用下方导出/导入。</p>';
-    slots.forEach(function (s) {
-      html += '<div class="slot"><div class="sinfo"><b>' + s.name + '</b><span>' + s.desc + '</span></div>' +
-        (playing ? '<button data-save="' + s.slot + '">保存</button>' : '') +
-        (s.exists ? '<button data-load="' + s.slot + '">读取</button><button data-export="' + s.slot + '" title="导出为文件">导出</button><button data-del="' + s.slot + '">删除</button>' : '') +
+    html += '<p style="font-size:11.5px">手动存档不限数量，命名后保存在本机浏览器；每 3 个月自动写一次「自动存档」。换设备或备份用下方导出/导入。</p>';
+    if (playing) {
+      html += '<div class="save-io" style="border:none;padding-top:0;margin-top:0">' +
+        '<button id="svNew" class="primary">＋ 新建存档</button></div>';
+    }
+    if (!saves.length) {
+      html += '<p style="font-size:12px;color:var(--muted);margin:14px 0">还没有任何存档。</p>';
+    }
+    saves.forEach(function (s) {
+      html += '<div class="slot"><div class="sinfo"><b>' + CM.esc(s.name) + (s.isAuto ? '' : '') + '</b><span>' + s.desc + '</span></div>' +
+        (playing && !s.isAuto ? '<button data-over="' + s.id + '">覆盖</button>' : '') +
+        (s.exists ? '<button data-load="' + s.id + '">读取</button>' +
+          (!s.isAuto ? '<button data-rename="' + s.id + '">重命名</button>' : '') +
+          '<button data-export="' + s.id + '" title="导出为文件">导出</button>' +
+          '<button data-del="' + s.id + '">删除</button>' : '') +
         '</div>';
     });
     html += '<div class="save-io">' +
@@ -489,13 +516,28 @@
     U.openModal(html, playing ? function () { state.paused = false; } : null);
     if (playing) state.paused = true;
     CM.$('#svClose', U.els.modalRoot).addEventListener('click', function () { U.closeModal(); if (playing) state.paused = false; });
+
+    const svNew = CM.$('#svNew', U.els.modalRoot);
+    if (svNew) svNew.addEventListener('click', function () {
+      const st = CM.game.state;
+      const cal = CM.sim.calendar(st.day);
+      const d = new Date();
+      const pad = function (n) { return String(n).padStart(2, '0'); };
+      const def = (st.mode === 'sandbox' ? '沙盒' : '经营') + ' · 第 ' + cal.year + ' 年 ' + cal.month + ' 月 · ' +
+        pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+      U.askText('给新存档起个名字', def, function (name) {
+        const r = CM.game.createSave(name);
+        if (r) { U.toast('已新建存档：' + r.name, 'good'); U.showSave(playing ? state : null); }
+        else U.toast('保存失败：浏览器存储配额不足或被禁止', 'bad');
+      });
+    });
+
     const exportCur = CM.$('#svExportCur', U.els.modalRoot);
     if (exportCur) exportCur.addEventListener('click', function () {
       U.doExport(CM.game.exportGame());
     });
     CM.$$('[data-export]', U.els.modalRoot).forEach(function (b) {
       b.addEventListener('click', function () {
-        /* 先把该槽位读入一个临时视图再导出：直接取存档原文即可 */
         const raw = CM.game.getSaveRaw(b.dataset.export);
         U.doExport(raw, CM.game.slotName(b.dataset.export));
       });
@@ -515,12 +557,11 @@
       reader.readAsText(f);
       fileIn.value = '';
     });
-    CM.$$('[data-save]', U.els.modalRoot).forEach(function (b) {
+    CM.$$('[data-over]', U.els.modalRoot).forEach(function (b) {
       b.addEventListener('click', function () {
-        const ok = CM.game.saveGame(b.dataset.save);
-        U.closeModal();
-        if (playing) state.paused = false;
-        U.toast(ok ? '已保存到「' + CM.game.slotName(b.dataset.save) + '」' : '保存失败：浏览器禁止本地存储', ok ? 'good' : 'bad');
+        const ok = CM.game.overwriteSave(b.dataset.over);
+        if (ok) { U.toast('已覆盖存档：' + CM.game.slotName(b.dataset.over), 'good'); U.showSave(playing ? state : null); }
+        else U.toast('保存失败：浏览器禁止本地存储', 'bad');
       });
     });
     CM.$$('[data-load]', U.els.modalRoot).forEach(function (b) {
@@ -530,11 +571,17 @@
         else U.toast('存档损坏或版本不符', 'bad');
       });
     });
+    CM.$$('[data-rename]', U.els.modalRoot).forEach(function (b) {
+      b.addEventListener('click', function () {
+        const id = b.dataset.rename;
+        U.askText('重命名存档', CM.game.slotName(id), function (name) {
+          if (CM.game.renameSave(id, name)) { U.toast('已重命名', 'good'); U.showSave(playing ? state : null); }
+        });
+      });
+    });
     CM.$$('[data-del]', U.els.modalRoot).forEach(function (b) {
       b.addEventListener('click', function () {
         CM.game.deleteSave(b.dataset.del);
-        U.closeModal();
-        if (playing) state.paused = false;
         U.showSave(state || null);
       });
     });
