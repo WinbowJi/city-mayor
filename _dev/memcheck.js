@@ -1,11 +1,13 @@
 ﻿const { spawn } = require('child_process');
 const http = require('http');
+const { killChromeTree, awaitProfileClear } = require('./chrome-proc');
 const path = require('path');
 const CHROME='C:/Program Files/Google/Chrome/Application/chrome.exe';
 const PORT=9357;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function httpJson(u){return new Promise((res,rej)=>{http.get(u,r=>{let d='';r.on('data',c=>d+=c);r.on('end',()=>{try{res(JSON.parse(d))}catch(e){rej(e)}})}).on('error',rej)})}
 (async()=>{
+ await awaitProfileClear(path.join(__dirname, 'profile2'));
  const chrome=spawn(CHROME,['--headless=new','--disable-gpu','--hide-scrollbars',`--remote-debugging-port=${PORT}`,`--user-data-dir=${path.join(__dirname,'profile2')}`,'--window-size=1600,900','about:blank'],{stdio:'ignore'});
  let ws,id=0;const pend=new Map();
  const send=(m,p)=>new Promise((res,rej)=>{const i=++id;pend.set(i,{res,rej});ws.send(JSON.stringify({id:i,method:m,params:p||{}}));setTimeout(()=>{if(pend.has(i)){pend.delete(i);rej(new Error('timeout '+m))}},30000)});
@@ -38,5 +40,5 @@ function httpJson(u){return new Promise((res,rej)=>{http.get(u,r=>{let d='';r.on
     approxMB:+(((c.bg?c.bg.width*c.bg.height:0)+(c.vignette?c.vignette.width*c.vignette.height:0))*4/1048576).toFixed(2),
     slabCachedKeys:Object.keys(c).filter(k=>k.indexOf('slabBg')===0).length};})()`);
   console.log(JSON.stringify(r2));
- }catch(e){console.log('FATAL '+e.message)}finally{try{ws&&ws.close()}catch(e){};try{chrome.kill()}catch(e){};setTimeout(()=>process.exit(0),300)}
+ }catch(e){console.log('FATAL '+e.message)}finally{try{ws&&ws.close()}catch(e){};killChromeTree(chrome, path.join(__dirname, 'profile2'));setTimeout(()=>process.exit(0),300)}
 })();

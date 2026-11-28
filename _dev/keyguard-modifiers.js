@@ -1,6 +1,7 @@
 /* 快捷键修饰键守卫回归：Ctrl/Meta/Alt 组合键不得触发游戏快捷键，普通按键照常生效。
  * 真实 Chrome 无头跑，失败时退出码 1，并截图到 _shots/。 */
 const { spawn } = require('child_process');
+const { killChromeTree, awaitProfileClear } = require('./chrome-proc');
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
@@ -24,6 +25,7 @@ function httpJson(url) {
 }
 
 (async () => {
+  await awaitProfileClear(path.join(__dirname, 'profile'));
   const chrome = spawn(CHROME, [
     '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio',
     '--remote-debugging-port=' + PORT,
@@ -144,7 +146,7 @@ function httpJson(url) {
     process.exitCode = 1;
   } finally {
     try { ws && ws.close(); } catch (e) { }
-    try { chrome.kill(); } catch (e) { }
+    killChromeTree(chrome, path.join(__dirname, 'profile'));
     setTimeout(() => process.exit(process.exitCode || 0), 400);
   }
 })();

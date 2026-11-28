@@ -1,5 +1,6 @@
 /* 岛屿版回归自测：真实 Chrome 里验证小岛生成、填海造陆、覆盖、昼夜、存读档 */
 const { spawn } = require('child_process');
+const { killChromeTree, awaitProfileClear } = require('./chrome-proc');
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
@@ -23,6 +24,7 @@ function httpJson(url) {
 }
 
 (async () => {
+  await awaitProfileClear(path.join(__dirname, 'profile'));
   const chrome = spawn(CHROME, [
     '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio',
     `--remote-debugging-port=${PORT}`,
@@ -234,7 +236,7 @@ function httpJson(url) {
     console.log(JSON.stringify({ fatal: String(e && e.message || e), errors, R }, null, 2));
   } finally {
     try { ws && ws.close(); } catch (e) { }
-    try { chrome.kill(); } catch (e) { }
+    killChromeTree(chrome, path.join(__dirname, 'profile'));
     setTimeout(() => process.exit(0), 400);
   }
 })();

@@ -1,5 +1,6 @@
 /* 性能探针：纯 JS 帧成本（不经 rAF，避免 headless 合成器限制） */
 const { spawn } = require('child_process');
+const { killChromeTree, awaitProfileClear } = require('./chrome-proc');
 const fs = require('fs');
 const path = require('path');
 const http = require('http');
@@ -19,6 +20,7 @@ function httpJson(url) {
 }
 
 (async () => {
+  await awaitProfileClear(path.join(__dirname, 'profile'));
   const chrome = spawn(CHROME, [
     '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio',
     `--remote-debugging-port=${PORT}`,
@@ -151,7 +153,7 @@ function httpJson(url) {
     console.log('FATAL: ' + (e && e.message || e));
   } finally {
     try { ws && ws.close(); } catch (e) { }
-    try { chrome.kill(); } catch (e) { }
+    killChromeTree(chrome, path.join(__dirname, 'profile'));
     setTimeout(() => process.exit(0), 400);
   }
 })();
