@@ -70,4 +70,10 @@
   </view>
 
   <view class="toast {{toastKind}}" wx:if="{{toast}}">{{toast}}</view>
+
+  <!-- 真机错误浮层：渲染/初始化异常时直接显示原因 -->
+  <scroll-view class="fatal" scroll-y wx:if="{{fatalError}}">
+    <view class="fatal__title">运行出错</view>
+    <view class="fatal__msg">{{fatalError}}</view>
+  </scroll-view>
 </view>

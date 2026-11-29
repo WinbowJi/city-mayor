@@ -35,7 +35,8 @@ Page({
     saveOpen: false,
     saves: [],
     toast: '',
-    toastKind: 'good'
+    toastKind: 'good',
+    fatalError: ''
   },
 
   onLoad() {
@@ -47,28 +48,50 @@ Page({
 
     /* 引擎 UI 垫片接到小程序原生反馈 */
     CM.ui.toast = (msg, kind) => this.showToast(msg, kind === 'bad' ? 'bad' : 'good');
+
+    /* 真机错误可见化：捕获未处理异常并显示在屏幕上，便于定位白屏/无画面 */
+    wx.onError && wx.onError((err) => {
+      this.setData({ fatalError: String(err).slice(0, 500) });
+    });
+    wx.onUnhandledRejection && wx.onUnhandledRejection((res) => {
+      this.setData({ fatalError: 'Promise: ' + String(res && res.reason).slice(0, 480) });
+    });
   },
 
   onReady() {
-    const query = wx.createSelectorQuery();
-    query.select('#world').fields({ node: true, size: true }).exec((res) => {
-      const canvas = res[0].node;
-      const dpr = CM.env.dpr;
-      const w = CM.env.width, h = CM.env.height;
-      // 像素缓冲区尺寸
-      canvas.width = Math.floor(w * dpr);
-      canvas.height = Math.floor(h * dpr);
-      // CSS 显示尺寸：WXSS 已给 100%，这里仅在节点支持 style 时兜底，
-      // 用 try 包裹避免真机上 style 行为差异阻断后续引擎初始化
-      try {
-        canvas.style.width = w + 'px';
-        canvas.style.height = h + 'px';
-      } catch (e) { /* 依赖 WXSS 的 100% 尺寸 */ }
-      this.canvas = canvas;
-      R.init(canvas);
-      G.init();                 // 启动帧循环（不碰 DOM 的小程序版）
-      this.startHudSync();
-    });
+    // 真机上节点布局可能晚于 onReady，带重试直到拿到有效 canvas
+    let tries = 0;
+    const initCanvas = () => {
+      wx.createSelectorQuery().select('#world').fields({ node: true, size: true }).exec((res) => {
+        if (!res || !res[0] || !res[0].node || !res[0].width) {
+          if (++tries < 20) { setTimeout(initCanvas, 100); return; }
+          this.showToast('画布初始化失败', 'bad');
+          return;
+        }
+        const canvas = res[0].node;
+        const dpr = CM.env.dpr;
+        // 用节点真实布局尺寸（而非 window 尺寸），避免异形屏/导航栏偏差
+        const w = res[0].width, h = res[0].height;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        // 节点在真机无 style 时静默跳过，显示尺寸由 WXSS 的 100vw/100vh 保证
+        try {
+          canvas.style.width = w + 'px';
+          canvas.style.height = h + 'px';
+        } catch (e) { /* 依赖 WXSS 视口尺寸 */ }
+        CM.env.width = w;
+        CM.env.height = h;
+        this.canvas = canvas;
+        try {
+          R.init(canvas);
+          G.init();               // 启动帧循环（不碰 DOM 的小程序版）
+          this.startHudSync();
+        } catch (e) {
+          this.setData({ fatalError: '引擎初始化失败: ' + (e && e.message) });
+        }
+      });
+    };
+    initCanvas();
   },
 
   onShow() {
