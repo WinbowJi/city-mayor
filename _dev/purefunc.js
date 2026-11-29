@@ -139,5 +139,73 @@ check('深度 99 仍封顶 5000', CM.reclaimCost({ seaDepth: 99 }) === 5000);
 check('只有 depth 字段时回退取 depth', CM.reclaimCost({ depth: 2 }) === 2200);
 check('seaDepth 与 depth 并存时以原始 seaDepth 为准', CM.reclaimCost({ seaDepth: 2, depth: 0 }) === 2200);
 
+/* ---------- 9. 地图生成：种子确定性、地图边界、市政厅落点与主岛连通 ---------- */
+function connectedLandCount(m) {
+  const seen = new Set();
+  const start = m.hall.y * m.W + m.hall.x;
+  const q = [start];
+  seen.add(start);
+  while (q.length) {
+    const id = q.shift();
+    const x = id % m.W, y = Math.floor(id / m.W);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= m.W || ny >= m.H) continue;
+      const nid = ny * m.W + nx;
+      if (!seen.has(nid) && m.tiles[nid].terrain !== 'sea') {
+        seen.add(nid);
+        q.push(nid);
+      }
+    }
+  }
+  return seen.size;
+}
+
+const mapSeeds = ['20261115', '1', '8888', '7', '99', '5', '2026', '12345', '42', '31337', '777', '600'];
+let mapShapeOk = true, mapCountOk = true, mapHallOk = true, mapMarginOk = true, mapDepthOk = true, mapConnectOk = true;
+for (const seed of mapSeeds) {
+  const m = CM.mapgen(seed);
+  const hallTile = CM.tileAt(m, m.hall.x, m.hall.y);
+  const coordsOk = m.tiles.every(function (t, i) { return t.x === i % m.W && t.y === Math.floor(i / m.W); });
+  if (!(m.W >= CM.MAP_MIN && m.W <= CM.MAP_MAX && m.H >= CM.MAP_MIN && m.H <= CM.MAP_MAX &&
+        m.W === m.H && m.W % 2 === 1 && coordsOk)) mapShapeOk = false;
+
+  const seaCount = m.tiles.filter(t => t.terrain === 'sea').length;
+  const beachCount = m.tiles.filter(t => t.terrain === 'beach').length;
+  if (!(m.tiles.length === m.W * m.H && seaCount === m.seaCount &&
+        beachCount === m.beachCount && m.tiles.length - seaCount === m.landCount)) mapCountOk = false;
+
+  let aroundHall = true;
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (CM.tileAt(m, m.hall.x + dx, m.hall.y + dy).terrain !== 'grass') aroundHall = false;
+    }
+  }
+  if (!(hallTile.terrain === 'grass' && hallTile.cleared &&
+        hallTile.building && hallTile.building.kind === 'cityhall' && aroundHall)) mapHallOk = false;
+
+  const marginOk = m.tiles.every(t => Math.min(t.x, t.y, m.W - 1 - t.x, m.H - 1 - t.y) >= 3 || t.terrain === 'sea');
+  if (!marginOk) mapMarginOk = false;
+
+  const depthOk = m.tiles.every(function (t) {
+    return t.terrain === 'sea' ? t.depth >= 0 && t.seaDepth === t.depth : t.depth === 0;
+  });
+  if (!depthOk) mapDepthOk = false;
+
+  if (connectedLandCount(m) !== m.mainIsland) mapConnectOk = false;
+}
+check('抽样种子地图尺寸为边界内奇数方阵且坐标连续', mapShapeOk);
+check('地图统计字段与 tiles 实际地形一致', mapCountOk);
+check('市政厅落在已平整草地且 3×3 周边均为草地', mapHallOk);
+check('地图外沿保留至少 3 格海域', mapMarginOk);
+check('海域深度与原始 seaDepth 初始化正确', mapDepthOk);
+check('mainIsland 等于从市政厅四连通可达的陆地数', mapConnectOk);
+
+const canonicalSeed = '20261115';
+const canonicalMap = JSON.stringify(CM.mapgen(canonicalSeed));
+check('同一种子重复地图生成逐字节一致', canonicalMap === JSON.stringify(CM.mapgen(canonicalSeed)));
+check('数字种子与等价字符串种子生成一致', canonicalMap === JSON.stringify(CM.mapgen(Number(canonicalSeed))));
+check('相邻种子生成不同地图', canonicalMap !== JSON.stringify(CM.mapgen('20261116')));
+check('非法种子回退为默认种子', canonicalMap === JSON.stringify(CM.mapgen('not-a-number')));
 if (failures) { console.log('回归失败 ' + failures + ' 项'); process.exit(1); }
 console.log('全部通过：日历/时钟/评分、util 工具与 defs 派生数值共 ' + total + ' 项断言均符合预期');
