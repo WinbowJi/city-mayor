@@ -1,0 +1,143 @@
+/* 纯函数回归：日历/时钟/评分、util 数学与格式化、defs 派生数值。
+ * 这些函数被 HUD 日期、存档命名、工具栏报价、颜色渲染等广泛依赖，
+ * 此前只有信息性脚本（island/cost 等）而无断言保护。
+ * 无头运行：node _dev/purefunc.js（加载 util/defs/mapgen/sim，无需浏览器），失败时退出码 1。 */
+const fs = require('fs'), vm = require('vm'), nodePath = require('path');
+
+const JSDIR = nodePath.join(__dirname, '..', 'js');
+const ctx = { window: {}, console, Math, Date, JSON };
+ctx.window.window = ctx.window;
+vm.createContext(ctx);
+['util', 'defs', 'mapgen', 'sim'].forEach(function (f) {
+  vm.runInContext(fs.readFileSync(nodePath.join(JSDIR, f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
+});
+const CM = ctx.window.CM;
+
+let failures = 0, total = 0;
+function check(name, cond, detail) {
+  total++;
+  console.log((cond ? '✓ ' : '✗ FAIL ') + name + (detail != null ? ' — ' + detail : ''));
+  if (!cond) failures++;
+}
+function eq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+/* ---------- 1. 日历：12 个月 × 30 天的 360 天年，边界滚动 ---------- */
+check('第 1 天 = 1 年 1 月 1 日', eq(CM.sim.calendar(1), { year: 1, month: 1, day: 1 }));
+check('第 30 天仍在 1 月末日', eq(CM.sim.calendar(30), { year: 1, month: 1, day: 30 }));
+check('第 31 天滚到 2 月 1 日', eq(CM.sim.calendar(31), { year: 1, month: 2, day: 1 }));
+check('第 360 天 = 1 年末日', eq(CM.sim.calendar(360), { year: 1, month: 12, day: 30 }));
+check('第 361 天滚到 2 年 1 月 1 日', eq(CM.sim.calendar(361), { year: 2, month: 1, day: 1 }));
+check('第 720 天 = 2 年末日', eq(CM.sim.calendar(720), { year: 2, month: 12, day: 30 }));
+check('第 721 天滚到 3 年', eq(CM.sim.calendar(721), { year: 3, month: 1, day: 1 }));
+check('day=0 按 max(1, day) 兜底为首日', eq(CM.sim.calendar(0), { year: 1, month: 1, day: 1 }));
+
+(function sweepCalendar() {
+  let ok = true, prev = { year: 0, month: 12, day: 30 };
+  for (let day = 1; day <= 1080; day++) {
+    const c = CM.sim.calendar(day);
+    if (c.month < 1 || c.month > 12 || c.day < 1 || c.day > 30 || c.year < 1) { ok = false; break; }
+    /* 日期必须严格逐日递增（允许同日内部，不允许回跳/跳号） */
+    const seq = c.year * 360 + (c.month - 1) * 30 + c.day;
+    const pseq = prev.year * 360 + (prev.month - 1) * 30 + prev.day;
+    if (seq !== pseq + 1) { ok = false; break; }
+    prev = c;
+  }
+  check('连续 1080 天日历逐日递增且月/日始终合法', ok);
+})();
+
+/* ---------- 2. 24 小时时钟文本 ---------- */
+check('tOfDay=0 → 00:00', CM.sim.clockText(0) === '00:00', CM.sim.clockText(0));
+check('tOfDay=0.5 → 12:00', CM.sim.clockText(0.5) === '12:00', CM.sim.clockText(0.5));
+check('tOfDay=0.28 → 06:43（新局默认时刻）', CM.sim.clockText(0.28) === '06:43', CM.sim.clockText(0.28));
+check('tOfDay 接近 1 → 23:58 而不是 24:xx', CM.sim.clockText(0.999) === '23:58', CM.sim.clockText(0.999));
+(function sweepClock() {
+  /* tOfDay 的生产契约是 [0,1)：advance() 每次推进后取模，时钟采样不包含 1 */
+  let ok = true;
+  for (let i = 0; i < 100; i++) {
+    const t = i / 100;
+    const s = CM.sim.clockText(t);
+    if (!/^\d{2}:\d{2}$/.test(s)) { ok = false; break; }
+    const hh = parseInt(s.slice(0, 2), 10), mm = parseInt(s.slice(3, 5), 10);
+    if (hh < 0 || hh > 23 || mm < 0 || mm > 59) { ok = false; break; }
+  }
+  check('全天 100 个采样点时钟格式与时分范围合法', ok);
+})();
+
+/* ---------- 3. 城市评分：四项加权、钳在 0~100、四舍五入 ---------- */
+check('全零指标评分为 0', CM.sim.score({ pop: 0, satisfaction: 0, money: 0, green: 0 }) === 0);
+check('满项指标评分为 100', CM.sim.score({ pop: 400, satisfaction: 100, money: 300000, green: 100 }) === 100);
+check('半项指标评分恰为 50', CM.sim.score({ pop: 200, satisfaction: 50, money: 150000, green: 50 }) === 50);
+check('超量指标不突破 100 分上限', CM.sim.score({ pop: 99999, satisfaction: 999, money: 9e9, green: 999 }) === 100);
+check('负金库按 0 计、不出负分', CM.sim.score({ pop: -10, satisfaction: -50, money: -99999, green: -30 }) === 0);
+
+/* ---------- 4. 数学工具 ---------- */
+check('clamp 下界/区间/上界', eq([CM.clamp(-5, 0, 10), CM.clamp(5, 0, 10), CM.clamp(50, 0, 10)], [0, 5, 10]));
+check('lerp 端点与插值', eq([CM.lerp(0, 10, 0), CM.lerp(0, 10, 1), CM.lerp(0, 10, 0.25)], [0, 10, 2.5]));
+
+/* rng 是地图确定性的根：同种子序列必须逐值相同，换种子必须不同 */
+(function rngCheck() {
+  const a = CM.rng(1), b = CM.rng(1), c = CM.rng(2);
+  const sa = [a(), a(), a(), a(), a()], sb = [b(), b(), b(), b(), b()];
+  let inRange = sa.every(function (v) { return v >= 0 && v < 1; });
+  check('mulberry32 同种子序列逐值一致', eq(sa, sb));
+  check('随机数始终落在 [0,1)', inRange);
+  check('换种子序列不同', c() !== sa[0]);
+  check('零种子回退为 1 而不是 NaN', Number.isFinite(CM.rng(0)()));
+})();
+
+/* hash2 是海岸抖动/建筑色差的稳定二维散列 */
+(function hashCheck() {
+  check('hash2 同输入稳定', CM.hash2(5, 7, 9) === CM.hash2(5, 7, 9));
+  check('hash2(0,0,0) = 0', CM.hash2(0, 0, 0) === 0);
+  let ok = true, min = 1, max = 0;
+  for (let i = 0; i < 1000; i++) {
+    const h = CM.hash2(i, i * 3 + 1, i % 13);
+    if (!(h >= 0 && h < 1)) { ok = false; break; }
+    min = Math.min(min, h); max = Math.max(max, h);
+  }
+  check('1000 次散列全部落在 [0,1) 且有散开', ok && min < 0.1 && max > 0.9, 'min=' + min + ' max=' + max);
+  let negOk = true;
+  try { const h = CM.hash2(-12, -7, 3); negOk = h >= 0 && h < 1; } catch (e) { negOk = false; }
+  check('负坐标散列不崩溃且仍在 [0,1)', negOk);
+})();
+
+/* ---------- 5. 数字与金额格式化 ---------- */
+check('num(0) = "0"', CM.num(0) === '0');
+check('num 千分位与四舍五入', CM.num(1234567.8) === '1,234,568', CM.num(1234567.8));
+check('num 负数带千分位', CM.num(-1234) === '-1,234', CM.num(-1234));
+check('num null/undefined 兜底为 0', CM.num(null) === '0' && CM.num(undefined) === '0');
+check('money(0) = "¥0"', CM.money(0) === '¥0');
+check('money 正数带千分位与 ¥', CM.money(1234567) === '¥1,234,567', CM.money(1234567));
+check('money 负数为 -¥ 前缀且绝对值千分位', CM.money(-5000) === '-¥5,000', CM.money(-5000));
+
+/* ---------- 6. HTML 转义 ---------- */
+check('esc 转义 & < > " 四个字符', CM.esc('<a&b>"c') === '&lt;a&amp;b&gt;&quot;c', CM.esc('<a&b>"c'));
+check('esc 普通字符串原样返回', CM.esc('城市 2026') === '城市 2026');
+check('esc 非字符串入参安全 String 化', CM.esc(123) === '123');
+
+/* ---------- 7. 颜色工具 ---------- */
+check('三位 hex 展开为六位 RGB', eq(CM.hex2rgb('#abc'), [170, 187, 204]));
+check('三位与六位写法等价', eq(CM.hex2rgb('#abc'), CM.hex2rgb('#aabbcc')));
+check('shade 系数 1 为原色（身份）', CM.shade('#808080', 1) === '#808080', CM.shade('#808080', 1));
+check('shade 系数 0 压暗到纯黑', CM.shade('#ffffff', 0) === '#000000', CM.shade('#ffffff', 0));
+check('shade 系数 ≥1.6 提亮到纯白', CM.shade('#000000', 1.6) === '#ffffff', CM.shade('#000000', 1.6));
+check('mix 两端分别取两原色', CM.mix('#000000', '#ffffff', 0) === '#000000' && CM.mix('#000000', '#ffffff', 1) === '#ffffff');
+check('mix 中点为灰 #808080', CM.mix('#000000', '#ffffff', 0.5) === '#808080', CM.mix('#000000', '#ffffff', 0.5));
+check('rgba 输出标准 rgba() 字符串', CM.rgba('#ff0000', 0.5) === 'rgba(255,0,0,0.5)', CM.rgba('#ff0000', 0.5));
+
+/* ---------- 8. defs 派生数值 ---------- */
+check('startMoney 按 10 万 + 每格 250 计算', CM.startMoney(31, 31) === 340250, String(CM.startMoney(31, 31)));
+check('roadRangeOf：无半径/空定义返回 0', CM.roadRangeOf(null) === 0 && CM.roadRangeOf({ radius: 0 }) === 0);
+check('roadRangeOf：默认 round(半径×1.6)', CM.roadRangeOf({ radius: 5 }) === 8, String(CM.roadRangeOf({ radius: 5 })));
+check('roadRangeOf：roadRange 显式覆写', CM.roadRangeOf({ radius: 5, roadRange: 10 }) === 10);
+
+/* 填海报价：底价 800、每深一格 +700、6 格封顶，seaDepth 优先于 depth */
+check('无深度字段按 0 深底价 800', CM.reclaimCost({}) === 800);
+check('深度 1 → 1500', CM.reclaimCost({ seaDepth: 1 }) === 1500);
+check('深度 6 → 5000（封顶档）', CM.reclaimCost({ seaDepth: 6 }) === 5000);
+check('深度 99 仍封顶 5000', CM.reclaimCost({ seaDepth: 99 }) === 5000);
+check('只有 depth 字段时回退取 depth', CM.reclaimCost({ depth: 2 }) === 2200);
+check('seaDepth 与 depth 并存时以原始 seaDepth 为准', CM.reclaimCost({ seaDepth: 2, depth: 0 }) === 2200);
+
+if (failures) { console.log('回归失败 ' + failures + ' 项'); process.exit(1); }
+console.log('全部通过：日历/时钟/评分、util 工具与 defs 派生数值共 ' + total + ' 项断言均符合预期');
