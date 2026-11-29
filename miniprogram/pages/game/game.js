@@ -54,8 +54,16 @@ Page({
     query.select('#world').fields({ node: true, size: true }).exec((res) => {
       const canvas = res[0].node;
       const dpr = CM.env.dpr;
-      canvas.width = Math.floor(CM.env.width * dpr);
-      canvas.height = Math.floor(CM.env.height * dpr);
+      const w = CM.env.width, h = CM.env.height;
+      // 像素缓冲区尺寸
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      // CSS 显示尺寸：WXSS 已给 100%，这里仅在节点支持 style 时兜底，
+      // 用 try 包裹避免真机上 style 行为差异阻断后续引擎初始化
+      try {
+        canvas.style.width = w + 'px';
+        canvas.style.height = h + 'px';
+      } catch (e) { /* 依赖 WXSS 的 100% 尺寸 */ }
       this.canvas = canvas;
       R.init(canvas);
       G.init();                 // 启动帧循环（不碰 DOM 的小程序版）

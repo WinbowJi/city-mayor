@@ -72,6 +72,9 @@ def build_render(s):
     # drawIcon 等 DOM 工具栏路径：无 style 的 canvas 节点上跳过
     s = re.sub(r"^(\s*)canvas\.style\.(width|height) = ([^;]+);",
                r"\1if (canvas.style) canvas.style.\2 = \3;", s, flags=re.M)
+    # R.resize 空值守卫：onReady 异常或时序问题时不连锁崩溃
+    s = s.replace("  R.resize = function () {\n",
+                  "  R.resize = function () {\n    if (!R.canvas) return;\n", 1)
     return HEADER + s
 
 

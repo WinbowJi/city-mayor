@@ -974,6 +974,7 @@ const { CM } = require('./cm.js');
   };
 
   R.resize = function () {
+    if (!R.canvas) return;
     const w = CM.env.width, h = CM.env.height;
     R.ui.right = 12;
     R.dpr = Math.min(CM.env.dpr, 2);

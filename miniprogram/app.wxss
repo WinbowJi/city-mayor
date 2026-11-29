@@ -2,6 +2,7 @@
 page {
   background: #081118;
   color: #cfe0ee;
+  height: 100%;
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
   -webkit-font-smoothing: antialiased;
 }
