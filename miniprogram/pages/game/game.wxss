@@ -1,9 +1,11 @@
 .page { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
 
-.world { position: absolute; inset: 0; width: 100vw; height: 100vh; }
+/* canvas 显式压到最底层，避免真机原生组件盖住 UI 按钮 */
+.world { position: absolute; inset: 0; width: 100vw; height: 100vh; z-index: 1; }
 
 /* ---------- HUD ---------- */
-.hud { position: absolute; top: 0; left: 0; right: 0; padding: calc(env(safe-area-inset-top) + 8px) 10px 8px;
+.hud { position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+  padding: calc(env(safe-area-inset-top) + 8px) 10px 8px;
   display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
 .hud__stats { display: flex; flex-wrap: wrap; gap: 5px; }
 .hud__speeds { pointer-events: auto; align-self: flex-start; }
@@ -18,14 +20,14 @@
 .sp--on { color: #fff; border-color: rgba(226,180,95,.6); background: rgba(226,180,95,.18); }
 
 .toolbar { position: absolute; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 52px);
-  white-space: nowrap; pointer-events: auto; }
+  white-space: nowrap; pointer-events: auto; z-index: 10; }
 .tool { display: inline-flex; align-items: center; justify-content: center; margin-right: 6px;
   height: 38px; padding: 0 16px; border-radius: 9px; font-size: 12.5px;
   background: rgba(8,17,24,.86); border: 1px solid rgba(255,255,255,.14); color: #cfe0ee; }
 .tool--on { border-color: rgba(226,180,95,.65); background: rgba(226,180,95,.2); color: #fff; }
 
 .hud__actions { position: absolute; right: 10px; bottom: calc(env(safe-area-inset-bottom) + 8px);
-  display: flex; gap: 8px; }
+  display: flex; gap: 8px; z-index: 10; }
 .btn { font-size: 12.5px; height: 34px; line-height: 34px; padding: 0 16px; border-radius: 8px;
   background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #cfe0ee; }
 .btn--primary { background: rgba(226,180,95,.92); border-color: rgba(226,180,95,.92); color: #1c1405; font-weight: 600; }
@@ -35,7 +37,7 @@
 .mini--danger { color: #f0a1a1; border-color: rgba(226,120,110,.4); }
 
 /* ---------- 开始界面 ---------- */
-.start { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+.start { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
   background: radial-gradient(circle at 50% 30%, rgba(20,40,58,.95), rgba(8,17,24,.98)); padding: 24px; }
 .start__card { width: 100%; max-width: 420px; background: rgba(255,255,255,.05);
   border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 26px 20px; }

@@ -30,8 +30,8 @@
   </scroll-view>
 
   <view class="hud__actions" wx:if="{{started}}">
-    <button class="btn" bindtap="onOpenSaves">存档</button>
-    <button class="btn" bindtap="onPause" data-p="{{hud.speed === 0 ? 1 : 0}}">{{hud.speed === 0 ? '继续' : '暂停'}}</button>
+    <button class="btn btn--saves" bindtap="onOpenSaves">存档</button>
+    <button class="btn btn--pause" bindtap="onPause" data-p="{{hud.speed === 0 ? 1 : 0}}">{{hud.speed === 0 ? '继续' : '暂停'}}</button>
   </view>
 
   <!-- ============ 开始界面 ============ -->
