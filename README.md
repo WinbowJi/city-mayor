@@ -177,7 +177,7 @@ js/main.js          启动与错误兜底
   - `node _dev/smoke.js`：真实 Chrome 里验证岛屿生成、填海（成功/深海拒绝）、填海地修路、信息面板、昼夜、换种子、存读档，并截图到 `_shots/`。
   - `node _dev/island.js`：多种子的岛屿统计、尺寸范围、连通性与确定性检查。
   - `node _dev/greenrate.js`：绿地率统计回归（街心公园 / 中央公园 / 社区服务中心都必须计入 parks 与绿地率），纯 Node 无头断言，失败时退出码 1。
-  - `node _dev/purefunc.js`：纯函数回归（日历边界/时钟文本/城市评分、clamp/lerp、rng/hash2 确定性、num/money 格式化、esc 转义、颜色工具、startMoney/roadRangeOf/reclaimCost 派生数值），纯 Node 无头断言，失败时退出码 1。
+  - `node _dev/purefunc.js`：纯函数回归（日历边界/时钟文本/城市评分、clamp/lerp、rng/hash2 确定性、num/money 格式化、esc 转义、颜色工具、startMoney/roadRangeOf/reclaimCost 派生数值、tileAt/isLand/海陆邻居判定与 recomputeDepths 幂等），纯 Node 无头断言，失败时退出码 1。
   - `node _dev/keyguard-modifiers.js`：快捷键修饰键守卫回归（Ctrl/Meta/Alt 组合键不触发变速、暂停、切工具与视角平移，普通按键照常生效），无头 Chrome 断言并截图，失败时退出码 1。
   - `node _dev/paint-drag-out.js`：画笔工具（道路/区划等）按住拖出地图边界、经过 `pick()` 返回 null 的屏幕区域时不抛异常，松开后拖拽状态正常清理且后续刷地照常生效，无头 Chrome 断言并截图，失败时退出码 1。
   - `node _dev/customspeed-nostate.js`：开始界面无对局（`CM.game.state === null`）时，顶栏自定义速度输入框被 Tab 聚焦后改值/回车不再对 null 解引用抛 `TypeError`；对局内 3×、小数 2.5× 与非法值拒绝路径照常生效，无头 Chrome 断言并截图，失败时退出码 1。支持传入 file:// URL 对线上镜像副本复跑。

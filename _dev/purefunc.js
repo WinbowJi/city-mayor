@@ -1,4 +1,4 @@
-/* 纯函数回归：日历/时钟/评分、util 数学与格式化、defs 派生数值。
+/* 纯函数回归：日历/时钟/评分、util 数学与格式化、defs 派生数值、地图生成与查询辅助。
  * 这些函数被 HUD 日期、存档命名、工具栏报价、颜色渲染等广泛依赖，
  * 此前只有信息性脚本（island/cost 等）而无断言保护。
  * 无头运行：node _dev/purefunc.js（加载 util/defs/mapgen/sim，无需浏览器），失败时退出码 1。 */
@@ -207,5 +207,93 @@ check('同一种子重复地图生成逐字节一致', canonicalMap === JSON.str
 check('数字种子与等价字符串种子生成一致', canonicalMap === JSON.stringify(CM.mapgen(Number(canonicalSeed))));
 check('相邻种子生成不同地图', canonicalMap !== JSON.stringify(CM.mapgen('20261116')));
 check('非法种子回退为默认种子', canonicalMap === JSON.stringify(CM.mapgen('not-a-number')));
+
+/* ---------- 10. 地图查询辅助：tileAt/isLand/landNeighbor/seaNeighbor 与深度重算 ---------- */
+
+/* 手工拼 3×3 微型地图，精确锁定邻居判定的每个分支，不依赖随机地图形态 */
+function miniMap(rows) {
+  const W = 3, H = 3, tiles = [];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      tiles.push({ x: x, y: y, terrain: rows[y][x], depth: 0, coast: false });
+    }
+  }
+  return { W: W, H: H, tiles: tiles, hall: { x: 1, y: 1 } };
+}
+const seaOnly = miniMap([
+  ['sea', 'sea', 'sea'],
+  ['sea', 'grass', 'sea'],
+  ['sea', 'sea', 'sea']
+]);
+const cornerLand = miniMap([
+  ['grass', 'grass', 'sea'],
+  ['grass', 'grass', 'sea'],
+  ['sea', 'sea', 'sea']
+]);
+
+/* tileAt：命中返回同一对象（按 y*W+x 索引），四边与四角越界一律 null */
+check('tileAt 命中地块且与 tiles 索引为同一对象', CM.tileAt(seaOnly, 1, 1) === seaOnly.tiles[1 * 3 + 1]);
+check('tileAt 取 (0,0) 角落地块坐标正确', CM.tileAt(seaOnly, 0, 0).x === 0 && CM.tileAt(seaOnly, 0, 0).y === 0);
+(function tileAtBounds() {
+  const bad = [[-1, 0], [0, -1], [3, 0], [0, 3], [3, 3], [-1, -1]];
+  check('tileAt 四边/四角越界与负坐标统一返回 null', bad.every(function (p2) { return CM.tileAt(seaOnly, p2[0], p2[1]) === null; }));
+})();
+
+/* isLand：空值安全、海陆二元 */
+check('isLand 对 null/undefined 安全返回 false', CM.isLand(null) === false && CM.isLand(undefined) === false);
+check('isLand 海格为 false、草地为 true', CM.isLand(CM.tileAt(seaOnly, 0, 0)) === false && CM.isLand(CM.tileAt(seaOnly, 1, 1)) === true);
+
+/* 孤岛草地四邻皆海：无陆地邻居、有海域邻居；角落海格同理无陆地邻居 */
+check('孤岛草地 landNeighbor=false 且 seaNeighbor=true',
+  CM.landNeighbor(seaOnly, CM.tileAt(seaOnly, 1, 1)) === false &&
+  CM.seaNeighbor(seaOnly, CM.tileAt(seaOnly, 1, 1)) === true);
+check('角落海格 landNeighbor=false 且 seaNeighbor=true',
+  CM.landNeighbor(seaOnly, CM.tileAt(seaOnly, 0, 0)) === false &&
+  CM.seaNeighbor(seaOnly, CM.tileAt(seaOnly, 0, 0)) === true);
+/* 内陆草地两邻皆陆地；岸线草地同时挨着陆地与海 */
+check('内陆草地 landNeighbor=true 且 seaNeighbor=false',
+  CM.landNeighbor(cornerLand, CM.tileAt(cornerLand, 0, 0)) === true &&
+  CM.seaNeighbor(cornerLand, CM.tileAt(cornerLand, 0, 0)) === false);
+check('岸线草地两类邻居同时成立',
+  CM.landNeighbor(cornerLand, CM.tileAt(cornerLand, 1, 1)) === true &&
+  CM.seaNeighbor(cornerLand, CM.tileAt(cornerLand, 1, 1)) === true);
+
+/* recomputeDepths：BFS 分层、海岸标记、幂等与返回值 */
+const depthSt = miniMap([
+  ['sea', 'sea', 'sea'],
+  ['sea', 'grass', 'sea'],
+  ['sea', 'sea', 'sea']
+]);
+const depthRet = CM.recomputeDepths(depthSt);
+check('recomputeDepths 返回原地图对象（可链式调用）', depthRet === depthSt);
+check('与陆地相邻的海 BFS 深度为 0', CM.tileAt(depthSt, 1, 0).depth === 0 && CM.tileAt(depthSt, 0, 1).depth === 0);
+check('四角远海 BFS 深度为 1', CM.tileAt(depthSt, 0, 0).depth === 1 && CM.tileAt(depthSt, 2, 2).depth === 1);
+check('陆地深度恒为 0 且孤岛格被标 coast', CM.tileAt(depthSt, 1, 1).depth === 0 && CM.tileAt(depthSt, 1, 1).coast === true);
+check('coastLand 统计等于实际海岸陆地数（孤岛=1）', depthSt.coastLand === 1);
+(function depthIdempotent() {
+  const snap = depthSt.tiles.map(function (t) { return t.depth + ':' + t.coast; });
+  CM.recomputeDepths(depthSt);
+  const again = depthSt.tiles.map(function (t) { return t.depth + ':' + t.coast; });
+  check('recomputeDepths 重复执行逐格结果一致（幂等）', eq(snap, again) && depthSt.coastLand === 1);
+})();
+
+/* 真实生成地图上的一致性：coast 标记与 seaNeighbor 互不矛盾，深度全部已赋值 */
+(function realMapInvariants() {
+  const m = CM.mapgen('20261115');
+  let coastConsistent = true, seaDepthOk = true, landDepthOk = true;
+  for (const t of m.tiles) {
+    if (t.terrain === 'sea') {
+      if (!(t.depth >= 0)) seaDepthOk = false;
+    } else {
+      if (t.depth !== 0) landDepthOk = false;
+      if (t.coast !== CM.seaNeighbor(m, t)) coastConsistent = false;
+    }
+  }
+  const coastCount = m.tiles.filter(function (t) { return t.coast; }).length;
+  check('生成地图陆地深度恒 0、海域深度全部 ≥0', landDepthOk && seaDepthOk);
+  check('coast 标记与 seaNeighbor() 完全一致且计数等于 coastLand',
+    coastConsistent && coastCount === m.coastLand);
+  check('市政厅在 3×3 草地保护下不是海岸格', CM.tileAt(m, m.hall.x, m.hall.y).coast === false);
+})();
 if (failures) { console.log('回归失败 ' + failures + ' 项'); process.exit(1); }
-console.log('全部通过：日历/时钟/评分、util 工具与 defs 派生数值共 ' + total + ' 项断言均符合预期');
+console.log('全部通过：日历/时钟/评分、util/defs 工具函数、地图生成与查询辅助共 ' + total + ' 项断言均符合预期');
