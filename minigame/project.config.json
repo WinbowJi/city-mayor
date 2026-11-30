@@ -1,0 +1,18 @@
+{
+  "description": "我的城市 - 城市经营小游戏",
+  "packOptions": {
+    "ignore": []
+  },
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true
+  },
+  "compileType": "game",
+  "libVersion": "3.0.0",
+  "appid": "wx32a082043c202559",
+  "projectname": "my-city-game",
+  "condition": {}
+}

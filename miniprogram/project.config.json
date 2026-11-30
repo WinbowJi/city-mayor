@@ -30,9 +30,10 @@
   },
   "compileType": "miniprogram",
   "libVersion": "3.0.0",
-  "appid": "wxe3a043edf9a9dc50",
+  "appid": "wx32a082043c202559",
   "projectname": "my-city",
   "condition": {},
   "simulatorPluginLibVersion": {},
-  "editorSetting": {}
+  "editorSetting": {},
+  "isGameTourist": false
 }

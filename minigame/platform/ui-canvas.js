@@ -1,0 +1,167 @@
+/**
+ * 小游戏 Canvas UI：开始界面、HUD、工具栏的绘制与触摸命中。
+ * 所有按钮维护矩形 hitbox，触摸事件先过 UI 再交给游戏画布。
+ */
+const { CM } = require('../engine/cm.js');
+
+const COLORS = {
+  gold: '#e2b45f', panel: 'rgba(8,17,24,.82)', line: 'rgba(255,255,255,.16)',
+  text: '#cfe0ee', muted: '#8fa6b8', white: '#fff', danger: '#f0a1a1'
+};
+
+/* 按钮注册表：id -> {x,y,w,h,label,onTap} */
+function Ui() {
+  this.btns = [];
+  this.toastMsg = '';
+  this.toastUntil = 0;
+}
+
+Ui.prototype.reset = function () { this.btns = []; };
+
+Ui.prototype.add = function (id, x, y, w, h, label, onTap, opt) {
+  this.btns.push({ id, x, y, w, h, label, onTap, opt: opt || {} });
+  return this;
+};
+
+Ui.prototype.hit = function (x, y) {
+  for (let i = this.btns.length - 1; i >= 0; i--) {
+    const b = this.btns[i];
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b;
+  }
+  return null;
+};
+
+Ui.prototype.toast = function (msg) {
+  this.toastMsg = msg;
+  this.toastUntil = CM.now() + 1800;
+};
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+Ui.prototype._button = function (ctx, b) {
+  const o = b.opt;
+  ctx.save();
+  if (o.primary) {
+    ctx.fillStyle = 'rgba(226,180,95,.92)';
+  } else if (o.active) {
+    ctx.fillStyle = 'rgba(226,180,95,.22)';
+  } else {
+    ctx.fillStyle = 'rgba(255,255,255,.08)';
+  }
+  roundRect(ctx, b.x, b.y, b.w, b.h, 9);
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = o.primary ? 'rgba(226,180,95,.95)' : (o.active ? 'rgba(226,180,95,.7)' : COLORS.line);
+  ctx.stroke();
+  ctx.fillStyle = o.primary ? '#1c1405' : COLORS.text;
+  ctx.font = (o.fontSize || 13) + 'px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 1);
+  ctx.restore();
+};
+
+/* ---------- 开始界面 ---------- */
+Ui.prototype.drawStart = function (ctx, w, h, hasSave, actions) {
+  this.reset();
+  ctx.save();
+  ctx.fillStyle = 'rgba(8,17,24,.92)';
+  ctx.fillRect(0, 0, w, h);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = COLORS.gold;
+  ctx.font = 'bold 34px sans-serif';
+  ctx.fillText('我的城市', w / 2, h * 0.26);
+  ctx.fillStyle = COLORS.muted;
+  ctx.font = '13px sans-serif';
+  ctx.fillText('海中央的一座小岛，大小形状由种子决定', w / 2, h * 0.26 + 30);
+
+  const bw = 150, bh = 46, gap = 16;
+  const totalW = bw * 2 + gap;
+  const x0 = (w - totalW) / 2;
+  const y0 = h * 0.42;
+  this.add('mode-manage', x0, y0, bw, bh, '经营模式', actions.manage, { primary: true, fontSize: 15 });
+  this.add('mode-sandbox', x0 + bw + gap, y0, bw, bh, '沙盒模式', actions.sandbox, { fontSize: 15 });
+  if (hasSave) {
+    this.add('continue', (w - totalW) / 2, y0 + bh + 16, totalW, 42, '继续上次自动存档', actions.continue, { fontSize: 14 });
+  }
+  this.btns.forEach(b => this._button(ctx, b));
+  ctx.restore();
+};
+
+/* ---------- 游戏内 HUD + 工具栏 ---------- */
+Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
+  this.reset();
+  const pad = 10;
+  // 顶部信息条
+  const cal = CM.sim.calendar(st.day);
+  const chips = [
+    CM.money(st.money), '人口 ' + Math.round(st.pop || 0),
+    '第 ' + cal.year + ' 年 ' + cal.month + ' 月', CM.sim.clockText(st.tOfDay)
+  ];
+  ctx.save();
+  ctx.font = '11px sans-serif';
+  let cx = pad;
+  const chipH = 24;
+  chips.forEach((text, i) => {
+    ctx.fillStyle = i === 0 ? 'rgba(226,180,95,.18)' : COLORS.panel;
+    const cw = ctx.measureText(text).width + 20;
+    roundRect(ctx, cx, pad, cw, chipH, 12); ctx.fill();
+    ctx.strokeStyle = i === 0 ? 'rgba(226,180,95,.5)' : COLORS.line;
+    ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = i === 0 ? COLORS.gold : COLORS.text;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, cx + cw / 2, pad + chipH / 2 + 1);
+    cx += cw + 6;
+  });
+
+  // 速度按钮（右上）
+  const speeds = [{ v: 0, l: '暂停' }, { v: 1, l: '1×' }, { v: 2, l: '2×' }, { v: 4, l: '4×' }, { v: 8, l: '8×' }, { v: 16, l: '16×' }];
+  const sw = 42, sh = 28, sgap = 5;
+  let sx = w - pad - speeds.length * (sw + sgap) + sgap;
+  const sy = pad + chipH + 8;
+  speeds.forEach(sp => {
+    this.add('speed-' + sp.v, sx, sy, sw, sh, sp.l, () => actions.speed(sp.v), { active: st.speed === sp.v, fontSize: 11 });
+    sx += sw + sgap;
+  });
+
+  // 底部工具栏（横向）
+  const tools = [
+    { id: 'select', name: '查看' }, { id: 'clear', name: '开荒' }, { id: 'road', name: '道路' },
+    { id: 'R', name: '住宅' }, { id: 'C', name: '商业' }, { id: 'I', name: '工业' }, { id: 'reclaim', name: '填海' }
+  ];
+  const tw = 64, th = 40, tgap = 6;
+  const totalTW = tools.length * tw + (tools.length - 1) * tgap;
+  let tx = Math.max(pad, (w - totalTW) / 2);
+  const ty = h - th - 56;
+  tools.forEach(t => {
+    this.add('tool-' + t.id, tx, ty, tw, th, t.name, () => actions.tool(t.id), { active: st.tool === t.id, fontSize: 12 });
+    tx += tw + tgap;
+  });
+
+  // 右下：存档按钮
+  this.add('saves', w - pad - 84, h - 48, 74, 36, '存档', actions.saves, { fontSize: 13 });
+
+  this.btns.forEach(b => this._button(ctx, b));
+
+  // toast
+  if (this.toastMsg && CM.now() < this.toastUntil) {
+    ctx.font = '12.5px sans-serif';
+    const tw2 = ctx.measureText(this.toastMsg).width + 36;
+    ctx.fillStyle = 'rgba(20,32,42,.95)';
+    roundRect(ctx, (w - tw2) / 2, h * 0.2, tw2, 36, 8); ctx.fill();
+    ctx.fillStyle = '#9fe6bc';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(this.toastMsg, w / 2, h * 0.2 + 19);
+  }
+  ctx.restore();
+};
+
+module.exports = Ui;

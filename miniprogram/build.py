@@ -1,20 +1,47 @@
 # -*- coding: utf-8 -*-
 """
-小程序引擎构建：把浏览器版 ../js 机械转换到 engine/。
+小程序/小游戏双壳引擎构建：把浏览器版 ../js 机械转换到两个壳的 engine/。
 - 包装层 window.CM 改为模块内 CM 单例
 - document/window/localStorage 等浏览器 API 替换为 CM.env 适配
 - 浏览器输入绑定（bindInput）停用，改由页面触摸事件驱动
-每次引擎改动后重跑：python build.py
+每次引擎改动后重跑：python build.py [miniprogram|minigame]（不带参数则两个壳都构建）
 """
 import io
 import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.normpath(os.path.join(HERE, '..', 'js'))
-DST = os.path.join(HERE, 'engine')
+ROOT = os.path.normpath(os.path.join(HERE, '..'))
+SRC = os.path.normpath(os.path.join(ROOT, 'js'))
+
+# 同时构建小程序（miniprogram）与小游戏（minigame）两个壳，引擎转换规则一致
+TARGETS = ['miniprogram', 'minigame']
 
 HEADER = "const { CM } = require('./cm.js');\n"
+
+# cm.js 统一模板：两个壳的 engine/ 与 platform/ 同级，相对路径一致
+CM_TEMPLATE = """/**
+ * 引擎共享全局：浏览器里是 window.CM，小程序/小游戏里用模块单例。
+ * 由 build.py 生成，勿手改。
+ */
+const env = require('../platform/env.js');
+
+const noop = function () {};
+const CM = {
+  env,
+  PLATFORM: 'wx',
+  /* UI 垫片：小游戏由 Canvas UI/系统弹窗覆盖，小程序由页面覆盖 */
+  ui: {
+    modalOpen: false,
+    lastChips: '', lastSide: '', lastInfo: '', lastDate: '',
+    resetHud: noop, refresh: noop, setTool: noop, setLayer: noop,
+    setSpeed: noop, syncBg: noop, hideStart: noop, showStart: noop,
+    closeModal: noop, toast: noop, cloudBadge: noop, askText: noop
+  }
+};
+
+module.exports = { CM };
+"""
 
 
 def common(src):
@@ -132,14 +159,23 @@ BUILDERS = {
 
 
 def main():
-    os.makedirs(DST, exist_ok=True)
-    for name, fn in BUILDERS.items():
-        with io.open(os.path.join(SRC, name), encoding='utf-8') as f:
-            src = f.read()
-        out = fn(src)
-        with io.open(os.path.join(DST, name), 'w', encoding='utf-8', newline='\n') as f:
-            f.write(out)
-        print('built', name, len(out))
+    import sys
+    targets = sys.argv[1:] or TARGETS
+    for target in targets:
+        if target not in TARGETS:
+            print('未知目标:', target, '可选', TARGETS)
+            continue
+        dst = os.path.join(ROOT, target, 'engine')
+        os.makedirs(dst, exist_ok=True)
+        with io.open(os.path.join(dst, 'cm.js'), 'w', encoding='utf-8', newline='\n') as f:
+            f.write(CM_TEMPLATE)
+        for name, fn in BUILDERS.items():
+            with io.open(os.path.join(SRC, name), encoding='utf-8') as f:
+                src = f.read()
+            out = fn(src)
+            with io.open(os.path.join(dst, name), 'w', encoding='utf-8', newline='\n') as f:
+                f.write(out)
+            print('[%s] built %s (%d)' % (target, name, len(out)))
 
 
 if __name__ == '__main__':
