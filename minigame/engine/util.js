@@ -7,7 +7,6 @@ const { CM } = require('./cm.js');
 
   CM.clamp = function (v, a, b) { return v < a ? a : (v > b ? b : v); };
   CM.lerp = function (a, b, t) { return a + (b - a) * t; };
-  CM.smooth = function (t) { return t * t * (3 - 2 * t); };
 
   /* 确定性伪随机：mulberry32 */
   CM.rng = function (seed) {
@@ -28,9 +27,6 @@ const { CM } = require('./cm.js');
     return ((h >>> 0) % 100000) / 100000;
   };
 
-  CM.pick = function (arr, rnd) {
-    return arr[Math.floor((rnd ? rnd() : Math.random()) * arr.length) % arr.length];
-  };
 
   /* ---------- 颜色 ---------- */
   function hex2rgb(hex) {
