@@ -1,4 +1,4 @@
-/* 纯函数回归：日历/时钟/评分、util 数学与格式化、defs 派生数值、地图生成与查询辅助。
+/* 纯函数回归：日历/时钟/评分、util 数学与格式化、defs 派生数值、地图生成与查询辅助、sim.recompute 道路连通/统计口径/地价。
  * 这些函数被 HUD 日期、存档命名、工具栏报价、颜色渲染等广泛依赖，
  * 此前只有信息性脚本（island/cost 等）而无断言保护。
  * 无头运行：node _dev/purefunc.js（加载 util/defs/mapgen/sim，无需浏览器），失败时退出码 1。 */
@@ -294,6 +294,110 @@ check('coastLand 统计等于实际海岸陆地数（孤岛=1）', depthSt.coast
   check('coast 标记与 seaNeighbor() 完全一致且计数等于 coastLand',
     coastConsistent && coastCount === m.coastLand);
   check('市政厅在 3×3 草地保护下不是海岸格', CM.tileAt(m, m.hall.x, m.hall.y).coast === false);
+})();
+/* ---------- 11. sim.recompute：道路连通 BFS、重算重置、统计口径、地价与建筑运转 ---------- */
+
+/* 规整网格地图：地块字段对齐 mapgen.makeTile 的生产契约，默认全草地 */
+function gridMap(W, H, terrainFn) {
+  const tiles = [];
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      tiles.push({
+        x: x, y: y,
+        terrain: terrainFn ? terrainFn(x, y) : 'grass',
+        cleared: false, road: false, zone: null, building: null,
+        cov: {}, access: false, pollution: 0, value: 0,
+        depth: 0, coast: false, reclaimed: false
+      });
+    }
+  }
+  return { W: W, H: H, tiles: tiles, hall: { x: (W - 1) / 2, y: (H - 1) / 2 } };
+}
+
+/* 11.1 道路连通：只有从市政厅四邻出发、沿道路 BFS 可达的路才 roadConn/access */
+const roadSt = gridMap(5, 5);
+CM.tileAt(roadSt, 2, 1).road = true;   // 紧邻市政厅 (2,2)
+CM.tileAt(roadSt, 2, 0).road = true;   // 经 (2,1) 串联的远端路口
+CM.tileAt(roadSt, 0, 0).road = true;   // 与市政厅无路网连接的孤立路
+CM.sim.recompute(roadSt);
+check('市政厅所在地块恒为可到达', CM.tileAt(roadSt, 2, 2).access === true);
+check('紧邻市政厅的道路连通且可到达',
+  CM.tileAt(roadSt, 2, 1).roadConn === true && CM.tileAt(roadSt, 2, 1).access === true);
+check('道路连通沿 BFS 逐格传播到远端路口',
+  CM.tileAt(roadSt, 2, 0).roadConn === true && CM.tileAt(roadSt, 2, 0).access === true);
+check('孤立道路不连通、不可到达',
+  CM.tileAt(roadSt, 0, 0).roadConn === false && CM.tileAt(roadSt, 0, 0).access === false);
+check('无道路的普通地块 roadConn 恒 false', CM.tileAt(roadSt, 3, 3).roadConn === false);
+
+/* 11.2 重算先重置：上一轮残留的 cov/access/roadConn/污染/地价全部清掉再重算 */
+const resetSt = gridMap(5, 5);
+const staleRoad = CM.tileAt(resetSt, 0, 0);
+staleRoad.road = true;
+staleRoad.roadConn = true; staleRoad.access = true;
+staleRoad.cov = { water: true, power: true }; staleRoad.pollution = 77; staleRoad.value = 999;
+const staleLand = CM.tileAt(resetSt, 4, 4);
+staleLand.cov = { park: true }; staleLand.pollution = 33;
+CM.sim.recompute(resetSt);
+check('孤立路的旧连通状态被重置为 false', staleRoad.roadConn === false && staleRoad.access === false);
+check('旧覆盖表被清空为空白对象', eq(staleRoad.cov, {}) && eq(staleLand.cov, {}));
+check('旧污染清零且地价按公式重算（不再是残留值，落在 [6,180]）',
+  staleRoad.pollution === 0 && staleLand.pollution === 0 &&
+  staleRoad.value !== 999 && staleRoad.value >= 6 && staleRoad.value <= 180);
+
+/* 11.3 summary 统计口径：道路/海陆计数、绿地率，无建筑时容量岗位污染为 0 */
+check('summary.roads 等于实际道路格数', roadSt.summary.roads === 3);
+check('全草地地图 land=25、sea=0', roadSt.summary.land === 25 && roadSt.summary.sea === 0);
+const seaSt = gridMap(5, 5, function (x, y) { return y === 0 ? 'sea' : 'grass'; });
+CM.sim.recompute(seaSt);
+check('含海地图海陆计数正确（sea=5、land=20）',
+  seaSt.summary.sea === 5 && seaSt.summary.land === 20);
+check('无建筑时容量/岗位/污染指数全部为 0',
+  roadSt.capacity === 0 && roadSt.jobs === 0 && roadSt.pollution === 0);
+check('无林地无公园时绿地率为 0', roadSt.green === 0);
+CM.tileAt(roadSt, 0, 4).terrain = 'forest';   // 未开垦林地，不计建筑
+CM.sim.recompute(roadSt);
+check('1 格未开垦林地：绿地率 = round(1/25×100)=4', roadSt.green === 4, String(roadSt.green));
+
+/* 11.4 地价：海面恒 0；陆地钳在 6~180；海岸 +16、沙滩 +4 的加成可复算 */
+const valSt = gridMap(5, 5);
+CM.tileAt(valSt, 0, 2).coast = true;        // 临海草地：与 (4,2) 同距厅 2 格
+CM.tileAt(valSt, 2, 0).terrain = 'beach';   // 沙滩但不临海
+CM.sim.recompute(valSt);
+let landRangeOk = true;
+for (const t of valSt.tiles) {
+  if (t.terrain === 'sea') { if (t.value !== 0) landRangeOk = false; }
+  else if (t.value < 6 || t.value > 180) landRangeOk = false;
+}
+check('海面地价恒为 0', CM.tileAt(seaSt, 0, 0).value === 0);
+check('所有陆地地价落在 [6,180] 钳制区间', landRangeOk);
+check('同距厅地块：海岸草地 68、普通草地 52，差恰为海岸加成 16',
+  CM.tileAt(valSt, 0, 2).value === 68 && CM.tileAt(valSt, 4, 2).value === 52,
+  CM.tileAt(valSt, 0, 2).value + ' vs ' + CM.tileAt(valSt, 4, 2).value);
+check('不临海沙滩在普通地价上 +4（56）', CM.tileAt(valSt, 2, 0).value === 56,
+  String(CM.tileAt(valSt, 2, 0).value));
+
+/* 11.5 私人建筑：不通路不运转；通路但缺水电同样不 active、不计容量 */
+const bldSt = gridMap(5, 5);
+CM.tileAt(bldSt, 2, 1).road = true;                    // 唯一一条连通路
+CM.tileAt(bldSt, 4, 4).building = { kind: 'R1' };      // 四邻无路
+CM.tileAt(bldSt, 1, 1).building = { kind: 'R1' };      // 邻接连通路 (2,1)，但无水电覆盖
+CM.sim.recompute(bldSt);
+check('不通路住宅 access=false 且不运转',
+  CM.tileAt(bldSt, 4, 4).access === false && CM.tileAt(bldSt, 4, 4).building.active === false);
+check('通路但缺水电：access=true 仍 active=false',
+  CM.tileAt(bldSt, 1, 1).access === true && CM.tileAt(bldSt, 1, 1).building.active === false);
+check('没有 active 住宅时容量与住宅数不计入', bldSt.capacity === 0 && bldSt.summary.resN === 0);
+
+/* 11.6 幂等：重复 recompute 逐格字段与 summary 完全一致 */
+(function recomputeIdempotent() {
+  function snap() {
+    return roadSt.tiles.map(function (t) {
+      return [t.access, t.roadConn, t.pollution, t.value, JSON.stringify(t.cov)].join('|');
+    }).concat(JSON.stringify(roadSt.summary));
+  }
+  const before = snap();
+  CM.sim.recompute(roadSt);
+  check('recompute 重复执行逐格字段与 summary 一致（幂等）', eq(before, snap()));
 })();
 if (failures) { console.log('回归失败 ' + failures + ' 项'); process.exit(1); }
 console.log('全部通过：日历/时钟/评分、util/defs 工具函数、地图生成与查询辅助共 ' + total + ' 项断言均符合预期');
