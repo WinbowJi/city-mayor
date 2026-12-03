@@ -186,6 +186,7 @@ js/main.js          启动与错误兜底
   - `node _dev/multisave.js`：多命名存档回归（建/读/覆盖/重命名/删除/旧三槽自动迁移/导入新档），纯 Node 无头断言，失败时退出码 1。
 - `node _dev/save-slots.js`：存档槽位边界与损坏自愈回归（索引 200 上限与非法条目过滤、坏 JSON 自愈、旧 s3 槽迁移、悬空/损坏存档描述兜底、命名 trim 与 40 字截断、serialize/exportGame 契约、loadGame 拒绝矩阵、slotName 兜底、自动档覆盖分支、配额失败回滚），纯 Node 无头断言，失败时退出码 1。
 - `node _dev/place-rules.js`：放置规则回归（经 G.preview 观测 canPlace 的海陆限制/开垦/道路/区划/公共设施互斥矩阵，经 G.demolishSelected 验证市政厅保护、经营模式 40% 拆除退款与沙盒无退款），纯 Node 无头断言，失败时退出码 1。
+- `node _dev/reclaim.js`：填海造陆端到端回归（经小游戏壳暴露的 G.applyTool 驱动真实放置：报价阶梯 800+700×min(深度,6) 与封顶、原始离岸深度锁价使栈桥外扩不变便宜、地块 reclaimed/cleared/depth/coast 字段突变、填海地免开荒直接修路划区只收本体费、陆地/远海/资金不足/重复填海拒绝矩阵、沙盒免单、导出导入读档往返保真），纯 Node 无头断言，失败时退出码 1。
 - `node _dev/import-validate.js`：导入校验回归（合法导出多种子 round-trip 不误杀，畸形 JSON/旧版本号/损坏地块/越界市政厅/尺寸不一致全量拦截，缺 tut 与核心标量时自动回填，非法 mode 与 NaN 标量规范化），纯 Node 无头断言，失败时退出码 1。
 - `node _dev/tutorial.js`：新手引导状态机回归（tutCheck 六步推进阈值、孤路拦截与市政厅连通、4 区划/水电齐备/2 商业条件、setLayer 图层联动、单轮级联守卫上界、tutDone 幂等、越界 step 兜底与无对局静默返回），纯 Node 无头断言，失败时退出码 1。
   - `node _dev/seedparams.js`：打印每个种子的岛参数（半径/拉伸/朝向/抖动/沙滩带）与最终地图尺寸，用于确认"尺寸形状由种子决定"。
