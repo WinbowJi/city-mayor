@@ -189,6 +189,7 @@ js/main.js          启动与错误兜底
 - `node _dev/reclaim.js`：填海造陆端到端回归（经小游戏壳暴露的 G.applyTool 驱动真实放置：报价阶梯 800+700×min(深度,6) 与封顶、原始离岸深度锁价使栈桥外扩不变便宜、地块 reclaimed/cleared/depth/coast 字段突变、填海地免开荒直接修路划区只收本体费、陆地/远海/资金不足/重复填海拒绝矩阵、沙盒免单、导出导入读档往返保真），纯 Node 无头断言，失败时退出码 1。
 - `node _dev/import-validate.js`：导入校验回归（合法导出多种子 round-trip 不误杀，畸形 JSON/旧版本号/损坏地块/越界市政厅/尺寸不一致全量拦截，缺 tut 与核心标量时自动回填，非法 mode 与 NaN 标量规范化），纯 Node 无头断言，失败时退出码 1。
 - `node _dev/tutorial.js`：新手引导状态机回归（tutCheck 六步推进阈值、孤路拦截与市政厅连通、4 区划/水电齐备/2 商业条件、setLayer 图层联动、单轮级联守卫上界、tutDone 幂等、越界 step 兜底与无对局静默返回），纯 Node 无头断言，失败时退出码 1。
+- `node _dev/control.js`：主控接口回归（无对局 setter 空守卫、setSpeed 钳制契约——小数保留/字符串归一/NaN 与负数归零/超 MAX_SPEED 与 Infinity 封顶、setTool 与 setLayer 的 state+UI+canvas 联动及 sawLayer 点亮、后台运行偏好 getBgPref/setBgPref/toggleBg 持久化与对局热同步、经营/沙盒新局默认值与同种子确定性、读档 speed=0 保真与旧档 bgRun 缺失按偏好回填），浏览器壳与微信小游戏壳双壳各跑一套共 70 项断言，纯 Node 无头断言，失败时退出码 1。
   - `node _dev/seedparams.js`：打印每个种子的岛参数（半径/拉伸/朝向/抖动/沙滩带）与最终地图尺寸，用于确认"尺寸形状由种子决定"。
   - `node _dev/perf.js`：渲染性能基准（一帧成本、分阶段耗时、模拟日成本）；`js/render.js` 里有 `CM.PROFILE` 开关可开分阶段计时。
   - `node _dev/pixcheck.py`：把截图转成 ASCII + 亮度统计，用来确认"海中央一座岛"与昼夜明暗。
