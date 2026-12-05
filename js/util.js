@@ -74,6 +74,12 @@ window.CM = window.CM || {};
     return (n < 0 ? '-' : '') + '¥' + CM.num(Math.abs(n));
   };
 
+  /* 开图分享链接：从当前地址去掉查询串与哈希，再拼 start/seed；file:// 双击运行同样可用 */
+  CM.shareUrl = function (href, mode, seed) {
+    const base = String(href || '').split(/[?#]/)[0];
+    return base + '?start=' + encodeURIComponent(mode) + '&seed=' + encodeURIComponent(seed);
+  };
+
   /* ---------- DOM ---------- */
   CM.$ = function (sel, root) { return (root || document).querySelector(sel); };
   CM.$$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };

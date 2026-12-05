@@ -177,7 +177,7 @@ js/main.js          启动与错误兜底
   - `node _dev/smoke.js`：真实 Chrome 里验证岛屿生成、填海（成功/深海拒绝）、填海地修路、信息面板、昼夜、换种子、存读档，并截图到 `_shots/`。
   - `node _dev/island.js`：多种子的岛屿统计、尺寸范围、连通性与确定性检查。
   - `node _dev/greenrate.js`：绿地率统计回归（街心公园 / 中央公园 / 社区服务中心都必须计入 parks 与绿地率），纯 Node 无头断言，失败时退出码 1。
-  - `node _dev/purefunc.js`：纯函数回归（日历边界/时钟文本/城市评分、clamp/lerp、rng/hash2 确定性、num/money 格式化、esc 转义、颜色工具、startMoney/roadRangeOf/reclaimCost 派生数值、tileAt/isLand/海陆邻居判定、recomputeDepths 幂等，以及 sim.recompute 道路连通 BFS/重算重置/统计口径/地价/建筑运转与幂等），纯 Node 无头断言，失败时退出码 1。
+  - `node _dev/purefunc.js`：纯函数回归（日历边界/时钟文本/城市评分、clamp/lerp、rng/hash2 确定性、num/money 格式化、esc 转义、颜色工具、startMoney/roadRangeOf/reclaimCost 派生数值、tileAt/isLand/海陆邻居判定、recomputeDepths 幂等，以及 sim.recompute 道路连通 BFS/重算重置/统计口径/地价/建筑运转与幂等、shareUrl 开图链接构造（去查询串与哈希、file:// 兼容），纯 Node 无头断言，失败时退出码 1。
   - `node _dev/defs-check.js`：defs 定义表结构一致性回归（TERRAIN/RECLAIM/ZONES/RES/ZONE_LEVELS/PUB/PUB_GROUPS/SVC/COST/LAYERS/TUTORIAL/MODE 的键引用完整性、字段契约与填海报价阶梯，SVC 九键对齐 sim rateUnit，并对浏览器壳与微信小游戏壳两份定义做 21 项同表深度比对防双壳漂移），纯 Node 无头断言，失败时退出码 1。
   - `node _dev/sim-tick.js`：sim.tick 逐日推进回归（财政月结与沙盒禁结算、道路维护费与税收口径、人口流出与失业率、满意度趋近、私营开发盖楼与 180 天荒废拆除、同构状态确定性与全年 NaN 防护；vm 注入 Math.random 桩消除随机波动），纯 Node 无头断言，失败时退出码 1。
   - `node _dev/keyguard-modifiers.js`：快捷键修饰键守卫回归（Ctrl/Meta/Alt 组合键不触发变速、暂停、切工具与视角平移，普通按键照常生效），无头 Chrome 断言并截图，失败时退出码 1。

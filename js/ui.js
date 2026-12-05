@@ -456,7 +456,7 @@
       '<button id="seedLink">复制开图链接</button>' +
       '</div>' +
       '<p style="font-size:11px;margin-top:12px;color:var(--muted)">开图链接：<code>' +
-      CM.esc(location.origin + location.pathname + '?start=' + encodeURIComponent(state.mode) + '&seed=' + encodeURIComponent(seed)) +
+      CM.esc(CM.shareUrl(location.href, state.mode, seed)) +
       '</code></p>' +
       '<div class="mrow"><button id="seedClose">关闭</button></div>';
     U.openModal(html, function () { state.paused = false; });
@@ -483,7 +483,7 @@
 
     CM.$('#seedCopy', U.els.modalRoot).addEventListener('click', function () { copy(seed, '种子'); });
     CM.$('#seedLink', U.els.modalRoot).addEventListener('click', function () {
-      copy(location.origin + location.pathname + '?start=' + encodeURIComponent(state.mode) + '&seed=' + encodeURIComponent(seed), '开图链接');
+      copy(CM.shareUrl(location.href, state.mode, seed), '开图链接');
     });
     CM.$('#seedClose', U.els.modalRoot).addEventListener('click', function () { U.closeModal(); state.paused = false; });
   };
