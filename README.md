@@ -194,9 +194,19 @@ js/main.js          启动与错误兜底
 - `node _dev/line-drag.js`：拖拽补格 lineTiles（Bresenham）回归（同起终点只回调一次、端点必达、逐格八连通每步不跨格、水平/垂直正交拖刷四连通无漏格、回调数 = max(|dx|,|dy|)+1、无重复格、正反可逆与重复稳定、回调对象都是 state.tiles 真实地块；端到端沿最长陆地走廊用 lineTiles + applyTool 拖刷道路与住宅区划，路径每格都生效）。浏览器壳的 lineTiles 是闭包私有函数，本测试经微信小游戏壳暴露的 G.lineTiles 驱动（网页鼠标拖刷与小程序/小游戏触摸拖刷同一份引擎），共 39 项断言，纯 Node 无头断言，失败时退出码 1。
 - `node _dev/speed-tiers.js`：速度档位多源一致性回归（CM.SPEEDS 契约结构——首档 0 暂停/严格递增/正档二倍递增/MAX_SPEED 封顶；index.html 顶栏 data-speed 按钮同序同量且文案为 N×；game.js 键盘 0..N-1 映射逐档对齐 SPEEDS；小游戏/小程序两个微信壳暴露的档位表必须是 SPEEDS 的严格前缀；ui.js 帮助文案顶格档位与最高内置档同步，防历史 16× 漂移复发），共 16 项断言，纯 Node 无头断言，失败时退出码 1。
 - `node _dev/ui-panel.js`：界面面板文本契约回归（极简 DOM 桩在纯 Node vm 内驱动 U.refresh，无需浏览器）——顶栏 7 芯片标签/千分位/金库正负 class、就业率·满意度·污染三档阈值配色；日期跨年与时钟 HH:MM、昼夜条百分比；侧栏四卡片、SVC 九行、财政净额 up/down、引导卡显隐；信息面板远海/临海报价、未开垦/临海/已开垦/填海徽章、道路连通态、区划待开发、建筑停摆三原因（无路/缺电/缺水）与运转等级容量、九枚 SVC 徽章、公共设施无等级后缀，以及同态刷新 innerHTML 缓存守卫，共 86 项断言，纯 Node 无头断言，失败时退出码 1。
+- `node _dev/saveload.js`：存读档速度保真回归（暂停态 speed=0 必须随存档保留、读档后 paused 复位为 false 使弹窗暂停与速度暂停分离、日历字段保留、常规速度往返、缺 speed 字段与 speed=null 都安全回落 1× 而非 undefined/NaN；直接走旧 s1/s2/s3 槽位键），纯 Node 无头断言共 9 项，失败时退出码 1。
+- `node _dev/asktext-pause.js`：askText 嵌套弹窗暂停态回归（从存档弹窗唤起命名/重命名输入框后，取消按钮与 Esc 必须随父弹窗一起解除对局暂停，确认路径重开存档弹窗并保持暂停；回归点是 askText 曾用 null 覆盖父弹窗 onClose，取消后游戏卡死在暂停态），无头 Chrome 断言共 17 项并截图到 `_shots/`，失败时退出码 1。
+- `node _dev/help-text.js`：玩法说明文案回归（showHelp 文案必须覆盖 TERRAIN 全部四种自然陆地——草地/林地/缓丘/沙滩，与“四面环海、无河流”的实际地形一致，弹窗全程无控制台报错；支持传入 file:// URL 与截图名前缀对线上镜像复跑），无头 Chrome 断言共 11 项并截图到 `_shots/`，失败时退出码 1。
+- `node _dev/keyguard-modal.js`：弹窗快捷键守卫回归（modalOpen 期间数字变速、WASD/方向键平移、QE 切工具一律屏蔽，空格保持弹窗内屏蔽语义，Esc 改为关闭弹窗；弹窗关闭后快捷键立即恢复），无头 Chrome 断言共 26 项并截图到 `_shots/`，失败时退出码 1。
+- `node _dev/minigame-smoke.js`：微信小游戏壳无头冒烟（mock wx 与 GameGlobal，覆盖壳装配、Canvas UI 命中、触摸手势、wx 系统弹窗存档与切后台自动存档），纯 Node 无头断言共 33 项，失败时退出码 1；背景与跑法另见 `minigame/README.md`。
   - `node _dev/seedparams.js`：打印每个种子的岛参数（半径/拉伸/朝向/抖动/沙滩带）与最终地图尺寸，用于确认"尺寸形状由种子决定"。
   - `node _dev/perf.js`：渲染性能基准（一帧成本、分阶段耗时、模拟日成本）；`js/render.js` 里有 `CM.PROFILE` 开关可开分阶段计时。
   - `node _dev/pixcheck.py`：把截图转成 ASCII + 亮度统计，用来确认"海中央一座岛"与昼夜明暗。
+  - `node _dev/cost.js`：打印种子 20261115 的填海造价按原始离岸深度分档统计（每档价格与地块数），并模拟沿同一方向连续填海 3 格的报价轨迹，人工核对“越深越贵、栈桥外扩不变便宜”。
+  - `node _dev/seedshape.js`：把种子 1 / 8888 / 42 的岛形用 ASCII 字符画（海 ~、沙滩 :、林 T、丘 ^、路 #、区划与建筑字母）打印出来，直观看岛的尺寸、拉伸与湾岬。
+  - `node _dev/playtest.js`：岛屿版 400 天数值推演，每 100 天打印人口/容量/岗位/失业率/金库/月收支/满意度/污染/陆地/填海表格，调参时观察长期经济曲线用。
+  - `node _dev/memcheck.js`：无头 Chrome 连跑 240 帧后输出渲染缓存键、离屏画布尺寸与近似显存占用（MB），验证 slabBg 等缓存不随帧增长泄漏（使用 profile2，跑完自动清理 Chrome 进程树）。
+  - `_dev/chrome-proc.js` 不是测试而是上述无头 Chrome 自测共用的进程护栏（killChromeTree / awaitProfileClear）：清理 headless Chrome 退出后被系统领养的孤儿子进程，并等待 profile 单实例锁释放后再启动下一例，消除同 profile 连跑时 flaky 的 “no target”，无需直接运行。
   - 调试入口：`index.html?start=manage&seed=8888`（跳过开始界面直接开局）、`?demo=1&days=260&tod=0.45`（直接生成发展过的岛）。
 
 ## 已知边界
