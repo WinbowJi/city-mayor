@@ -27,7 +27,8 @@ const SPEEDS = [
 Page({
   data: {
     started: false,
-    hasAutoSave: false,
+    worlds: [],
+    worldNameInput: '',
     seedInput: '',
     tools: TOOLS,
     speeds: SPEEDS,
@@ -43,8 +44,7 @@ Page({
     this.gesture = null;     // 双指手势状态
     this.drag = null;        // 单指工具拖拽
     this.hudTimer = null;
-    this.data.hasAutoSave = G.hasSave();
-    this.setData({ hasAutoSave: this.data.hasAutoSave });
+    this.refreshWorlds();
 
     /* 引擎 UI 垫片接到小程序原生反馈 */
     CM.ui.toast = (msg, kind) => this.showToast(msg, kind === 'bad' ? 'bad' : 'good');
@@ -101,7 +101,7 @@ Page({
 
   onHide() {
     CM.env.hidden = true;
-    if (G.state) G.saveGame('auto');
+    if (G.state && G.worldId) G.saveCurrent();
   },
 
   onUnload() {
@@ -110,24 +110,42 @@ Page({
     G.destroy && G.destroy();
   },
 
-  /* ---------------- 开局 ---------------- */
-  onSeedInput(e) { this.setData({ seedInput: e.detail.value }); },
-
-  onStart(e) {
-    const mode = e.currentTarget.dataset.mode;
-    const seed = (this.data.seedInput || '').trim() || String(Date.now()).slice(-8);
-    G.start(mode, seed);
-    this.setData({ started: true });
-    this.showToast('新城市已建立', 'good');
+  /* ---------------- 世界 ---------------- */
+  refreshWorlds() {
+    this.setData({ worlds: G.listSaves() });
   },
 
-  onContinue() {
-    if (G.loadGame('auto')) {
-      this.setData({ started: true });
-      this.showToast('已读取自动存档', 'good');
-    } else {
-      this.showToast('自动存档损坏', 'bad');
+  onWorldNameInput(e) { this.setData({ worldNameInput: e.detail.value }); },
+  onSeedInput(e) { this.setData({ seedInput: e.detail.value }); },
+
+  onCreateWorld(e) {
+    const mode = e.currentTarget.dataset.mode;
+    const seed = (this.data.seedInput || '').trim() || String(Date.now()).slice(-8);
+    const r = G.createWorld(this.data.worldNameInput, mode, seed);
+    if (!r) {
+      this.showToast('创建失败：存储已满或被禁止', 'bad');
+      return;
     }
+    this.setData({ started: true, saveOpen: false });
+    this.refreshWorlds();
+    this.showToast('已创建世界：' + r.name, 'good');
+  },
+
+  onLoadWorld(e) {
+    const id = e.currentTarget.dataset.id;
+    if (G.loadGame(id)) {
+      this.setData({ started: true, saveOpen: false });
+      this.refreshWorlds();
+      this.showToast('已进入世界：' + G.slotName(id), 'good');
+    } else {
+      this.showToast('世界读取失败：存档损坏或版本不符', 'bad');
+    }
+  },
+
+  onSaveQuit() {
+    if (G.state && G.worldId) G.saveCurrent();
+    this.setData({ started: false, saveOpen: false });
+    this.refreshWorlds();
   },
 
   /* ---------------- 工具与速度 ---------------- */
@@ -240,50 +258,51 @@ Page({
     return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
   },
 
-  /* ---------------- 存档 ---------------- */
+  /* ---------------- 世界与存档 ---------------- */
   onOpenSaves() {
-    this.setData({ saveOpen: true, saves: G.listSaves() });
+    this.setData({ saveOpen: true });
+    this.refreshWorlds();
   },
   onCloseSaves() { this.setData({ saveOpen: false }); },
   noop() {},
-
-  onNewSave() {
-    if (!G.state) return;
-    const st = G.state;
-    const cal = CM.sim.calendar(st.day);
-    const d = new Date();
-    const pad = (n) => String(n).padStart(2, '0');
-    const def = (st.mode === 'sandbox' ? '沙盒' : '经营') + ' · 第 ' + cal.year + ' 年 ' + cal.month + ' 月 · ' +
-      pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-    wx.showModal({
-      title: '新存档名字', editable: true, placeholderText: def,
-      success: (res) => {
-        if (!res.confirm) return;
-        const r = G.createSave(res.content || def);
-        if (r) {
-          this.setData({ saves: G.listSaves() });
-          this.showToast('已保存：' + r.name, 'good');
-        } else this.showToast('保存失败：存储已满', 'bad');
-      }
-    });
-  },
 
   onLoadSave(e) {
     const id = e.currentTarget.dataset.id;
     if (G.loadGame(id)) {
       this.setData({ saveOpen: false, started: true });
-      this.showToast('已读取存档', 'good');
-    } else this.showToast('存档损坏', 'bad');
+      this.refreshWorlds();
+      this.showToast('已进入世界：' + G.slotName(id), 'good');
+    } else {
+      this.showToast('世界读取失败：存档损坏或版本不符', 'bad');
+    }
+  },
+
+  onRenameSave(e) {
+    const id = e.currentTarget.dataset.id;
+    wx.showModal({
+      title: '重命名世界', editable: true, placeholderText: G.slotName(id),
+      success: (res) => {
+        if (!res.confirm) return;
+        if (G.renameSave(id, res.content)) {
+          this.refreshWorlds();
+          this.showToast('已重命名', 'good');
+        } else {
+          this.showToast('名字不能为空', 'bad');
+        }
+      }
+    });
   },
 
   onDeleteSave(e) {
     const id = e.currentTarget.dataset.id;
     wx.showModal({
-      title: '删除存档', content: '确定删除这个存档？',
+      title: '删除世界', content: '确定删除这个世界？',
       success: (res) => {
         if (!res.confirm) return;
+        const wasCurrent = id === G.worldId;
         G.deleteSave(id);
-        this.setData({ saves: G.listSaves(), hasAutoSave: G.hasSave() });
+        if (wasCurrent) this.setData({ started: false, saveOpen: false });
+        this.refreshWorlds();
       }
     });
   },
@@ -308,6 +327,10 @@ Page({
 
   patchHud(patch) {
     this.setData({ hud: Object.assign({}, this.data.hud, patch) });
+  },
+
+  onShareAppMessage() {
+    return { title: '我的城市', path: '/pages/game/game', imageUrl: '/images/cityhall.png' };
   },
 
   showToast(msg, kind) {

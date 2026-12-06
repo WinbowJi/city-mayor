@@ -23,6 +23,7 @@ const { CM } = require('./cm.js');
 
   const G = {
     state: null,
+    worldId: null,        // 当前世界（存档）id；创建/读档后设置
     drag: null,
     panning: null,
     lastDeny: 0,
@@ -70,6 +71,7 @@ const { CM } = require('./cm.js');
   G.start = function (mode, seed) {
     /* 外部入口（如分享链接 ?start=xxx）可能带非法模式，落回经营模式，避免菜单 CM.MODE[mode] 解引用崩溃 */
     if (mode !== 'manage' && mode !== 'sandbox') mode = 'manage';
+    G.worldId = null;
     const st = newState(mode, seed);
     st.bgRun = G.getBgPref();
     G.state = st;
@@ -302,7 +304,7 @@ const { CM } = require('./cm.js');
     const st = G.state;
     if (!st) return;
     CM.sim.tick(st);
-    if ((st.day - 1) % (CM.DAYS_PER_MONTH * 3) === 0) G.saveGame('auto');
+    if ((st.day - 1) % (CM.DAYS_PER_MONTH * 3) === 0) G.saveCurrent();
   }
 
   /* 按经过的真实秒数推进游戏时间；后台运行时由 rAF 与定时器共用，靠 lastWall 去重 */
@@ -519,13 +521,22 @@ const { CM } = require('./cm.js');
     if (raw != null) {
       try { idx = JSON.parse(raw); } catch (e) { idx = null; }
     }
-    if (Array.isArray(idx)) return idx.filter(function (e) { return e && typeof e.id === 'string'; }).slice(0, 200);
-    /* 一次性迁移：旧版固定三槽（s1/s2/s3）收编进索引 */
-    idx = [];
-    Object.keys(LEGACY_SLOTS).forEach(function (sid) {
-      if (store.get(key(sid))) idx.push({ id: sid, name: LEGACY_SLOTS[sid], at: 0 });
-    });
-    writeIndex(idx);
+    let dirty = false;
+    if (!Array.isArray(idx)) {
+      /* 一次性迁移：旧版固定三槽（s1/s2/s3）收编进索引 */
+      idx = [];
+      Object.keys(LEGACY_SLOTS).forEach(function (sid) {
+        if (store.get(key(sid))) idx.push({ id: sid, name: LEGACY_SLOTS[sid], at: 0 });
+      });
+      dirty = true;
+    }
+    idx = idx.filter(function (e) { return e && typeof e.id === 'string'; }).slice(0, 200);
+    /* 旧「自动存档」槽迁移为普通世界，不再作为独立自动档出现在列表里 */
+    if (store.get(key(AUTO_ID)) && !idx.some(function (e) { return e.id === AUTO_ID; })) {
+      idx.unshift({ id: AUTO_ID, name: '旧自动存档', at: 0 });
+      dirty = true;
+    }
+    if (dirty) writeIndex(idx);
     return idx;
   }
   function writeIndex(idx) { return store.set(INDEX_KEY, JSON.stringify(idx.slice(0, 200))); }
@@ -537,6 +548,12 @@ const { CM } = require('./cm.js');
     const d = new Date();
     const pad = function (n) { return String(n).padStart(2, '0'); };
     return (st.mode === 'sandbox' ? '沙盒' : '经营') + ' · 第 ' + c.year + ' 年 ' + c.month + ' 月 · ' +
+      pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function defaultWorldName(st) {
+    const d = new Date();
+    const pad = function (n) { return String(n).padStart(2, '0'); };
+    return (st.mode === 'sandbox' ? '沙盒世界' : '经营世界') + ' · ' +
       pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
   function describeSave(raw) {
@@ -583,9 +600,32 @@ const { CM } = require('./cm.js');
     return { id: id, name: finalName };
   };
 
-  /* 用当前对局覆盖已有存档 */
+  /* 世界即存档：创建世界时立刻落盘，并成为当前世界 */
+  G.createWorld = function (name, mode, seed) {
+    G.start(mode, seed);
+    const id = newSaveId();
+    G.worldId = id;
+    const finalName = String(name || '').trim().slice(0, 40) || defaultWorldName(G.state);
+    const obj = G.serialize();
+    if (!obj || !store.set(key(id), JSON.stringify(obj))) { G.worldId = null; return null; }
+    const idx = readIndex();
+    idx.unshift({ id: id, name: finalName, at: Date.now() });
+    if (!writeIndex(idx)) { store.del(key(id)); G.worldId = null; return null; }
+    return { id: id, name: finalName };
+  };
+
+  /* 世界自动写入：所有自动保存动作都写回当前世界 id，不再产生独立自动档 */
+  G.saveCurrent = function () {
+    if (!G.state || !G.worldId) return false;
+    if (!G.saveGame(G.worldId)) return false;
+    const idx = readIndex();
+    const entry = idx.find(function (e) { return e.id === G.worldId; });
+    if (entry) { entry.at = Date.now(); writeIndex(idx); }
+    return true;
+  };
+
+  /* 用当前对局覆盖已有世界存档 */
   G.overwriteSave = function (id) {
-    if (id === AUTO_ID) return G.saveGame(AUTO_ID);
     const idx = readIndex();
     const entry = idx.find(function (e) { return e.id === id; });
     if (!entry) return false;
@@ -621,7 +661,9 @@ const { CM } = require('./cm.js');
     if (st.bgRun == null) st.bgRun = G.getBgPref();
     delete st.selectedIdx;
 
+    if (G.state && G.worldId && G.worldId !== id) G.saveCurrent();
     G.state = st;
+    G.worldId = id;
     G.lastWall = Date.now();
     CM.ui.resetHud();
     CM.sim.recompute(st);
@@ -639,10 +681,9 @@ const { CM } = require('./cm.js');
 
   G.deleteSave = function (id) {
     store.del(key(id));
-    if (id !== AUTO_ID) {
-      const idx = readIndex().filter(function (e) { return e.id !== id; });
-      writeIndex(idx);
-    }
+    const idx = readIndex().filter(function (e) { return e.id !== id; });
+    writeIndex(idx);
+    if (G.worldId === id) G.worldId = null;
   };
 
   /* 导出当前游戏为可下载的文本（JSON）。携带版本号与元数据，便于跨设备迁移。 */
@@ -713,18 +754,13 @@ const { CM } = require('./cm.js');
   };
 
   G.slotName = function (id) {
-    if (id === AUTO_ID) return '自动存档';
     const entry = readIndex().find(function (e) { return e.id === id; });
     return entry ? entry.name : id;
   };
 
-  /* 自动档在前，手动档按索引顺序（新的在前） */
+  /* 世界列表按索引顺序（新建的在前） */
   G.listSaves = function () {
     const out = [];
-    const autoRaw = store.get(key(AUTO_ID));
-    if (autoRaw) {
-      out.push({ id: AUTO_ID, name: '自动存档', desc: describeSave(autoRaw), exists: true, isAuto: true });
-    }
     readIndex().forEach(function (entry) {
       const raw = store.get(key(entry.id));
       out.push({
@@ -732,15 +768,18 @@ const { CM } = require('./cm.js');
         name: entry.name,
         desc: raw ? describeSave(raw) : '空存档位',
         exists: !!raw,
-        isAuto: false
+        isCurrent: entry.id === G.worldId
       });
     });
     return out;
   };
 
-  G.hasSave = function () { return !!store.get(key(AUTO_ID)); };
+  G.hasSave = function () {
+    return readIndex().some(function (e) { return !!store.get(key(e.id)); });
+  };
 
   G.toStart = function () {
+    if (G.state && G.worldId) G.saveCurrent();
     G.state = null;
     CM.ui.lastChips = ''; CM.ui.lastSide = ''; CM.ui.lastInfo = ''; CM.ui.lastDate = '';
     CM.ui.showStart(function (mode, seed) { G.start(mode, seed); }, G.hasSave());

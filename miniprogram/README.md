@@ -33,7 +33,7 @@ DOM 输入绑定 `bindInput` 停用，触摸事件由页面接管；`requestAnim
 
 1. 打开微信开发者工具（已安装），入口页选「导入项目」
 2. 目录选择：`D:\Projects\city-mayor\miniprogram`
-3. AppID 选「测试号」（project.config.json 已写 `touristappid`）
+3. AppID 使用测试号 `wxe3a043edf9a9dc50`（`project.config.json` 已写入；CLI 也可直接打开此项目）
 4. 导入后自动编译，模拟器即可游玩
 
 > CLI 自动化（`cli open/auto`）需要先在 IDE「设置 → 安全设置 → 服务端口」手动开启，
@@ -60,5 +60,7 @@ python ../../_ops/mp_validate.py
 
 - 仅本机存档；云端账号（wx.login + 后端 session）是下一阶段，需在小程序管理后台配置
   request 合法域名 `winbow-net.com`，并扩展后端登录接口
+- 存档与网页版一致：开始界面先选世界，创建世界即落盘；游戏内自动写回当前世界
+- 图标 `images/cityhall.png` 取自游戏里的市政厅造型，用于开始界面与分享卡片
 - 网页版的文件导入/导出在小程序改为后续的分享/文件管理器方案
 - 真机预览与上传发布需要正式 AppID（当前测试号只能在开发工具内运行）

@@ -45,6 +45,19 @@
   border: 1px solid rgba(255,255,255,.12); border-radius: 14px; padding: 26px 20px; }
 .start__title { font-size: 30px; font-weight: 700; text-align: center; color: #e2b45f; letter-spacing: 2px; }
 .start__sub { font-size: 12px; color: #8fa6b8; text-align: center; margin: 8px 0 20px; }
+.start__logo { display: block; width: 104px; height: 104px; margin: 0 auto 4px; }
+.start__name { height: 42px; border-radius: 8px; padding: 0 12px; font-size: 13px;
+  background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.14); color: #cfe0ee; margin-bottom: 10px; }
+.start__worlds { margin: 4px 0 12px; }
+.start__worlds-title { font-size: 12px; color: #c9d8e5; margin-bottom: 6px; }
+.world-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px;
+  margin-bottom: 6px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); border-radius: 9px; }
+.world-row__info { flex: 1; min-width: 0; }
+.world-row__name { display: block; font-size: 12.5px; color: #fff; }
+.world-row__desc { display: block; font-size: 10px; color: #8fa6b8; margin-top: 2px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.world-row__enter { font-size: 11px; color: #e2b45f; }
+.start__hint { font-size: 10.5px; color: #7e93a5; text-align: center; margin-top: 8px; }
 .start__seed { height: 42px; border-radius: 8px; padding: 0 12px; font-size: 13px;
   background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.14); color: #cfe0ee; margin-bottom: 14px; }
 .start__modes { display: flex; gap: 10px; margin-bottom: 12px; }
