@@ -223,7 +223,7 @@
       for (let i = 0; i < CM.TUTORIAL.length; i++) dots += '<i class="' + (i <= state.tut.step ? 'on' : '') + '"></i>';
       h += '<div class="card tut">' +
         '<h3>开局引导 <span class="tag">' + (state.tut.step + 1) + '/' + CM.TUTORIAL.length + '</span>' +
-        '<button id="tutClose" style="margin-left:auto;color:#8ea3b6;font-size:11px">跳过</button></h3>' +
+        '<button id="tutClose" style="margin-left:auto;color:var(--ink-3);font-size:11px">跳过</button></h3>' +
         '<div class="step">' + step.text + '</div>' +
         '<div class="dots">' + dots + '</div></div>';
     }
