@@ -56,6 +56,22 @@ while ((bm = btnRe.exec(html))) {
 }
 check('每个正档按钮文案恰为 N×（暂停档允许用图标）', badLabels.length === 0, badLabels.join(', '));
 
+const untitled = [], badTitle = [];
+const spRe = /<button[^>]*data-speed="(\d+)"([^>]*)>/g;
+let sm;
+while ((sm = spRe.exec(html))) {
+  const v = parseInt(sm[1], 10);
+  const tm = sm[2].match(/title="([^"]*)"/);
+  if (!tm || !tm[1].trim()) { untitled.push(v); continue; }
+  if (v >= 1) {
+    if (!new RegExp('^' + v + '×：').test(tm[1]) || tm[1].indexOf('一天') < 0) badTitle.push(v + '=>"' + tm[1] + '"');
+  } else if (tm[1].indexOf('暂停') < 0) {
+    badTitle.push(v + '=>"' + tm[1] + '"');
+  }
+}
+check('每个速度按钮都有 title 提示', untitled.length === 0, untitled.join(', '));
+check('正档 title 以 N× 开头并说明一天时长；暂停档标明暂停', badTitle.length === 0, badTitle.join(', '));
+
 /* ---------- C. game.js 键盘 0..N-1 → setSpeed 映射 ---------- */
 const gameSrc = fs.readFileSync(nodePath.join(JSDIR, 'game.js'), 'utf8');
 const keyMap = {};
