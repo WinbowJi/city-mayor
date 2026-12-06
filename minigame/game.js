@@ -82,7 +82,8 @@ function startLoop() {
       ui.drawStart(ctx, W, H, G.listSaves(), {
         manage: () => createWorld('manage'),
         sandbox: () => createWorld('sandbox'),
-        world: (id) => { if (G.loadGame(id)) afterStart('已进入世界'); }
+        world: (id) => { if (G.loadGame(id)) afterStart('已进入世界'); },
+        moreWorlds: () => pickWorlds(3)
       }, icon);
     } catch (e) {
       fatal(e);
@@ -200,8 +201,11 @@ function touchMid(a, b) {
 /* ---------------- 世界存档（wx 系统弹窗） ---------------- */
 function openSaves() {
   const worlds = G.listSaves();
+  /* ActionSheet 最多 6 项：固定 3 项 + 2 个世界，余下走「更多世界」分页 */
+  const slice = worlds.slice(0, 2);
   const items = ['保存并退出到世界列表', '重命名当前世界', '删除当前世界']
-    .concat(worlds.map(w => (w.isCurrent ? '● ' : '') + w.name));
+    .concat(slice.map(w => (w.isCurrent ? '● ' : '') + w.name));
+  if (worlds.length > slice.length) items.push('更多世界…');
   wx.showActionSheet({
     itemList: items,
     success: (res) => {
@@ -214,11 +218,33 @@ function openSaves() {
       }
       if (i === 1) { renameCurrent(); return; }
       if (i === 2) { deleteCurrent(); return; }
-      const w = worlds[i - 3];
-      if (w && G.loadGame(w.id)) ui.toast('已进入世界：' + w.name);
+      const w = slice[i - 3];
+      if (w) { enterWorld(w); return; }
+      if (i === 3 + slice.length) pickWorlds(slice.length);
     },
     fail: () => {}
   });
+}
+
+function pickWorlds(offset) {
+  const worlds = G.listSaves();
+  const slice = worlds.slice(offset, offset + 5);
+  const items = slice.map(w => (w.isCurrent ? '● ' : '') + w.name);
+  if (worlds.length > offset + slice.length) items.push('更多世界…');
+  if (!items.length) { ui.toast('没有更多世界'); return; }
+  wx.showActionSheet({
+    itemList: items,
+    success: (res) => {
+      const i = res.tapIndex;
+      if (i < slice.length) { enterWorld(slice[i]); return; }
+      pickWorlds(offset + slice.length);
+    },
+    fail: () => {}
+  });
+}
+
+function enterWorld(w) {
+  if (G.loadGame(w.id)) ui.toast('已进入世界：' + w.name);
 }
 
 function renameCurrent() {

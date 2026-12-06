@@ -164,11 +164,23 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('保存并退出回到世界列表并写回当前世界',
     G.state === null && G.worldId === null && !!wid && store.has('cm_save_' + wid));
 
-  /* ---------- 10. 有世界后开始界面列出世界 ---------- */
+  /* ---------- 10. 世界数量超过 3 个：ActionSheet 分页 + 开始界面更多入口 ---------- */
+  G.createWorld('世界二', 'manage', '2');
+  G.createWorld('世界三', 'manage', '3');
+  G.createWorld('世界四', 'manage', '4');
+  const beforeSheet = sheetCalls.length;
+  savesBtn.onTap();
+  const manySheet = sheetCalls[beforeSheet];
+  ok('世界超过 3 个时 ActionSheet 不超过 6 项', manySheet.itemList.length <= 6);
+  ok('存档面板提供「更多世界」入口', manySheet.itemList.some(function (t) { return t.indexOf('更多世界') >= 0; }));
+  G.toStart();
+  const firstWorld = G.listSaves()[0].id;
+
   ui.drawStart(makeCtx(), 375, 667, G.listSaves(), {
-    manage: function () {}, sandbox: function () {}, world: function () {}
+    manage: function () {}, sandbox: function () {}, world: function () {}, moreWorlds: function () {}
   }, null);
-  ok('有世界时开始界面上架世界条目', !!btn('world-' + wid));
+  ok('有世界时开始界面上架世界条目', !!btn('world-' + firstWorld));
+  ok('世界超过 3 个时开始界面提供更多入口', !!btn('more-worlds'));
   ok('开始界面不再显示继续按钮', !btn('continue'));
 
   env.destroy();

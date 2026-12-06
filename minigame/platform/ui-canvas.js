@@ -107,6 +107,11 @@ Ui.prototype.drawStart = function (ctx, w, h, worlds, actions, icon) {
         () => actions.world(s.id), { active: s.isCurrent, fontSize: 13 });
       y += 46;
     }
+    if (list.length > max) {
+      this.add('more-worlds', 24, y, w - 48, 34, '更多世界（还有 ' + (list.length - max) + ' 个）',
+        actions.moreWorlds, { fontSize: 12 });
+      y += 40;
+    }
   } else {
     ctx.fillStyle = COLORS.muted;
     ctx.font = '12px sans-serif';
