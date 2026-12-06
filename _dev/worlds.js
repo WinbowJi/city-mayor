@@ -112,6 +112,15 @@ function httpJson(url) {
     await js("CM.$$('.world-item', CM.$('#worldList')).filter(function (b) { return b.textContent.indexOf('回归测试世界') >= 0; })[0].click()");
     await sleep(300);
     check('从列表进入世界成功', await js("!!CM.game.state && CM.game.slotName(CM.game.worldId) === '回归测试世界'"));
+
+    /* 任何回到世界列表的路径都应先写回当前世界 */
+    await js('CM.game.state.day += 5');
+    await js('CM.game.toStart()');
+    await sleep(200);
+    check('返回列表后仍显示世界列表', await js("!CM.$('#startScreen').classList.contains('hidden')"));
+    await js("CM.$$('.world-item', CM.$('#worldList')).filter(function (b) { return b.textContent.indexOf('回归测试世界') >= 0; })[0].click()");
+    await sleep(250);
+    check('从列表再次进入后进度已写回（第 6 天）', await js("!!CM.game.state && CM.game.state.day === 6"), await js('CM.game.state && CM.game.state.day'));
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
 
     await shot(SHOT);

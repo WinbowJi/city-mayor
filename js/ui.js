@@ -648,7 +648,7 @@
       '<button class="mbtn" id="mResume"><b>继续游戏</b><span>回到城市</span></button>' +
       '<button class="mbtn" id="mBg"><b>后台运行：<span id="mBgState">' + (CM.game.getBgPref() ? '开' : '关') + '</span></b><span>开启后浏览器最小化或切换标签，城市仍按真实时间继续发展</span></button>' +
       '<button class="mbtn" id="mHelp"><b>玩法说明</b><span>核心机制与数值含义</span></button>' +
-      '<button class="mbtn" id="mRestart"><b>重新开始</b><span>放弃当前城市，回到开始界面</span></button>' +
+      '<button class="mbtn" id="mRestart"><b>回到世界列表</b><span>保存当前世界并返回世界列表</span></button>' +
       '</div>';
     U.openModal(html, function () { state.paused = false; });
     state.paused = true;
