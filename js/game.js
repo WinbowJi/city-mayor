@@ -780,6 +780,7 @@
   G.toStart = function () {
     if (G.state && G.worldId) G.saveCurrent();
     G.state = null;
+    G.worldId = null;
     CM.ui.lastChips = ''; CM.ui.lastSide = ''; CM.ui.lastInfo = ''; CM.ui.lastDate = '';
     CM.ui.showStart(function (mode, seed) { G.start(mode, seed); }, G.hasSave());
   };

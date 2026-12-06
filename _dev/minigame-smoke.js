@@ -157,11 +157,18 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   errorCb(new Error('boom'));
   ok('wx.onError 接到 Canvas toast 提示', ui.toastMsg !== toastBefore && ui.toastMsg.indexOf('错误') === 0);
 
+  const wid = G.worldId;
+  savesBtn.onTap();
+  ok('存档面板含保存并退出入口', sheetCalls[3].itemList[0].indexOf('保存并退出') >= 0);
+  sheetCalls[3].success({ tapIndex: 0 });
+  ok('保存并退出回到世界列表并写回当前世界',
+    G.state === null && G.worldId === null && !!wid && store.has('cm_save_' + wid));
+
   /* ---------- 10. 有世界后开始界面列出世界 ---------- */
   ui.drawStart(makeCtx(), 375, 667, G.listSaves(), {
     manage: function () {}, sandbox: function () {}, world: function () {}
   }, null);
-  ok('有世界时开始界面上架世界条目', !!btn('world-' + G.worldId));
+  ok('有世界时开始界面上架世界条目', !!btn('world-' + wid));
   ok('开始界面不再显示继续按钮', !btn('continue'));
 
   env.destroy();
