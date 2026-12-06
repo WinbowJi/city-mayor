@@ -23,11 +23,44 @@ canvas.width = Math.floor(W * env.dpr);
 canvas.height = Math.floor(H * env.dpr);
 const ctx = canvas.getContext('2d');
 
+/* 市政厅图标（开始界面用；加载失败不影响游戏） */
+let icon = null;
+try {
+  icon = wx.createImage();
+  icon.src = 'images/cityhall.png';
+} catch (e) { icon = null; }
+
+/* 启动阶段异常直接画到主画布，避免只剩黑屏 */
+function fatal(err) {
+  try {
+    ctx.setTransform(env.dpr, 0, 0, env.dpr, 0, 0);
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#f0a1a1';
+    ctx.font = '14px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    const msg = String((err && err.message) || err);
+    let y = 24;
+    for (let i = 0; i < msg.length && y < H - 40; i += 30, y += 20) {
+      ctx.fillText(msg.slice(i, i + 30), 16, y);
+    }
+  } catch (e2) { }
+}
+wx.onError && wx.onError((err) => {
+  fatal(err);
+  ui.toast('错误: ' + String(err).slice(0, 40));
+});
+
 /* UI 垫片：引擎 toast 接到 Canvas 提示 */
 CM.ui.toast = (msg) => ui.toast(msg);
 
-R.init(canvas);
-G.init();
+try {
+  R.init(canvas);
+  G.init();
+} catch (e) {
+  fatal(e);
+}
 
 /* 城市每帧渲染后叠加 HUD（hook 保证 UI 在游戏画面之上） */
 const origFrame = R.frame;
@@ -44,24 +77,39 @@ R.frame = function (st, dt) {
 /* 无对局时持续画开始界面 */
 function startLoop() {
   if (!G.state) {
-    ctx.setTransform(env.dpr, 0, 0, env.dpr, 0, 0);
-    ui.drawStart(ctx, W, H, G.hasSave(), {
-      manage: () => startGame('manage'),
-      sandbox: () => startGame('sandbox'),
-      continue: () => { if (G.loadGame('auto')) afterStart(); }
-    });
+    try {
+      ctx.setTransform(env.dpr, 0, 0, env.dpr, 0, 0);
+      ui.drawStart(ctx, W, H, G.listSaves(), {
+        manage: () => createWorld('manage'),
+        sandbox: () => createWorld('sandbox'),
+        world: (id) => { if (G.loadGame(id)) afterStart('已进入世界'); }
+      }, icon);
+    } catch (e) {
+      fatal(e);
+    }
   }
   env.raf(startLoop);
 }
 env.raf(startLoop);
 
-function startGame(mode) {
-  const seed = String(Date.now()).slice(-8);
-  G.start(mode, seed);
-  afterStart();
+function createWorld(mode) {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const def = (mode === 'sandbox' ? '沙盒世界' : '经营世界') + ' · ' +
+    pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  wx.showModal({
+    title: '世界名称', editable: true, placeholderText: def,
+    success: (res) => {
+      if (!res.confirm) return;
+      const seed = String(Date.now()).slice(-8);
+      const r = G.createWorld(res.content || def, mode, seed);
+      if (!r) { ui.toast('创建失败：存储已满'); return; }
+      afterStart('已创建世界：' + r.name);
+    }
+  });
 }
-function afterStart() {
-  ui.toast('新城市已建立');
+function afterStart(msg) {
+  if (msg) ui.toast(msg);
   G.setTool('select');
 }
 
@@ -149,45 +197,59 @@ function touchMid(a, b) {
   return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
 }
 
-/* ---------------- 存档（wx 系统弹窗） ---------------- */
+/* ---------------- 世界存档（wx 系统弹窗） ---------------- */
 function openSaves() {
-  const saves = G.listSaves();
-  const labels = saves.map(s => s.name + '（读取）');
+  const worlds = G.listSaves();
+  const items = ['保存并退出到世界列表', '重命名当前世界', '删除当前世界']
+    .concat(worlds.map(w => (w.isCurrent ? '● ' : '') + w.name));
   wx.showActionSheet({
-    itemList: ['＋ 新建存档', ...labels],
+    itemList: items,
     success: (res) => {
-      if (res.tapIndex === 0) newSave();
-      else {
-        const target = saves[res.tapIndex - 1];
-        if (G.loadGame(target.id)) ui.toast('已读取 ' + target.name);
+      const i = res.tapIndex;
+      if (i === 0) {
+        if (G.state && G.worldId) G.saveCurrent();
+        G.toStart();
+        ui.toast('已保存并退出');
+        return;
       }
+      if (i === 1) { renameCurrent(); return; }
+      if (i === 2) { deleteCurrent(); return; }
+      const w = worlds[i - 3];
+      if (w && G.loadGame(w.id)) ui.toast('已进入世界：' + w.name);
     },
     fail: () => {}
   });
 }
 
-function newSave() {
-  const st = G.state;
-  const cal = CM.sim.calendar(st.day);
-  const d = new Date();
-  const pad = (n) => String(n).padStart(2, '0');
-  const def = (st.mode === 'sandbox' ? '沙盒' : '经营') + ' · 第' + cal.year + '年' + cal.month + '月 · ' +
-    pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+function renameCurrent() {
+  if (!G.worldId) { ui.toast('当前没有世界'); return; }
   wx.showModal({
-    title: '新存档名字', editable: true, placeholderText: def,
+    title: '重命名世界', editable: true, placeholderText: G.slotName(G.worldId),
     success: (res) => {
       if (!res.confirm) return;
-      const r = G.createSave(res.content || def);
-      ui.toast(r ? '已保存：' + r.name : '保存失败');
+      if (G.renameSave(G.worldId, res.content)) ui.toast('已重命名');
+      else ui.toast('名字不能为空');
     }
   });
 }
 
-/* 切后台自动存档 */
-wx.onHide && wx.onHide(() => { if (G.state) G.saveGame('auto'); });
+function deleteCurrent() {
+  if (!G.worldId) { ui.toast('当前没有世界'); return; }
+  wx.showModal({
+    title: '删除世界', content: '确定删除当前世界？',
+    success: (res) => {
+      if (!res.confirm) return;
+      G.deleteSave(G.worldId);
+      G.toStart();
+      ui.toast('已删除世界');
+    }
+  });
+}
 
-/* 全局错误可见化 */
-wx.onError && wx.onError((err) => { ui.toast('错误: ' + String(err).slice(0, 40)); });
+/* 切后台自动写回当前世界 */
+wx.onHide && wx.onHide(() => { if (G.state && G.worldId) G.saveCurrent(); });
+
+/* 全局错误可见化（初始化阶段已在顶部注册，这里仅保留声明位） */
 
 /* 调试钩子：自动化/控制台可经 GameGlobal.__mc 观测运行时状态 */
 GameGlobal.__mc = { CM, G, R, env, ui };

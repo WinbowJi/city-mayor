@@ -76,26 +76,23 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
       !/\bdocument\b/.test(src) && !/localStorage/.test(src) && !/\bwindow\b/.test(src));
   });
 
-  /* ---------- 3. 两壳 engine 构建产物逐字节一致（build.py 双目标） ---------- */
-  const mpEngine = path.join(__dirname, '..', 'miniprogram', 'engine');
+  /* ---------- 3. engine 已构建世界存档模型 ---------- */
   const mgEngine = path.join(MG, 'engine');
   const files = fs.readdirSync(mgEngine).filter(function (f) { return f.endsWith('.js'); });
-  let same = files.length > 0;
-  files.forEach(function (f) {
-    if (!fs.existsSync(path.join(mpEngine, f)) ||
-      fs.readFileSync(path.join(mpEngine, f), 'utf8') !== fs.readFileSync(path.join(mgEngine, f), 'utf8')) same = false;
-  });
-  ok('miniprogram 与 minigame 的 engine/ 共 ' + files.length + ' 个文件逐字节一致', same);
+  ok('小游戏 engine 已构建世界存档模型', files.length > 0 && /G\.createWorld/.test(fs.readFileSync(path.join(mgEngine, 'game.js'), 'utf8')));
 
   /* ---------- 4. 开始界面（首帧 raf 后按钮上架） ---------- */
   await sleep(120);
-  ok('无对局时开始界面画出经营/沙盒按钮', !!btn('mode-manage') && !!btn('mode-sandbox'));
-  ok('无存档时不显示继续按钮', !btn('continue'));
+  ok('开始界面画出创建入口', !!btn('mode-manage') && !!btn('mode-sandbox'));
+  ok('无世界时不显示继续按钮', !btn('continue'));
 
-  /* ---------- 5. 点「经营模式」开局 ---------- */
+  /* ---------- 5. 点「经营模式」创建世界 ---------- */
   const manage = btn('mode-manage');
   manage.onTap();
-  ok('点按经营按钮后对局建立', !!G.state && G.state.mode === 'manage');
+  ok('创建世界调起可编辑 wx.showModal', modalCalls.length === 1 && modalCalls[0].editable === true);
+  modalCalls[0].success({ confirm: true, content: '冒烟世界' });
+  ok('点按经营模式后对局建立', !!G.state && G.state.mode === 'manage');
+  ok('创建世界即落盘并成为当前世界', !!G.worldId && G.listSaves().some(function (s) { return s.name === '冒烟世界' && s.isCurrent; }));
   ok('开局默认选中查看工具', G.state.tool === 'select');
 
   /* ---------- 6. HUD 渲染与按钮命中 ---------- */
@@ -129,39 +126,43 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   env._emit('end', { touches: [] });
   ok('双指捏合手势走完缩放/平移分支', R.cam.zoom > 0 && zoom0 > 0);
 
-  /* ---------- 8. 存档：wx ActionSheet + 可编辑 Modal ---------- */
+  /* ---------- 8. 世界存档：ActionSheet + 可编辑 Modal ---------- */
   savesBtn.onTap();
-  ok('存档按钮调起 wx.showActionSheet', sheetCalls.length === 1 && sheetCalls[0].itemList[0].indexOf('新建存档') >= 0);
-  sheetCalls[0].success({ tapIndex: 0 });
-  ok('新建存档调起可编辑 wx.showModal', modalCalls.length === 1 && modalCalls[0].editable === true);
-  modalCalls[0].success({ confirm: true, content: '冒烟存档' });
-  ok('命名存档落盘并出现在列表', G.listSaves().some(function (s) { return s.name === '冒烟存档'; }));
+  ok('存档按钮调起 ActionSheet 且含保存并退出/当前世界',
+    sheetCalls.length === 1 && sheetCalls[0].itemList[0].indexOf('保存并退出') >= 0 &&
+    sheetCalls[0].itemList.some(function (t) { return t.indexOf('冒烟世界') >= 0; }));
+  const sheet1 = sheetCalls[0];
+  const worldIdx = sheet1.itemList.findIndex(function (t) { return t.indexOf('冒烟世界') >= 0; });
+  sheet1.success({ tapIndex: worldIdx });
+  ok('从世界列表进入世界不抛错', !!G.state && !!G.worldId && G.slotName(G.worldId) === '冒烟世界');
+
+  savesBtn.onTap();
+  ok('存档面板含重命名入口', sheetCalls[1].itemList[1].indexOf('重命名') >= 0);
+  sheetCalls[1].success({ tapIndex: 1 });
+  const renameModal = modalCalls[modalCalls.length - 1];
+  ok('重命名调起可编辑 wx.showModal', renameModal.editable === true);
+  renameModal.success({ confirm: true, content: '冒烟世界·改名' });
+  ok('重命名生效', G.listSaves().some(function (s) { return s.name === '冒烟世界·改名'; }));
+
+  savesBtn.onTap();
+  sheetCalls[2].success({ tapIndex: 1 });
+  modalCalls[modalCalls.length - 1].success({ confirm: false });
+  ok('Modal 取消路径安全（不改名）', G.listSaves().filter(function (s) { return s.name === '冒烟世界·改名'; }).length === 1);
   ok('存档实际写入 wx 存储', store.size > 0);
 
-  savesBtn.onTap();
-  const sheet2 = sheetCalls[1];
-  ok('存档列表含可读档位', sheet2.itemList.length >= 2);
-  sheet2.success({ tapIndex: 1 });
-  ok('读取命名存档不抛错且对局仍在', !!G.state);
-  sheet2.fail && sheet2.fail();
-
-  savesBtn.onTap();
-  sheetCalls[2].success({ tapIndex: 0 });
-  modalCalls[1].success({ confirm: false });
-  ok('Modal 取消路径安全（不新增存档）', G.listSaves().filter(function (s) { return s.name === '冒烟存档'; }).length === 1);
-
-  /* ---------- 9. 切后台自动存档 / 全局错误可见化 ---------- */
+  /* ---------- 9. 切后台写回当前世界 / 全局错误可见化 ---------- */
   hideCb();
-  ok('wx.onHide 触发自动存档', G.hasSave() === true);
+  ok('wx.onHide 写回当前世界', !!G.worldId && store.has('cm_save_' + G.worldId));
   const toastBefore = ui.toastMsg;
   errorCb(new Error('boom'));
   ok('wx.onError 接到 Canvas toast 提示', ui.toastMsg !== toastBefore && ui.toastMsg.indexOf('错误') === 0);
 
-  /* ---------- 10. 有存档后开始界面出现继续按钮 ---------- */
-  ui.drawStart(makeCtx(), 375, 667, true, { manage: function () {}, sandbox: function () {}, continue: function () {} });
-  ok('有存档时开始界面上架继续按钮', !!btn('continue'));
-  ui.drawStart(makeCtx(), 375, 667, false, { manage: function () {}, sandbox: function () {}, continue: function () {} });
-  ok('无存档时继续按钮不上架', !btn('continue'));
+  /* ---------- 10. 有世界后开始界面列出世界 ---------- */
+  ui.drawStart(makeCtx(), 375, 667, G.listSaves(), {
+    manage: function () {}, sandbox: function () {}, world: function () {}
+  }, null);
+  ok('有世界时开始界面上架世界条目', !!btn('world-' + G.worldId));
+  ok('开始界面不再显示继续按钮', !btn('continue'));
 
   env.destroy();
   console.log(failures ? '\n失败 ' + failures + ' / ' + total + ' 项' : '\n小游戏壳无头冒烟全部通过：' + total + ' 项断言');

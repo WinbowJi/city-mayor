@@ -70,28 +70,60 @@ Ui.prototype._button = function (ctx, b) {
 };
 
 /* ---------- 开始界面 ---------- */
-Ui.prototype.drawStart = function (ctx, w, h, hasSave, actions) {
+Ui.prototype.drawStart = function (ctx, w, h, worlds, actions, icon) {
   this.reset();
   ctx.save();
   ctx.fillStyle = 'rgba(8,17,24,.92)';
   ctx.fillRect(0, 0, w, h);
+
+  let y = h * 0.09;
+  if (icon && icon.width) {
+    const s = Math.min(92, w * 0.24);
+    ctx.drawImage(icon, (w - s) / 2, y, s, s);
+    y += s + 10;
+  }
   ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
   ctx.fillStyle = COLORS.gold;
-  ctx.font = 'bold 34px sans-serif';
-  ctx.fillText('我的城市', w / 2, h * 0.26);
+  ctx.font = 'bold 32px sans-serif';
+  ctx.fillText('我的城市', w / 2, y + 20);
+  y += 44;
   ctx.fillStyle = COLORS.muted;
   ctx.font = '13px sans-serif';
-  ctx.fillText('海中央的一座小岛，大小形状由种子决定', w / 2, h * 0.26 + 30);
+  ctx.fillText('海中央的一座小岛，大小形状由种子决定', w / 2, y);
+  y += 24;
 
-  const bw = 150, bh = 46, gap = 16;
+  const list = worlds || [];
+  ctx.textAlign = 'left';
+  ctx.fillStyle = COLORS.text;
+  ctx.font = '12px sans-serif';
+  ctx.fillText('世界列表', 24, y + 8);
+  y += 20;
+  if (list.length) {
+    const max = Math.min(3, list.length);
+    for (let i = 0; i < max; i++) {
+      const s = list[i];
+      this.add('world-' + s.id, 24, y, w - 48, 40, (s.isCurrent ? '● ' : '') + s.name,
+        () => actions.world(s.id), { active: s.isCurrent, fontSize: 13 });
+      y += 46;
+    }
+  } else {
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = '12px sans-serif';
+    ctx.fillText('还没有世界，创建第一个吧', 24, y + 8);
+    y += 28;
+  }
+
+  const bw = 150, bh = 46, gap = 14;
   const totalW = bw * 2 + gap;
   const x0 = (w - totalW) / 2;
-  const y0 = h * 0.42;
-  this.add('mode-manage', x0, y0, bw, bh, '经营模式', actions.manage, { primary: true, fontSize: 15 });
-  this.add('mode-sandbox', x0 + bw + gap, y0, bw, bh, '沙盒模式', actions.sandbox, { fontSize: 15 });
-  if (hasSave) {
-    this.add('continue', (w - totalW) / 2, y0 + bh + 16, totalW, 42, '继续上次自动存档', actions.continue, { fontSize: 14 });
-  }
+  const by = Math.max(y + 14, h * 0.64);
+  this.add('mode-manage', x0, by, bw, bh, '经营模式', actions.manage, { primary: true, fontSize: 15 });
+  this.add('mode-sandbox', x0 + bw + gap, by, bw, bh, '沙盒模式', actions.sandbox, { fontSize: 15 });
+  ctx.textAlign = 'center';
+  ctx.fillStyle = COLORS.muted;
+  ctx.font = '11px sans-serif';
+  ctx.fillText('创建即生成世界存档，下次从上面的世界列表进入', w / 2, by + bh + 18);
   this.btns.forEach(b => this._button(ctx, b));
   ctx.restore();
 };
