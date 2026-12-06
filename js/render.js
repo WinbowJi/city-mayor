@@ -1036,7 +1036,7 @@
     const vg = c.createRadialGradient(R.vw * 0.5, R.vh * 0.48, Math.min(R.vw, R.vh) * 0.32,
       R.vw * 0.5, R.vh * 0.48, Math.max(R.vw, R.vh) * 0.78);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(14,10,6,.46)');
+    vg.addColorStop(1, 'rgba(20,14,8,.36)');
     c.fillStyle = vg;
     c.fillRect(0, 0, R.vw, R.vh);
     C.vignette = cv;
@@ -1080,9 +1080,9 @@
   function bgColors(l) {
     /* 量化到 1/12 档，让背景位图可以复用（视觉上无感） */
     const day = Math.round(Math.min(1, Math.max(0, l.daylight)) * 12) / 12;
-    const top = CM.mix('#16120e', '#2a241d', day);
-    const mid = CM.mix('#1b1611', '#332c22', day);
-    const bot = CM.mix('#130f0b', '#221d18', day);
+    const top = CM.mix('#221c15', '#453c2f', day);
+    const mid = CM.mix('#2c251c', '#544838', day);
+    const bot = CM.mix('#1d1812', '#373028', day);
     return { top: top, mid: mid, bot: bot };
   }
 

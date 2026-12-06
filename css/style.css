@@ -334,7 +334,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none
   background:
     radial-gradient(1100px 720px at 50% 46%,rgba(201,171,110,.12),transparent 65%),
     radial-gradient(800px 500px at 8% 8%,rgba(232,226,209,.06),transparent 60%),
-    linear-gradient(180deg,#17130f,#241e17 58%,#1a1511);
+    linear-gradient(180deg,#2a221a,#3c3226 58%,#2d251c);
 }
 #startScreen::before{
   content:"";position:absolute;inset:0;opacity:.55;
