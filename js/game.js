@@ -67,6 +67,8 @@
   }
 
   G.start = function (mode, seed) {
+    /* 外部入口（如分享链接 ?start=xxx）可能带非法模式，落回经营模式，避免菜单 CM.MODE[mode] 解引用崩溃 */
+    if (mode !== 'manage' && mode !== 'sandbox') mode = 'manage';
     const st = newState(mode, seed);
     st.bgRun = G.getBgPref();
     G.state = st;

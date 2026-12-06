@@ -145,6 +145,9 @@ function runSuite(load, tag) {
   start('sandbox', '20261115');
   check(p('沙盒新局金库取 MODE.sandbox.money'), st.money === CM.MODE.sandbox.money, 'money=' + st.money);
 
+  start('bogus', '7');
+  check(p('非法模式开局兜底为经营模式'), st.mode === 'manage' && !!CM.MODE[st.mode], 'mode=' + st.mode);
+
   G.start('manage', '20261115');
   const a = G.state;
   G.start('manage', '20261115');
