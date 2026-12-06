@@ -46,6 +46,20 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+/* 按可用宽度截断文字，超出补省略号 */
+function fitText(ctx, text, maxW) {
+  let t = String(text);
+  if (ctx.measureText(t).width <= maxW) return t;
+  while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+  return t + '…';
+}
+
+/* 世界条目的短摘要：取 describeSave 的前三段（模式/海岛/日期） */
+function shortWorldDesc(s) {
+  const parts = String(s.desc || '').split(' · ');
+  return parts.slice(0, 3).join(' · ');
+}
+
 Ui.prototype._button = function (ctx, b) {
   const o = b.opt;
   ctx.save();
@@ -62,10 +76,26 @@ Ui.prototype._button = function (ctx, b) {
   ctx.strokeStyle = o.primary ? 'rgba(226,180,95,.95)' : (o.active ? 'rgba(226,180,95,.7)' : COLORS.line);
   ctx.stroke();
   ctx.fillStyle = o.primary ? '#1c1405' : COLORS.text;
-  ctx.font = (o.fontSize || 13) + 'px sans-serif';
-  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 1);
+  if (o.sub) {
+    const maxW = b.w - (o.right ? 78 : 24);
+    ctx.textAlign = 'left';
+    ctx.font = (o.fontSize || 13) + 'px sans-serif';
+    ctx.fillText(fitText(ctx, b.label, maxW), b.x + 12, b.y + 15);
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = '10px sans-serif';
+    ctx.fillText(fitText(ctx, o.sub, maxW), b.x + 12, b.y + b.h - 13);
+    if (o.right) {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = COLORS.gold;
+      ctx.font = '11px sans-serif';
+      ctx.fillText(o.right, b.x + b.w - 12, b.y + b.h / 2);
+    }
+  } else {
+    ctx.font = (o.fontSize || 13) + 'px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(b.label, b.x + b.w / 2, b.y + b.h / 2 + 1);
+  }
   ctx.restore();
 };
 
@@ -103,9 +133,10 @@ Ui.prototype.drawStart = function (ctx, w, h, worlds, actions, icon) {
     const max = Math.min(3, list.length);
     for (let i = 0; i < max; i++) {
       const s = list[i];
-      this.add('world-' + s.id, 24, y, w - 48, 40, (s.isCurrent ? '● ' : '') + s.name,
-        () => actions.world(s.id), { active: s.isCurrent, fontSize: 13 });
-      y += 46;
+      this.add('world-' + s.id, 24, y, w - 48, 44, (s.isCurrent ? '● ' : '') + s.name,
+        () => actions.world(s.id),
+        { active: s.isCurrent, fontSize: 13, sub: shortWorldDesc(s), right: '进入' });
+      y += 50;
     }
     if (list.length > max) {
       this.add('more-worlds', 24, y, w - 48, 34, '更多世界（还有 ' + (list.length - max) + ' 个）',
