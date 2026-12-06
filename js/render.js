@@ -730,7 +730,7 @@
     if (t.terrain === 'sea') {
       const dp = CM.clamp(t.depth || 0, 0, 6);
       const m = CM.clamp(dp / 5, 0, 1);
-      let col = CM.mix('#5abed2', '#0f3452', m);
+      let col = CM.mix('#6fb0a6', '#0f3b44', m);
       col = CM.shade(col, 0.965 + v * 0.07);
       fillDiamond(c, cx, cy, HW + 1.3, HD + 1, col);
       if (dp <= 2) {
@@ -1011,6 +1011,13 @@
     g.addColorStop(1, bg.bot);
     c.fillStyle = g;
     c.fillRect(0, 0, R.vw, R.vh);
+    /* 海图底纹：与界面纸面同源的细格线 */
+    c.strokeStyle = 'rgba(206,222,203,.045)';
+    c.lineWidth = 1;
+    c.beginPath();
+    for (let x = 0; x <= R.vw; x += 56) { c.moveTo(x + .5, 0); c.lineTo(x + .5, R.vh); }
+    for (let y = 0; y <= R.vh; y += 56) { c.moveTo(0, y + .5); c.lineTo(R.vw, y + .5); }
+    c.stroke();
     /* 暗角烘进背景，省掉每帧一次全屏 blit */
     const vig = getVignette();
     c.drawImage(vig, 0, 0, R.vw, R.vh);
@@ -1029,7 +1036,7 @@
     const vg = c.createRadialGradient(R.vw * 0.5, R.vh * 0.48, Math.min(R.vw, R.vh) * 0.32,
       R.vw * 0.5, R.vh * 0.48, Math.max(R.vw, R.vh) * 0.78);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(2,8,12,.42)');
+    vg.addColorStop(1, 'rgba(4,10,10,.42)');
     c.fillStyle = vg;
     c.fillRect(0, 0, R.vw, R.vh);
     C.vignette = cv;
@@ -1073,9 +1080,9 @@
   function bgColors(l) {
     /* 量化到 1/12 档，让背景位图可以复用（视觉上无感） */
     const day = Math.round(Math.min(1, Math.max(0, l.daylight)) * 12) / 12;
-    const top = CM.mix('#08131c', '#16303f', day);
-    const mid = CM.mix('#0c1a24', '#1b3442', day);
-    const bot = CM.mix('#091219', '#132530', day);
+    const top = CM.mix('#071416', '#132e30', day);
+    const mid = CM.mix('#0a1c1e', '#17383a', day);
+    const bot = CM.mix('#061112', '#0e2426', day);
     return { top: top, mid: mid, bot: bot };
   }
 
@@ -1117,10 +1124,10 @@
     c.restore();
 
     /* 底板侧面与顶面 */
-    poly(c, [[b.wx, b.wy], [b.sx, b.sy], [b.sx, b.sy + d], [b.wx, b.wy + d]], '#0a2033');
-    poly(c, [[b.sx, b.sy], [b.ex, b.ey], [b.ex, b.ey + d], [b.sx, b.sy + d]], '#071726');
-    poly(c, [[b.nx, b.ny], [b.ex, b.ey], [b.sx, b.sy], [b.wx, b.wy]], '#0e3350');
-    c.strokeStyle = 'rgba(170,215,235,.22)';
+    poly(c, [[b.wx, b.wy], [b.sx, b.sy], [b.sx, b.sy + d], [b.wx, b.wy + d]], '#0b2426');
+    poly(c, [[b.sx, b.sy], [b.ex, b.ey], [b.ex, b.ey + d], [b.sx, b.sy + d]], '#081a1c');
+    poly(c, [[b.nx, b.ny], [b.ex, b.ey], [b.sx, b.sy], [b.wx, b.wy]], '#123a3d');
+    c.strokeStyle = 'rgba(201,171,110,.35)';
     c.lineWidth = 1.6;
     c.beginPath(); c.moveTo(b.wx, b.wy); c.lineTo(b.nx, b.ny); c.lineTo(b.ex, b.ey); c.stroke();
 
@@ -1358,7 +1365,7 @@
       const b = R.mapBox();
       c.save();
       c.globalCompositeOperation = 'multiply';
-      c.fillStyle = 'rgba(86,110,168,' + (0.24 + R.night * 0.56) + ')';
+      c.fillStyle = 'rgba(64,92,108,' + (0.24 + R.night * 0.56) + ')';
       poly(c, [[b.nx, b.ny], [b.ex, b.ey], [b.sx, b.sy], [b.wx, b.wy]], c.fillStyle);
       c.restore();
     }
