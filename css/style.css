@@ -3,7 +3,7 @@
   /* 海与墨 */
   --navy:#07181d;
   --navy2:#0b222a;
-  --sea-deep:#051114;
+  --sea-deep:#201a14;
   --ink:#1e2c2a;
   --ink-2:#43514c;
   --ink-3:#6c766e;
@@ -332,15 +332,15 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none
 #startScreen{
   position:fixed;inset:0;z-index:80;display:grid;place-items:center;overflow:auto;
   background:
-    radial-gradient(1100px 720px at 50% 46%,rgba(60,140,150,.15),transparent 65%),
-    radial-gradient(800px 500px at 8% 8%,rgba(200,170,110,.10),transparent 60%),
-    linear-gradient(180deg,#041014,#0a2027 58%,#051114);
+    radial-gradient(1100px 720px at 50% 46%,rgba(201,171,110,.12),transparent 65%),
+    radial-gradient(800px 500px at 8% 8%,rgba(232,226,209,.06),transparent 60%),
+    linear-gradient(180deg,#17130f,#241e17 58%,#1a1511);
 }
 #startScreen::before{
   content:"";position:absolute;inset:0;opacity:.55;
   background-image:
-    repeating-linear-gradient(0deg,transparent 0 47px,rgba(140,200,205,.055) 47px 48px),
-    repeating-linear-gradient(90deg,transparent 0 47px,rgba(140,200,205,.055) 47px 48px);
+    repeating-linear-gradient(0deg,transparent 0 47px,rgba(232,226,209,.06) 47px 48px),
+    repeating-linear-gradient(90deg,transparent 0 47px,rgba(232,226,209,.06) 47px 48px);
   mask-image:radial-gradient(circle at 50% 50%,#000 24%,transparent 76%);
 }
 #startScreen::after{
