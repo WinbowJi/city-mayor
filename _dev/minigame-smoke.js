@@ -181,7 +181,7 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   }, null);
   ok('有世界时开始界面上架世界条目', !!btn('world-' + firstWorld));
   const rowBtn = btn('world-' + firstWorld);
-  ok('世界条目带进度摘要', !!(rowBtn && rowBtn.opt.sub && rowBtn.opt.sub.indexOf('第') >= 0), rowBtn && rowBtn.opt.sub);
+  ok('世界条目带模式/日期/人口摘要', !!(rowBtn && rowBtn.opt.sub && rowBtn.opt.sub.indexOf('第') >= 0 && rowBtn.opt.sub.indexOf('人口') >= 0), rowBtn && rowBtn.opt.sub);
   ok('世界超过 3 个时开始界面提供更多入口', !!btn('more-worlds'));
   ok('开始界面不再显示继续按钮', !btn('continue'));
 

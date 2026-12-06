@@ -54,10 +54,13 @@ function fitText(ctx, text, maxW) {
   return t + '…';
 }
 
-/* 世界条目的短摘要：取 describeSave 的前三段（模式/海岛/日期） */
+/* 世界条目的短摘要：模式 · 游戏日期 · 人口（describeSave 的 1/3/4 段） */
 function shortWorldDesc(s) {
   const parts = String(s.desc || '').split(' · ');
-  return parts.slice(0, 3).join(' · ');
+  if (parts.length < 3) return parts.join(' · ');
+  const bits = [parts[0], parts[2]];
+  if (parts[3]) bits.push(parts[3]);
+  return bits.join(' · ');
 }
 
 Ui.prototype._button = function (ctx, b) {
