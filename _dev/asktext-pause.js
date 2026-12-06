@@ -96,20 +96,22 @@ function httpJson(url) {
     await sleep(1200);
 
     check('调试入口已开局', await js('!!CM.game.state'), await js('CM.game.state && CM.game.state.seed'));
+    const world = await js("CM.game.createWorld('回归世界','manage','20261115')");
+    check('创建世界成功（供重命名链路使用）', !!(world && world.id), JSON.stringify(world));
 
-    /* 1. 新建存档 → 取消按钮：弹窗关闭且暂停必须解除 */
+    /* 1. 重命名世界 → 取消按钮：弹窗关闭且暂停必须解除 */
     await js('CM.ui.showSave(CM.game.state)');
     check('存档弹窗已打开并暂停对局', await js('CM.ui.modalOpen === true && CM.game.state.paused === true'));
-    await js("CM.$('#svNew', CM.ui.els.modalRoot).click()");
-    check('新建唤起 askText 输入框', await js("!!CM.$('#askTextInput', CM.ui.els.modalRoot)"));
+    await js("CM.$('[data-rename]', CM.ui.els.modalRoot).click()");
+    check('重命名唤起 askText 输入框', await js("!!CM.$('#askTextInput', CM.ui.els.modalRoot)"));
     await js("CM.$('#askCancel', CM.ui.els.modalRoot).click()");
     check('取消后弹窗关闭', await js('CM.ui.modalOpen === false'));
     check('取消后对局自动恢复运行（回归点）', await js('CM.game.state.paused === false'),
       await js('String(CM.game.state.paused)'));
 
-    /* 2. 新建存档 → Esc 键：同样要解除暂停 */
+    /* 2. 重命名世界 → Esc 键：同样要解除暂停 */
     await js('CM.ui.showSave(CM.game.state)');
-    await js("CM.$('#svNew', CM.ui.els.modalRoot).click()");
+    await js("CM.$('[data-rename]', CM.ui.els.modalRoot).click()");
     check('Esc 前 askText 已打开', await js("!!CM.$('#askTextInput', CM.ui.els.modalRoot) && CM.ui.modalOpen === true"));
     await js("CM.$('#askTextInput', CM.ui.els.modalRoot).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))");
     check('Esc 后弹窗关闭', await js('CM.ui.modalOpen === false'));
@@ -129,9 +131,9 @@ function httpJson(url) {
 
     /* 4. 确认路径不回退：输入名字回车后重开存档弹窗，暂停语义保持；最后关闭要恢复运行 */
     await js('CM.ui.showSave(CM.game.state)');
-    await js("CM.$('#svNew', CM.ui.els.modalRoot).click()");
+    await js("CM.$('[data-rename]', CM.ui.els.modalRoot).click()");
     await js("var __inp = CM.$('#askTextInput', CM.ui.els.modalRoot); __inp.value = 'askText 回归档'; __inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))");
-    check('确认后重开存档弹窗', await js('CM.ui.modalOpen === true && !!CM.$("#svNew", CM.ui.els.modalRoot)'));
+    check('确认后重开存档弹窗', await js('CM.ui.modalOpen === true && !!CM.$("#svSaveQuit", CM.ui.els.modalRoot)'));
     check('重开后对局保持暂停', await js('CM.game.state.paused === true'));
     check('确认的存档已落盘', await js("CM.game.listSaves().some(function (s) { return s.name === 'askText 回归档'; })"));
     await js("CM.$('#svClose', CM.ui.els.modalRoot).click()");

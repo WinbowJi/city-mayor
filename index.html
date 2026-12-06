@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>我的城市 · 2.5D 城市经营</title>
-<link rel="stylesheet" href="css/style.css?v=20261206c">
+<link rel="stylesheet" href="css/style.css?v=20261206d">
 </head>
 <body>
 <div id="app">
@@ -54,7 +54,16 @@
       <h1>我的<span class="gold">城市</span></h1>
       <p class="start-sub">一座海中央的小岛交到你手上：四面是海，岛的<b>大小与形状由种子决定</b>。开荒、修路、划区、通水通电——地不够用，就填海造陆。</p>
 
+      <div class="worlds">
+        <div class="worlds-head">世界列表 <span id="worldCount" class="tag"></span></div>
+        <div id="worldList" class="world-list"></div>
+      </div>
+
       <div class="setup">
+        <div class="setup-row">
+          <span class="setup-label">世界名称</span>
+          <input id="worldNameInput" class="seedinput" maxlength="40" placeholder="给你的城市起个名字" spellcheck="false">
+        </div>
         <div class="setup-row">
           <span class="setup-label">地图种子</span>
           <input id="seedInput" class="seedinput" value="20261115" maxlength="10" spellcheck="false">
@@ -63,7 +72,7 @@
       </div>
 
       <div class="modes">
-        <button class="mode" data-mode="manage">
+        <button class="mode active" data-mode="manage">
           <b>经营模式</b>
           <span>预算有限，钱要算着花；赤字时不能动工</span>
         </button>
@@ -74,21 +83,20 @@
       </div>
 
       <div class="start-foot">
-        <button id="btnContinue" class="ghost hidden">继续上次存档</button>
-        <button id="btnStartSave" class="ghost">存档管理 / 导入</button>
-        <div class="start-tip">开局：开荒 3 块 → 修路接到市政厅 → 划住宅区 → 建小型水站和风力发电机 → 划商业区。地图边缘都是海，想扩地就用「填海造陆」（需紧邻陆地，越深越贵）。</div>
+        <button id="btnCreateWorld" class="primary">创建世界</button>
+        <div class="start-tip">每个世界就是一个存档：创建后立即写入，进入游戏从上面的世界列表选择。离开页面时会自动写回当前世界。</div>
       </div>
     </div>
   </div>
 </div>
 
-<script src="js/util.js?v=20261206c"></script>
-<script src="js/defs.js?v=20261206c"></script>
-<script src="js/mapgen.js?v=20261206c"></script>
-<script src="js/render.js?v=20261206c"></script>
-<script src="js/sim.js?v=20261206c"></script>
-<script src="js/ui.js?v=20261206c"></script>
-<script src="js/game.js?v=20261206c"></script>
-<script src="js/main.js?v=20261206c"></script>
+<script src="js/util.js?v=20261206d"></script>
+<script src="js/defs.js?v=20261206d"></script>
+<script src="js/mapgen.js?v=20261206d"></script>
+<script src="js/render.js?v=20261206d"></script>
+<script src="js/sim.js?v=20261206d"></script>
+<script src="js/ui.js?v=20261206d"></script>
+<script src="js/game.js?v=20261206d"></script>
+<script src="js/main.js?v=20261206d"></script>
 </body>
 </html>

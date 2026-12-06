@@ -132,16 +132,17 @@ mem.set(slotKey('broken'), '{坏 json');
 const bEntry = G.listSaves().find(function (s) { return s.id === 'broken'; });
 check('损坏存档不崩溃，描述兜底为“存档损坏”', bEntry.exists === true && bEntry.desc === '存档损坏');
 
-/* ---------- 6. slotName 兜底与自动档覆盖分支 ---------- */
+/* ---------- 6. 世界槽名与覆盖分支 ---------- */
 mem.clear();
 G.start('manage', '20261115');
-check('自动档固定名', G.slotName('auto') === '自动存档');
+const world = G.createWorld('测试世界', 'manage', '20261115');
+check('世界槽名取索引里的名字', G.slotName(world.id) === '测试世界');
 check('未知 id 的 slotName 原样返回 id', G.slotName('m_ghost_zzz') === 'm_ghost_zzz');
-check('覆盖自动档走独立分支并落盘', G.overwriteSave('auto') === true && G.hasSave() === true);
-const autoList = G.listSaves();
-check('自动档排在列表首位且带 isAuto 标记', autoList.length === 1 && autoList[0].id === 'auto' && autoList[0].isAuto === true);
-G.deleteSave('auto');
-check('自动档可独立删除', G.hasSave() === false);
+check('覆盖世界存档落盘', G.overwriteSave(world.id) === true && G.hasSave() === true);
+const worldList = G.listSaves();
+check('世界列表含当前世界并标记 isCurrent', worldList.length === 1 && worldList[0].id === world.id && worldList[0].isCurrent === true);
+G.deleteSave(world.id);
+check('删除当前世界后 hasSave 为 false 且 worldId 清空', G.hasSave() === false && G.worldId === null);
 
 /* ---------- 7. loadGame 拒绝矩阵与合法回档 ---------- */
 mem.clear();

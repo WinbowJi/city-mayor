@@ -1,0 +1,132 @@
+/* 世界列表流程回归：开始界面创建世界立即落盘并进入；返回列表后可从列表再次进入。
+ * 用法：node _dev/worlds.js [index.html 的 file:// URL] [截图名前缀]
+ * 无头 Chrome，失败时退出码 1，截图到 _shots/。 */
+const { spawn } = require('child_process');
+const { killChromeTree, awaitProfileClear } = require('./chrome-proc');
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+
+const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const PORT = 9363;
+const ROOT = path.join(__dirname, '..');
+const OUT = path.join(ROOT, '_shots');
+const BASE = process.argv[2] || ('file://' + ROOT.split(path.sep).join('/') + '/index.html');
+const SHOT = (process.argv[3] || 'worlds') + '.png';
+if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
+
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+function httpJson(url) {
+  return new Promise((resolve, reject) => {
+    http.get(url, (res) => {
+      let d = '';
+      res.on('data', c => d += c);
+      res.on('end', () => { try { resolve(JSON.parse(d)); } catch (e) { reject(e); } });
+    }).on('error', reject);
+  });
+}
+
+(async () => {
+  await awaitProfileClear(path.join(__dirname, 'profile'));
+  const chrome = spawn(CHROME, [
+    '--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio',
+    '--remote-debugging-port=' + PORT,
+    '--user-data-dir=' + path.join(__dirname, 'profile'),
+    '--window-size=1600,900', 'about:blank'
+  ], { stdio: 'ignore' });
+
+  let ws, id = 0;
+  const pending = new Map();
+  const errors = [];
+  function send(method, params) {
+    return new Promise((resolve, reject) => {
+      const i = ++id;
+      pending.set(i, { resolve, reject });
+      ws.send(JSON.stringify({ id: i, method, params: params || {} }));
+      setTimeout(() => { if (pending.has(i)) { pending.delete(i); reject(new Error('timeout ' + method)); } }, 20000);
+    });
+  }
+  async function js(expr) {
+    const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+    if (r.exceptionDetails) throw new Error('JS: ' + (r.exceptionDetails.exception && r.exceptionDetails.exception.description || r.exceptionDetails.text));
+    return r.result && r.result.value;
+  }
+  async function shot(name) {
+    const r = await send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(OUT, name), Buffer.from(r.data, 'base64'));
+  }
+  const checks = [];
+  function check(name, cond, detail) {
+    checks.push({ name: name, ok: !!cond, detail: detail === undefined ? '' : detail });
+  }
+
+  try {
+    let target = null;
+    for (let i = 0; i < 60; i++) {
+      try {
+        const list = await httpJson('http://127.0.0.1:' + PORT + '/json/list');
+        target = list.find(t => t.type === 'page');
+        if (target) break;
+      } catch (e) { }
+      await sleep(250);
+    }
+    if (!target) throw new Error('no target');
+    ws = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+    ws.onmessage = (ev) => {
+      const m = JSON.parse(ev.data);
+      if (m.id && pending.has(m.id)) {
+        const p = pending.get(m.id); pending.delete(m.id);
+        if (m.error) p.reject(new Error(m.error.message)); else p.resolve(m.result || {});
+        return;
+      }
+      if (m.method === 'Runtime.exceptionThrown') {
+        const d = m.params.exceptionDetails;
+        errors.push((d.exception && (d.exception.description || d.exception.value)) || d.text);
+      }
+      if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') {
+        errors.push('console: ' + m.params.args.map(a => a.value || a.description).join(' '));
+      }
+    };
+    await send('Page.enable');
+    await send('Runtime.enable');
+    await send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 1, mobile: false });
+    await send('Page.navigate', { url: BASE });
+    await sleep(1500);
+
+    check('开始界面显示世界列表', await js("!!CM.$('#worldList') && !!CM.$('#btnCreateWorld')"));
+    check('初始无对局', await js('CM.game.state === null'));
+
+    await js("CM.$('#worldNameInput').value = '回归测试世界'; CM.$('#seedInput').value = '8888'; CM.$('#btnCreateWorld').click()");
+    await sleep(300);
+    check('创建世界后立即开局', await js('!!CM.game.state && CM.game.state.seed === 8888'));
+    check('创建世界后 worldId 已设置且名称正确', await js("!!CM.game.worldId && CM.game.slotName(CM.game.worldId) === '回归测试世界'"));
+    check('创建的世界已写入列表', await js("CM.game.listSaves().some(function (s) { return s.name === '回归测试世界' && s.isCurrent; })"));
+    check('开始界面已隐藏', await js("CM.$('#startScreen').classList.contains('hidden')"));
+
+    /* 返回世界列表，再从列表进入 */
+    await js('CM.game.toStart()');
+    await sleep(200);
+    check('返回后开始界面重新显示', await js("!CM.$('#startScreen').classList.contains('hidden')"));
+    check('世界列表含刚创建的世界', await js("CM.game.listSaves().some(function (s) { return s.name === '回归测试世界'; })"));
+    await js("CM.$$('.world-item', CM.$('#worldList')).filter(function (b) { return b.textContent.indexOf('回归测试世界') >= 0; })[0].click()");
+    await sleep(300);
+    check('从列表进入世界成功', await js("!!CM.game.state && CM.game.slotName(CM.game.worldId) === '回归测试世界'"));
+    check('全程无 console/异常', errors.length === 0, errors.join(' | '));
+
+    await shot(SHOT);
+  } catch (e) {
+    check('测试执行未抛异常', false, String(e && e.message || e));
+  } finally {
+    try { ws && ws.close(); } catch (e) { }
+    killChromeTree(chrome.pid);
+  }
+
+  let failures = 0;
+  checks.forEach(c => {
+    console.log((c.ok ? '✓ ' : '✗ FAIL ') + c.name + (c.detail ? ' — ' + c.detail : ''));
+    if (!c.ok) failures++;
+  });
+  console.log('共 ' + checks.length + ' 项断言，失败 ' + failures + ' 项');
+  process.exit(failures ? 1 : 0);
+})();

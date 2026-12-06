@@ -65,8 +65,8 @@ check('日历段取 st.day（第 1 年 2 月 1 日）', autoDesc.indexOf('第 1 
 check('人口四舍五入展示（12.6 → 13）', autoDesc.indexOf('人口 13') !== -1, autoDesc);
 check('种子值原样展示', autoDesc.indexOf('种子 20261115') !== -1, autoDesc);
 check('描述以 24 小时时间串收尾', TIME_SUFFIX.test(autoDesc), autoDesc);
-check('自动档条目带 isAuto 标记且走同一套描述格式',
-  autoEntry.isAuto === true && autoEntry.exists === true && autoDesc.indexOf('海岛') !== -1);
+check('旧自动档迁移为普通世界条目且走同一套描述格式',
+  autoEntry.name === '旧自动存档' && autoEntry.exists === true && autoDesc.indexOf('海岛') !== -1);
 
 st.day = 361;                 /* 第 2 年 1 月 1 日 */
 const manual = G.createSave('主城');

@@ -48,13 +48,12 @@ const G = CM.game;
 check('初始无存档', G.listSaves().length === 0);
 check('hasSave 为 false', G.hasSave() === false);
 
-/* 2. 自动档独立于手动索引 */
+/* 2. 旧自动档迁移为普通世界 */
 G.state = freshState(10);
 G.saveGame('auto');
-check('自动档写入后 hasSave 为 true', G.hasSave() === true);
-check('自动档不在手动索引里', JSON.parse(mem.get('cm_save_index_v2') || '[]').length === 0);
+check('旧自动档写入后 hasSave 为 true', G.hasSave() === true);
 const withAuto = G.listSaves();
-check('列表仅含自动档', withAuto.length === 1 && withAuto[0].isAuto === true && withAuto[0].name === '自动存档');
+check('旧自动档迁移成普通世界', withAuto.length === 1 && withAuto[0].id === 'auto' && withAuto[0].name === '旧自动存档' && withAuto[0].isCurrent === false);
 
 /* 3. 连续新建多个命名存档 */
 G.state = freshState(30);
@@ -67,9 +66,9 @@ check('三个手动档创建成功', !!(a && b && c), a && b && c ? a.id + ' / '
 check('id 互不相同', new Set([a.id, b.id, c.id]).size === 3);
 check('空名字回退默认命名（含经营前缀）', c.name.indexOf('经营') === 0, c.name);
 const list = G.listSaves();
-check('列表长度 = 自动 + 3 手动', list.length === 4);
-check('新存档排在前面', list[1].id === c.id && list[3].id === a.id);
-check('手动档名称保留', list[2].name === '南城实验');
+check('列表长度 = 旧自动档 + 3 个新世界', list.length === 4);
+check('新世界排在最前', list[0].id === c.id && list[2].id === a.id);
+check('世界名称保留', list[1].name === '南城实验');
 
 /* 4. 读取指定存档恢复对应进度 */
 check('读取北城恢复到第 30 天', G.loadGame(a.id) === true && G.state.day === 30);
@@ -87,7 +86,7 @@ check('不能覆盖未登记的 id', G.overwriteSave('m_not_exist_zzzz') === fal
 check('重命名成功', G.renameSave(a.id, '北城·二期') === true);
 check('新名字出现在列表', G.listSaves().some(function (s) { return s.name === '北城·二期'; }));
 check('空名字被拒绝', G.renameSave(a.id, '   ') === false);
-check('不能重命名自动档', G.renameSave('auto', 'x') === false);
+check('旧自动档可当普通世界重命名', G.renameSave('auto', '旧自动存档') === true);
 
 /* 7. 删除联动索引 */
 G.deleteSave(c.id);
@@ -96,7 +95,7 @@ check('删除的 id 消失', !G.listSaves().some(function (s) { return s.id === 
 check('存储键一并清除', mem.get('cm_save_' + c.id) == null);
 check('索引里也没有残留', !JSON.parse(mem.get('cm_save_index_v2')).some(function (e) { return e.id === c.id; }));
 G.deleteSave('auto');
-check('自动档可独立删除', G.hasSave() === false && G.listSaves().length === 2);
+check('旧自动档可当普通世界删除', !G.listSaves().some(function (s) { return s.id === 'auto'; }) && G.listSaves().length === 2);
 
 /* 8. 旧版固定三槽迁移：预置旧键、不留索引 */
 mem.clear();

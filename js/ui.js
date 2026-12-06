@@ -492,20 +492,19 @@
   U.showSave = function (state) {
     const playing = !!state;
     const saves = CM.game.listSaves();
-    let html = '<div class="m-kicker">存档</div><h2>保存与读取</h2>';
-    html += '<p style="font-size:11.5px">手动存档不限数量，命名后保存在本机浏览器；每 3 个月自动写一次「自动存档」。换设备或备份用下方导出/导入。</p>';
+    let html = '<div class="m-kicker">世界存档</div><h2>世界与存档</h2>';
+    html += '<p style="font-size:11.5px">每个世界就是一个存档，游戏会自动写回当前世界；这里可以查看、重命名、导出或切换世界。</p>';
     if (playing) {
       html += '<div class="save-io" style="border:none;padding-top:0;margin-top:0">' +
-        '<button id="svNew" class="primary">＋ 新建存档</button></div>';
+        '<button id="svSaveQuit" class="primary">保存并退出到世界列表</button></div>';
     }
     if (!saves.length) {
       html += '<p style="font-size:12px;color:var(--muted);margin:14px 0">还没有任何存档。</p>';
     }
     saves.forEach(function (s) {
-      html += '<div class="slot"><div class="sinfo"><b>' + CM.esc(s.name) + (s.isAuto ? '' : '') + '</b><span>' + s.desc + '</span></div>' +
-        (playing && !s.isAuto ? '<button data-over="' + s.id + '">覆盖</button>' : '') +
-        (s.exists ? '<button data-load="' + s.id + '">读取</button>' +
-          (!s.isAuto ? '<button data-rename="' + s.id + '">重命名</button>' : '') +
+      html += '<div class="slot"><div class="sinfo"><b>' + CM.esc(s.name) + (s.isCurrent ? ' · 当前世界' : '') + '</b><span>' + s.desc + '</span></div>' +
+        (s.exists ? '<button data-load="' + s.id + '">进入</button>' +
+          '<button data-rename="' + s.id + '">重命名</button>' +
           '<button data-export="' + s.id + '" title="导出为文件">导出</button>' +
           '<button data-del="' + s.id + '">删除</button>' : '') +
         '</div>';
@@ -548,7 +547,7 @@
         }
         let h = '<div class="cloud-saves"><div class="cloud-saves__head">云端存档 · ' + CM.esc(userName) + '（' + list.length + '）</div>';
         list.forEach(function (s) {
-          const label = s.id === 'auto' ? '自动存档' : (s.name || '未命名存档');
+          const label = s.name || '未命名存档';
           h += '<div class="slot slot--cloud"><div class="sinfo"><b>' + CM.esc(label) + '</b><span>' + CM.esc(cloudDesc(s)) + '</span></div>' +
             '<button data-cload="' + CM.esc(s.id) + '">读取</button>' +
             '<button data-cldel="' + CM.esc(s.id) + '">删除</button></div>';
@@ -584,19 +583,12 @@
       });
     })();
 
-    const svNew = CM.$('#svNew', U.els.modalRoot);
-    if (svNew) svNew.addEventListener('click', function () {
-      const st = CM.game.state;
-      const cal = CM.sim.calendar(st.day);
-      const d = new Date();
-      const pad = function (n) { return String(n).padStart(2, '0'); };
-      const def = (st.mode === 'sandbox' ? '沙盒' : '经营') + ' · 第 ' + cal.year + ' 年 ' + cal.month + ' 月 · ' +
-        pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-      U.askText('给新存档起个名字', def, function (name) {
-        const r = CM.game.createSave(name);
-        if (r) { U.toast('已新建存档：' + r.name, 'good'); U.showSave(playing ? state : null); }
-        else U.toast('保存失败：浏览器存储配额不足或被禁止', 'bad');
-      });
+    const saveQuit = CM.$('#svSaveQuit', U.els.modalRoot);
+    if (saveQuit) saveQuit.addEventListener('click', function () {
+      CM.game.saveCurrent();
+      U.closeModal();
+      if (playing) state.paused = false;
+      CM.game.toStart();
     });
 
     const exportCur = CM.$('#svExportCur', U.els.modalRoot);
@@ -624,17 +616,10 @@
       reader.readAsText(f);
       fileIn.value = '';
     });
-    CM.$$('[data-over]', U.els.modalRoot).forEach(function (b) {
-      b.addEventListener('click', function () {
-        const ok = CM.game.overwriteSave(b.dataset.over);
-        if (ok) { U.toast('已覆盖存档：' + CM.game.slotName(b.dataset.over), 'good'); U.showSave(playing ? state : null); }
-        else U.toast('保存失败：浏览器禁止本地存储', 'bad');
-      });
-    });
     CM.$$('[data-load]', U.els.modalRoot).forEach(function (b) {
       b.addEventListener('click', function () {
         const ok = CM.game.loadGame(b.dataset.load);
-        if (ok) { U.closeModal(); U.toast('已读取存档：' + CM.game.slotName(b.dataset.load), 'good'); }
+        if (ok) { U.closeModal(); U.toast('已进入世界：' + CM.game.slotName(b.dataset.load), 'good'); }
         else U.toast('存档损坏或版本不符', 'bad');
       });
     });
@@ -698,11 +683,14 @@
     });
   };
 
-  /* ---------- 开始界面 ---------- */
-  U.showStart = function (onStart, hasSave) {
+  /* ---------- 开始界面：世界列表 + 新建世界 ---------- */
+  U.showStart = function () {
     const sc = CM.$('#startScreen');
     sc.classList.remove('hidden');
     const seedIn = CM.$('#seedInput');
+    const nameIn = CM.$('#worldNameInput');
+    const listBox = CM.$('#worldList');
+    const count = CM.$('#worldCount');
 
     /* 玩家只能定种子；岛的大小与地图尺寸由种子决定 */
     function previewSeed() {
@@ -721,21 +709,54 @@
     seedIn.onchange = previewSeed;
     previewSeed();
 
-    CM.$$('.mode', sc).forEach(function (b) {
+    function renderWorlds() {
+      const list = CM.game.listSaves();
+      if (count) count.textContent = list.length ? list.length + ' 个' : '暂无';
+      if (!list.length) {
+        listBox.innerHTML = '<p class="world-empty">还没有世界。给下面的新世界起个名字，点「创建世界」开始。</p>';
+        return;
+      }
+      listBox.innerHTML = list.map(function (s) {
+        return '<button class="world-item' + (s.isCurrent ? ' current' : '') + '" data-world="' + CM.esc(s.id) + '"' + (s.exists ? '' : ' disabled') + '>' +
+          '<b>' + CM.esc(s.name) + '</b><span>' + s.desc + '</span><em>' + (s.exists ? '进入世界' : '存档损坏') + '</em></button>';
+      }).join('');
+      CM.$$('.world-item', listBox).forEach(function (b) {
+        b.onclick = function () {
+          const id = b.dataset.world;
+          if (CM.game.loadGame(id)) {
+            U.hideStart();
+            U.toast('已进入世界：' + CM.game.slotName(id), 'good');
+          } else {
+            U.toast('世界读取失败：存档损坏或版本不符', 'bad');
+          }
+        };
+      });
+    }
+    renderWorlds();
+
+    const modeBtns = CM.$$('.mode', sc);
+    modeBtns.forEach(function (b) {
+      b.classList.toggle('active', b.dataset.mode === 'manage');
       b.onclick = function () {
-        const seed = seedIn.value || '20261115';
-        U.hideStart();
-        onStart(b.dataset.mode, seed);
+        modeBtns.forEach(function (x) { x.classList.remove('active'); });
+        b.classList.add('active');
       };
     });
+    function pickMode() {
+      const b = CM.$('.mode.active', sc) || modeBtns[0];
+      return b ? b.dataset.mode : 'manage';
+    }
 
-    const cont = CM.$('#btnContinue');
-    cont.classList.toggle('hidden', !hasSave);
-    cont.onclick = function () {
-      if (CM.game.loadGame('auto')) { U.hideStart(); U.toast('已读取自动存档', 'good'); }
+    CM.$('#btnCreateWorld').onclick = function () {
+      const seed = seedIn.value || '20261115';
+      const r = CM.game.createWorld(nameIn.value, pickMode(), seed);
+      if (!r) {
+        U.toast('创建失败：浏览器存储配额不足或被禁止', 'bad');
+        return;
+      }
+      U.hideStart();
+      U.toast('已创建世界：' + r.name, 'good');
     };
-    const mgmt = CM.$('#btnStartSave');
-    if (mgmt) mgmt.onclick = function () { U.showSave(null); };
   };
 
   U.hideStart = function () {
