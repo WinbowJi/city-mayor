@@ -116,7 +116,7 @@ Ui.prototype._toastBadge = function (ctx, w, h) {
 };
 
 /* ---------- 开始界面 ---------- */
-Ui.prototype.drawStart = function (ctx, w, h, worlds, actions, icon) {
+Ui.prototype.drawStart = function (ctx, w, h, worlds, actions, icon, page) {
   this.reset();
   ctx.save();
   ctx.fillStyle = 'rgba(8,17,24,.92)';
@@ -140,24 +140,36 @@ Ui.prototype.drawStart = function (ctx, w, h, worlds, actions, icon) {
   y += 24;
 
   const list = worlds || [];
+  const PER = 3;
+  const totalPages = Math.max(1, Math.ceil(list.length / PER));
+  const pg = Math.min(Math.max(page || 0, 0), totalPages - 1);
   ctx.textAlign = 'left';
   ctx.fillStyle = COLORS.text;
   ctx.font = '12px sans-serif';
   ctx.fillText('世界列表', 24, y + 8);
+  if (totalPages > 1) {
+    ctx.textAlign = 'right';
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = '10px sans-serif';
+    ctx.fillText('第 ' + (pg + 1) + ' / ' + totalPages + ' 页', w - 24, y + 8);
+    ctx.textAlign = 'left';
+  }
   y += 20;
   if (list.length) {
-    const max = Math.min(3, list.length);
-    for (let i = 0; i < max; i++) {
+    const start = pg * PER;
+    const end = Math.min(start + PER, list.length);
+    for (let i = start; i < end; i++) {
       const s = list[i];
       this.add('world-' + s.id, 24, y, w - 48, 44, (s.isCurrent ? '● ' : '') + s.name,
         () => actions.world(s.id),
         { active: s.isCurrent, fontSize: 13, sub: shortWorldDesc(s), right: '进入' });
       y += 50;
     }
-    if (list.length > max) {
-      this.add('more-worlds', 24, y, w - 48, 34, '更多世界（还有 ' + (list.length - max) + ' 个）',
-        actions.moreWorlds, { fontSize: 12 });
-      y += 40;
+    if (totalPages > 1) {
+      const pw = (w - 48 - 10) / 2;
+      if (pg > 0) this.add('prev-page', 24, y, pw, 30, '上一页', () => actions.page(-1), { fontSize: 12 });
+      if (pg < totalPages - 1) this.add('next-page', 24 + pw + 10, y, pw, 30, '下一页', () => actions.page(1), { fontSize: 12 });
+      y += 38;
     }
   } else {
     ctx.fillStyle = COLORS.muted;

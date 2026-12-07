@@ -77,6 +77,7 @@ R.frame = function (st, dt) {
 
 /* 开始界面世界列表缓存 + 脏标记：按最近保存排序，变化/图标加载/提示时重绘 */
 let worldList = [];
+let worldPage = 0;
 let startDirty = true;
 let lastToastActive = false;
 function sortedWorlds() {
@@ -84,6 +85,9 @@ function sortedWorlds() {
 }
 function refreshWorlds() {
   worldList = sortedWorlds();
+  const pages = Math.max(1, Math.ceil(worldList.length / 3));
+  if (worldPage >= pages) worldPage = pages - 1;
+  if (worldPage < 0) worldPage = 0;
   startDirty = true;
 }
 
@@ -103,8 +107,12 @@ function startLoop() {
             if (G.loadGame(id)) afterStart('已进入世界');
             else ui.toast('世界读取失败：存档损坏或版本不符');
           },
-          moreWorlds: () => pickWorlds(3)
-        }, icon);
+          page: (d) => {
+            const pages = Math.max(1, Math.ceil(worldList.length / 3));
+            worldPage = Math.min(Math.max(worldPage + d, 0), pages - 1);
+            startDirty = true;
+          }
+        }, icon, worldPage);
       } catch (e) {
         fatal(e);
       }
@@ -134,6 +142,7 @@ function createWorld(mode) {
           const seed = String(res2.content || '').trim().slice(0, 16) || String(Date.now()).slice(-8);
           const r = G.createWorld(name, mode, seed);
           if (!r) { ui.toast('创建失败：存储已满'); return; }
+          worldPage = 0;
           refreshWorlds();
           let info = '（种子 ' + seed + '）';
           try {

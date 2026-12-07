@@ -258,12 +258,19 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   const firstWorld = G.listSaves().find(function (s) { return s.name === '世界二'; }).id;
 
   ui.drawStart(makeCtx(), 375, 667, G.listSaves(), {
-    manage: function () {}, sandbox: function () {}, world: function () {}, moreWorlds: function () {}
-  }, null);
+    manage: function () {}, sandbox: function () {}, world: function () {}, page: function () {}
+  }, null, 0);
   ok('有世界时开始界面上架世界条目', !!btn('world-' + firstWorld));
   const rowBtn = btn('world-' + firstWorld);
   ok('世界条目带模式/日期/人口摘要', !!(rowBtn && rowBtn.opt.sub && rowBtn.opt.sub.indexOf('第') >= 0 && rowBtn.opt.sub.indexOf('人口') >= 0), rowBtn && rowBtn.opt.sub);
-  ok('世界超过 3 个时开始界面提供更多入口', !!btn('more-worlds'));
+  ok('世界超过 3 个时开始界面提供下一页入口', !!btn('next-page'));
+  ok('第一页不显示上一页', !btn('prev-page'));
+  ui.drawStart(makeCtx(), 375, 667, G.listSaves(), {
+    manage: function () {}, sandbox: function () {}, world: function () {}, page: function () {}
+  }, null, 1);
+  ok('第二页显示上一页入口', !!btn('prev-page'));
+  ok('第二页不再显示下一页', !btn('next-page'));
+  ok('第二页显示剩余世界', !!btn('world-' + wid));
   ok('开始界面不再显示继续按钮', !btn('continue'));
 
   /* ---------- 11. 删除最后一个世界：空列表边界 ---------- */
