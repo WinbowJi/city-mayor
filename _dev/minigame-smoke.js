@@ -235,6 +235,24 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('世界超过 3 个时开始界面提供更多入口', !!btn('more-worlds'));
   ok('开始界面不再显示继续按钮', !btn('continue'));
 
+  /* ---------- 11. 删除最后一个世界：空列表边界 ---------- */
+  store.clear();
+  G.state = null;
+  G.worldId = null;
+  G.createWorld('唯一世界', 'manage', '9');
+  ok('仅剩一个世界', G.listSaves().length === 1 && G.listSaves()[0].name === '唯一世界');
+  const beforeLast = sheetCalls.length;
+  savesBtn.onTap();
+  sheetCalls[beforeLast].success({ tapIndex: 2 });
+  modalCalls[modalCalls.length - 1].success({ confirm: true });
+  ok('删除最后一个世界后列表为空', G.listSaves().length === 0 && G.state === null && G.worldId === null);
+  ui.drawStart(makeCtx(), 375, 667, G.listSaves(), {
+    manage: function () {}, sandbox: function () {}, world: function () {}, moreWorlds: function () {}
+  }, null);
+  ok('空列表时不再有世界行或更多入口',
+    ui.btns.filter(function (b) { return b.id.indexOf('world-') === 0 || b.id === 'more-worlds'; }).length === 0);
+  ok('空列表仍保留创建入口', !!btn('mode-manage') && !!btn('mode-sandbox'));
+
   env.destroy();
   console.log(failures ? '\n失败 ' + failures + ' / ' + total + ' 项' : '\n小游戏壳无头冒烟全部通过：' + total + ' 项断言');
   process.exit(failures ? 1 : 0);

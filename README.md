@@ -202,7 +202,7 @@ js/main.js          启动与错误兜底
 - `node _dev/asktext-pause.js`：askText 嵌套弹窗暂停态回归（从存档弹窗唤起命名/重命名输入框后，取消按钮与 Esc 必须随父弹窗一起解除对局暂停，确认路径重开存档弹窗并保持暂停；回归点是 askText 曾用 null 覆盖父弹窗 onClose，取消后游戏卡死在暂停态），无头 Chrome 断言共 17 项并截图到 `_shots/`，失败时退出码 1。
 - `node _dev/help-text.js`：玩法说明文案回归（showHelp 文案必须覆盖 TERRAIN 全部四种自然陆地——草地/林地/缓丘/沙滩，与“四面环海、无河流”的实际地形一致，弹窗全程无控制台报错；支持传入 file:// URL 与截图名前缀对线上镜像复跑），无头 Chrome 断言共 11 项并截图到 `_shots/`，失败时退出码 1。
 - `node _dev/keyguard-modal.js`：弹窗快捷键守卫回归（modalOpen 期间数字变速、WASD/方向键平移、QE 切工具一律屏蔽，空格保持弹窗内屏蔽语义，Esc 改为关闭弹窗；弹窗关闭后快捷键立即恢复），无头 Chrome 断言共 26 项并截图到 `_shots/`，失败时退出码 1。
-- `node _dev/minigame-smoke.js`：微信小游戏壳无头冒烟（mock wx 与 GameGlobal，覆盖壳装配、Canvas UI 命中、触摸手势、wx 系统弹窗存档与切后台自动存档），纯 Node 无头断言共 33 项，失败时退出码 1；背景与跑法另见 `minigame/README.md`。
+- `node _dev/minigame-smoke.js`：微信小游戏壳无头冒烟（mock wx 与 GameGlobal，覆盖壳装配、Canvas UI 命中、触摸手势、世界列表与创建世界、存档管理（分页/重命名/删除/损坏提示）、空列表边界与切后台写回当前世界），纯 Node 无头断言共 53 项，失败时退出码 1；背景与跑法另见 `minigame/README.md`。
   - `node _dev/seedparams.js`：打印每个种子的岛参数（半径/拉伸/朝向/抖动/沙滩带）与最终地图尺寸，用于确认"尺寸形状由种子决定"。
   - `node _dev/perf.js`：渲染性能基准（一帧成本、分阶段耗时、模拟日成本）；`js/render.js` 里有 `CM.PROFILE` 开关可开分阶段计时。
   - `node _dev/pixcheck.py`：把截图转成 ASCII + 亮度统计，用来确认"海中央一座岛"与昼夜明暗。
