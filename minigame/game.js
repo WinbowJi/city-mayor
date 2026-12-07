@@ -232,13 +232,26 @@ function touchMid(a, b) {
   return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
 }
 
+/* 最近保存时间的简短文案 */
+function relTime(at) {
+  if (!at) return '';
+  const d = Date.now() - at;
+  if (d < 60000) return '刚刚';
+  if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
+  if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
+  return Math.floor(d / 86400000) + ' 天前';
+}
+function worldLabel(w) {
+  return (w.isCurrent ? '● ' : '') + w.name + (w.at ? ' · ' + relTime(w.at) : '');
+}
+
 /* ---------------- 世界存档（wx 系统弹窗） ---------------- */
 function openSaves() {
   const worlds = G.listSaves();
   /* ActionSheet 最多 6 项：固定 3 项 + 2 个世界，余下走「更多世界」分页 */
   const slice = worlds.slice(0, 2);
   const items = ['保存并退出到世界列表', '重命名当前世界', '删除当前世界']
-    .concat(slice.map(w => (w.isCurrent ? '● ' : '') + w.name));
+    .concat(slice.map(worldLabel));
   if (worlds.length > slice.length) items.push('更多世界…');
   wx.showActionSheet({
     itemList: items,
@@ -264,7 +277,7 @@ function openSaves() {
 function pickWorlds(offset) {
   const worlds = G.listSaves();
   const slice = worlds.slice(offset, offset + 5);
-  const items = slice.map(w => (w.isCurrent ? '● ' : '') + w.name);
+  const items = slice.map(worldLabel);
   if (worlds.length > offset + slice.length) items.push('更多世界…');
   if (!items.length) { ui.toast('没有更多世界'); return; }
   wx.showActionSheet({

@@ -212,6 +212,7 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   const manySheet = sheetCalls[beforeSheet];
   ok('世界超过 3 个时 ActionSheet 不超过 6 项', manySheet.itemList.length <= 6);
   ok('存档面板提供「更多世界」入口', manySheet.itemList.some(function (t) { return t.indexOf('更多世界') >= 0; }));
+  ok('存档面板条目带最近保存时间', manySheet.itemList.some(function (t) { return t.indexOf('刚刚') >= 0 || t.indexOf('分钟前') >= 0; }), manySheet.itemList.join(' | '));
 
   /* 损坏世界读取失败要有提示，且不能把当前对局弄丢 */
   const badWorld = G.listSaves().find(function (s) { return s.name === '世界三'; });
