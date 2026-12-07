@@ -308,6 +308,25 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   const sortSheet = sheetCalls[beforeSortSheet];
   ok('存档面板按最近保存排序', sortSheet.itemList[3].indexOf('排序A') >= 0, sortSheet.itemList[3]);
 
+  /* ---------- 13. 存档面板分页完整路径（8 个世界） ---------- */
+  store.clear();
+  G.state = null;
+  G.worldId = null;
+  for (let i = 0; i < 8; i++) G.createWorld('分页' + i, 'manage', String(i + 1));
+  const beforePage = sheetCalls.length;
+  savesBtn.onTap();
+  const page1 = sheetCalls[beforePage];
+  ok('分页第一页最多 6 项且含更多入口',
+    page1.itemList.length === 6 && page1.itemList[5].indexOf('更多世界') >= 0, page1.itemList.join(' | '));
+  page1.success({ tapIndex: 5 });
+  const page2 = sheetCalls[beforePage + 1];
+  ok('分页第二页展示后续世界且不超过 6 项',
+    page2.itemList.length === 6 && page2.itemList.some(function (t) { return t.indexOf('分页4') >= 0; }), page2.itemList.join(' | '));
+  page2.success({ tapIndex: 5 });
+  const page3 = sheetCalls[beforePage + 2];
+  ok('分页末页展示剩余世界且无更多入口',
+    page3.itemList.length === 1 && page3.itemList[0].indexOf('分页0') >= 0, page3.itemList.join(' | '));
+
   env.destroy();
   console.log(failures ? '\n失败 ' + failures + ' / ' + total + ' 项' : '\n小游戏壳无头冒烟全部通过：' + total + ' 项断言');
   process.exit(failures ? 1 : 0);
