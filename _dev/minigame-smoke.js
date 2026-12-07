@@ -86,6 +86,15 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('开始界面画出创建入口', !!btn('mode-manage') && !!btn('mode-sandbox'));
   ok('无世界时不显示继续按钮', !btn('continue'));
 
+  /* 空闲在开始界面时不应每帧同步读取世界列表 */
+  const origList = G.listSaves;
+  let listCalls = 0;
+  G.listSaves = function () { listCalls++; return origList.apply(G, arguments); };
+  const baseCalls = listCalls;
+  await sleep(300);
+  G.listSaves = origList;
+  ok('开始界面空闲时不再每帧读取世界列表', listCalls === baseCalls, 'idle 期间调用 ' + (listCalls - baseCalls) + ' 次');
+
   /* ---------- 5. 点「经营模式」创建世界 ---------- */
   const manage = btn('mode-manage');
   manage.onTap();

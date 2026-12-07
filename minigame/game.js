@@ -75,11 +75,15 @@ R.frame = function (st, dt) {
 };
 
 /* 无对局时持续画开始界面 */
+/* 开始界面世界列表缓存：只在世界增删改/退出时刷新，避免每帧同步读 wx 存储 */
+let worldList = [];
+function refreshWorlds() { worldList = G.listSaves(); }
+
 function startLoop() {
   if (!G.state) {
     try {
       ctx.setTransform(env.dpr, 0, 0, env.dpr, 0, 0);
-      ui.drawStart(ctx, W, H, G.listSaves(), {
+      ui.drawStart(ctx, W, H, worldList, {
         manage: () => createWorld('manage'),
         sandbox: () => createWorld('sandbox'),
         world: (id) => {
@@ -94,6 +98,7 @@ function startLoop() {
   }
   env.raf(startLoop);
 }
+refreshWorlds();
 env.raf(startLoop);
 
 function createWorld(mode) {
@@ -108,6 +113,7 @@ function createWorld(mode) {
       const seed = String(Date.now()).slice(-8);
       const r = G.createWorld(res.content || def, mode, seed);
       if (!r) { ui.toast('创建失败：存储已满'); return; }
+      refreshWorlds();
       afterStart('已创建世界：' + r.name);
     }
   });
@@ -216,6 +222,7 @@ function openSaves() {
       if (i === 0) {
         if (G.state && G.worldId) G.saveCurrent();
         G.toStart();
+        refreshWorlds();
         ui.toast('已保存并退出');
         return;
       }
@@ -257,8 +264,12 @@ function renameCurrent() {
     title: '重命名世界', editable: true, placeholderText: G.slotName(G.worldId),
     success: (res) => {
       if (!res.confirm) return;
-      if (G.renameSave(G.worldId, res.content)) ui.toast('已重命名');
-      else ui.toast('名字不能为空');
+      if (G.renameSave(G.worldId, res.content)) {
+        refreshWorlds();
+        ui.toast('已重命名');
+      } else {
+        ui.toast('名字不能为空');
+      }
     }
   });
 }
@@ -272,6 +283,7 @@ function deleteCurrent() {
       if (!res.confirm) return;
       G.deleteSave(G.worldId);
       G.toStart();
+      refreshWorlds();
       ui.toast('已删除世界');
     }
   });
