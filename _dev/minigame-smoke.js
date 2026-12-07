@@ -105,6 +105,7 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   modalCalls[1].success({ confirm: true, content: '8888' });
   ok('点按经营模式后对局建立', !!G.state && G.state.mode === 'manage');
   ok('自定义种子生效', String(G.state.seed) === '8888');
+  ok('创建提示带地图尺寸与种子', ui.toastMsg.indexOf('×') >= 0 && ui.toastMsg.indexOf('种子 8888') >= 0, ui.toastMsg);
   ok('创建世界即落盘并成为当前世界', !!G.worldId && G.listSaves().some(function (s) { return s.name === '冒烟世界' && s.isCurrent; }));
 
   /* 种子步骤取消：不创建世界，也不影响当前对局 */

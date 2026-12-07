@@ -119,7 +119,12 @@ function createWorld(mode) {
           const r = G.createWorld(name, mode, seed);
           if (!r) { ui.toast('创建失败：存储已满'); return; }
           refreshWorlds();
-          afterStart('已创建世界：' + r.name);
+          let info = '（种子 ' + seed + '）';
+          try {
+            const map = CM.mapgen(seed);
+            info = '（' + map.W + '×' + map.H + '，种子 ' + seed + '）';
+          } catch (e) { /* 种子异常时保留简化提示 */ }
+          afterStart('已创建世界：' + r.name + info);
         }
       });
     }
