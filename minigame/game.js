@@ -79,8 +79,11 @@ R.frame = function (st, dt) {
 let worldList = [];
 let startDirty = true;
 let lastToastActive = false;
+function sortedWorlds() {
+  return G.listSaves().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+}
 function refreshWorlds() {
-  worldList = G.listSaves().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+  worldList = sortedWorlds();
   startDirty = true;
 }
 
@@ -247,7 +250,7 @@ function worldLabel(w) {
 
 /* ---------------- 世界存档（wx 系统弹窗） ---------------- */
 function openSaves() {
-  const worlds = G.listSaves();
+  const worlds = sortedWorlds();
   /* ActionSheet 最多 6 项：固定 3 项 + 2 个世界，余下走「更多世界」分页 */
   const slice = worlds.slice(0, 2);
   const items = ['保存并退出到世界列表', '重命名当前世界', '删除当前世界']
@@ -275,7 +278,7 @@ function openSaves() {
 }
 
 function pickWorlds(offset) {
-  const worlds = G.listSaves();
+  const worlds = sortedWorlds();
   const slice = worlds.slice(offset, offset + 5);
   const items = slice.map(worldLabel);
   if (worlds.length > offset + slice.length) items.push('更多世界…');

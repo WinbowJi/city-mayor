@@ -293,6 +293,21 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ui.drawStart = origDraw2;
   ok('开始界面提示会触发重绘', toastDraws > 0, '重绘 ' + toastDraws + ' 次');
 
+  /* ---------- 12. 存档面板与开始界面同样按最近保存排序 ---------- */
+  store.clear();
+  G.state = null;
+  G.worldId = null;
+  G.createWorld('排序A', 'manage', '1');
+  G.createWorld('排序B', 'manage', '2');
+  G.createWorld('排序C', 'manage', '3');
+  const sortA = G.listSaves().find(function (s) { return s.name === '排序A'; });
+  G.loadGame(sortA.id);
+  G.saveCurrent();
+  const beforeSortSheet = sheetCalls.length;
+  savesBtn.onTap();
+  const sortSheet = sheetCalls[beforeSortSheet];
+  ok('存档面板按最近保存排序', sortSheet.itemList[3].indexOf('排序A') >= 0, sortSheet.itemList[3]);
+
   env.destroy();
   console.log(failures ? '\n失败 ' + failures + ' / ' + total + ' 项' : '\n小游戏壳无头冒烟全部通过：' + total + ' 项断言');
   process.exit(failures ? 1 : 0);
