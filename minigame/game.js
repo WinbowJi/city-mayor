@@ -265,8 +265,9 @@ function renameCurrent() {
 
 function deleteCurrent() {
   if (!G.worldId) { ui.toast('当前没有世界'); return; }
+  const name = G.slotName(G.worldId);
   wx.showModal({
-    title: '删除世界', content: '确定删除当前世界？',
+    title: '删除世界', content: '确定删除「' + name + '」？此操作不可恢复。',
     success: (res) => {
       if (!res.confirm) return;
       G.deleteSave(G.worldId);

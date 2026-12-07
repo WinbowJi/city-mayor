@@ -186,8 +186,36 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('损坏世界读取失败有提示', ui.toastMsg.indexOf('读取失败') >= 0, ui.toastMsg);
   ok('读取失败后仍停留在原世界', !!G.state && G.worldId !== badWorld.id);
 
+  /* 重命名空名被拒绝 */
+  const curId = G.worldId;
+  const nameBefore = G.slotName(curId);
+  const beforeRename = sheetCalls.length;
+  savesBtn.onTap();
+  sheetCalls[beforeRename].success({ tapIndex: 1 });
+  modalCalls[modalCalls.length - 1].success({ confirm: true, content: '   ' });
+  ok('重命名空名被拒且有提示', G.slotName(curId) === nameBefore && ui.toastMsg.indexOf('名字不能为空') >= 0);
+
+  /* 删除确认文案 + 取消路径 */
+  const beforeDel = sheetCalls.length;
+  savesBtn.onTap();
+  const delSheet = sheetCalls[beforeDel];
+  delSheet.success({ tapIndex: 2 });
+  const delModal = modalCalls[modalCalls.length - 1];
+  ok('删除确认文案包含世界名与不可恢复提示',
+    delModal.content.indexOf(nameBefore) >= 0 && delModal.content.indexOf('不可恢复') >= 0, delModal.content);
+  delModal.success({ confirm: false });
+  ok('取消删除后仍停留在当前世界', !!G.state && G.worldId === curId);
+
+  /* 确认删除当前世界 */
+  const beforeDel2 = sheetCalls.length;
+  savesBtn.onTap();
+  sheetCalls[beforeDel2].success({ tapIndex: 2 });
+  modalCalls[modalCalls.length - 1].success({ confirm: true });
+  ok('删除当前世界后回到列表且世界消失', G.state === null && !G.listSaves().some(function (s) { return s.id === curId; }));
+
+  G.createWorld('世界五', 'manage', '5');
   G.toStart();
-  const firstWorld = G.listSaves()[0].id;
+  const firstWorld = G.listSaves().find(function (s) { return s.name === '世界二'; }).id;
 
   ui.drawStart(makeCtx(), 375, 667, G.listSaves(), {
     manage: function () {}, sandbox: function () {}, world: function () {}, moreWorlds: function () {}
