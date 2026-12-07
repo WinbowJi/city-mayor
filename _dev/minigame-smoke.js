@@ -173,6 +173,19 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   const manySheet = sheetCalls[beforeSheet];
   ok('世界超过 3 个时 ActionSheet 不超过 6 项', manySheet.itemList.length <= 6);
   ok('存档面板提供「更多世界」入口', manySheet.itemList.some(function (t) { return t.indexOf('更多世界') >= 0; }));
+
+  /* 损坏世界读取失败要有提示，且不能把当前对局弄丢 */
+  const badWorld = G.listSaves().find(function (s) { return s.name === '世界三'; });
+  store.set('cm_save_' + badWorld.id, '{bad');
+  const beforeBad = sheetCalls.length;
+  savesBtn.onTap();
+  const badSheet = sheetCalls[beforeBad];
+  const badIdx = badSheet.itemList.findIndex(function (t) { return t.indexOf('世界三') >= 0; });
+  ok('损坏世界出现在存档面板', badIdx >= 0);
+  badSheet.success({ tapIndex: badIdx });
+  ok('损坏世界读取失败有提示', ui.toastMsg.indexOf('读取失败') >= 0, ui.toastMsg);
+  ok('读取失败后仍停留在原世界', !!G.state && G.worldId !== badWorld.id);
+
   G.toStart();
   const firstWorld = G.listSaves()[0].id;
 

@@ -82,7 +82,10 @@ function startLoop() {
       ui.drawStart(ctx, W, H, G.listSaves(), {
         manage: () => createWorld('manage'),
         sandbox: () => createWorld('sandbox'),
-        world: (id) => { if (G.loadGame(id)) afterStart('已进入世界'); },
+        world: (id) => {
+          if (G.loadGame(id)) afterStart('已进入世界');
+          else ui.toast('世界读取失败：存档损坏或版本不符');
+        },
         moreWorlds: () => pickWorlds(3)
       }, icon);
     } catch (e) {
@@ -245,6 +248,7 @@ function pickWorlds(offset) {
 
 function enterWorld(w) {
   if (G.loadGame(w.id)) ui.toast('已进入世界：' + w.name);
+  else ui.toast('世界读取失败：存档损坏或版本不符');
 }
 
 function renameCurrent() {
