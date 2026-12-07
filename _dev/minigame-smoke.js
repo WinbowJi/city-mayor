@@ -95,6 +95,15 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   G.listSaves = origList;
   ok('开始界面空闲时不再每帧读取世界列表', listCalls === baseCalls, 'idle 期间调用 ' + (listCalls - baseCalls) + ' 次');
 
+  /* 空闲时也不应每帧重绘开始界面 */
+  const origDraw = ui.drawStart;
+  let drawCalls = 0;
+  ui.drawStart = function () { drawCalls++; return origDraw.apply(ui, arguments); };
+  const baseDraw = drawCalls;
+  await sleep(300);
+  ui.drawStart = origDraw;
+  ok('开始界面空闲时不再每帧重绘', drawCalls === baseDraw, 'idle 期间重绘 ' + (drawCalls - baseDraw) + ' 次');
+
   /* ---------- 5. 点「经营模式」创建世界 ---------- */
   const manage = btn('mode-manage');
   const sandboxBtn = btn('mode-sandbox');
@@ -265,6 +274,15 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('空列表时不再有世界行或更多入口',
     ui.btns.filter(function (b) { return b.id.indexOf('world-') === 0 || b.id === 'more-worlds'; }).length === 0);
   ok('空列表仍保留创建入口', !!btn('mode-manage') && !!btn('mode-sandbox'));
+
+  /* 开始界面的提示 toast 需要可见并能触发重绘 */
+  const origDraw2 = ui.drawStart;
+  let toastDraws = 0;
+  ui.drawStart = function () { toastDraws++; return origDraw2.apply(ui, arguments); };
+  ui.toast('空列表提示');
+  await sleep(150);
+  ui.drawStart = origDraw2;
+  ok('开始界面提示会触发重绘', toastDraws > 0, '重绘 ' + toastDraws + ' 次');
 
   env.destroy();
   console.log(failures ? '\n失败 ' + failures + ' / ' + total + ' 项' : '\n小游戏壳无头冒烟全部通过：' + total + ' 项断言');

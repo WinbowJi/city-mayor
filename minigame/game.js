@@ -28,6 +28,7 @@ let icon = null;
 try {
   icon = wx.createImage();
   icon.src = 'images/cityhall.png';
+  icon.onload = () => { startDirty = true; };
 } catch (e) { icon = null; }
 
 /* 启动阶段异常直接画到主画布，避免只剩黑屏 */
@@ -74,27 +75,36 @@ R.frame = function (st, dt) {
   });
 };
 
-/* 无对局时持续画开始界面 */
-/* 开始界面世界列表缓存：只在世界增删改/退出时刷新，避免每帧同步读 wx 存储 */
+/* 开始界面世界列表缓存 + 脏标记：只在地图变化/图标加载/提示出现或消失时重绘 */
 let worldList = [];
-function refreshWorlds() { worldList = G.listSaves(); }
+let startDirty = true;
+let lastToastActive = false;
+function refreshWorlds() { worldList = G.listSaves(); startDirty = true; }
 
 function startLoop() {
   if (!G.state) {
-    try {
-      ctx.setTransform(env.dpr, 0, 0, env.dpr, 0, 0);
-      ui.drawStart(ctx, W, H, worldList, {
-        manage: () => createWorld('manage'),
-        sandbox: () => createWorld('sandbox'),
-        world: (id) => {
-          if (G.loadGame(id)) afterStart('已进入世界');
-          else ui.toast('世界读取失败：存档损坏或版本不符');
-        },
-        moreWorlds: () => pickWorlds(3)
-      }, icon);
-    } catch (e) {
-      fatal(e);
+    const toastActive = !!(ui.toastMsg && CM.now() < ui.toastUntil);
+    if (toastActive || lastToastActive) startDirty = true;
+    lastToastActive = toastActive;
+    if (startDirty) {
+      startDirty = false;
+      try {
+        ctx.setTransform(env.dpr, 0, 0, env.dpr, 0, 0);
+        ui.drawStart(ctx, W, H, worldList, {
+          manage: () => createWorld('manage'),
+          sandbox: () => createWorld('sandbox'),
+          world: (id) => {
+            if (G.loadGame(id)) afterStart('已进入世界');
+            else ui.toast('世界读取失败：存档损坏或版本不符');
+          },
+          moreWorlds: () => pickWorlds(3)
+        }, icon);
+      } catch (e) {
+        fatal(e);
+      }
     }
+  } else {
+    lastToastActive = false;
   }
   env.raf(startLoop);
 }

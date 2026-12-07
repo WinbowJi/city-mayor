@@ -102,6 +102,19 @@ Ui.prototype._button = function (ctx, b) {
   ctx.restore();
 };
 
+Ui.prototype._toastBadge = function (ctx, w, h) {
+  if (!this.toastMsg || CM.now() >= this.toastUntil) return;
+  ctx.font = '12.5px sans-serif';
+  const tw = ctx.measureText(this.toastMsg).width + 36;
+  ctx.fillStyle = 'rgba(20,32,42,.95)';
+  roundRect(ctx, (w - tw) / 2, h * 0.2, tw, 36, 8);
+  ctx.fill();
+  ctx.fillStyle = '#9fe6bc';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(this.toastMsg, w / 2, h * 0.2 + 19);
+};
+
 /* ---------- 开始界面 ---------- */
 Ui.prototype.drawStart = function (ctx, w, h, worlds, actions, icon) {
   this.reset();
@@ -164,6 +177,7 @@ Ui.prototype.drawStart = function (ctx, w, h, worlds, actions, icon) {
   ctx.font = '11px sans-serif';
   ctx.fillText('创建即生成世界存档，下次从上面的世界列表进入', w / 2, by + bh + 18);
   this.btns.forEach(b => this._button(ctx, b));
+  this._toastBadge(ctx, w, h);
   ctx.restore();
 };
 
@@ -223,15 +237,7 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
   this.btns.forEach(b => this._button(ctx, b));
 
   // toast
-  if (this.toastMsg && CM.now() < this.toastUntil) {
-    ctx.font = '12.5px sans-serif';
-    const tw2 = ctx.measureText(this.toastMsg).width + 36;
-    ctx.fillStyle = 'rgba(20,32,42,.95)';
-    roundRect(ctx, (w - tw2) / 2, h * 0.2, tw2, 36, 8); ctx.fill();
-    ctx.fillStyle = '#9fe6bc';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(this.toastMsg, w / 2, h * 0.2 + 19);
-  }
+  this._toastBadge(ctx, w, h);
   ctx.restore();
 };
 
