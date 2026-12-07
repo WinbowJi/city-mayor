@@ -97,11 +97,23 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
 
   /* ---------- 5. 点「经营模式」创建世界 ---------- */
   const manage = btn('mode-manage');
+  const sandboxBtn = btn('mode-sandbox');
   manage.onTap();
-  ok('创建世界调起可编辑 wx.showModal', modalCalls.length === 1 && modalCalls[0].editable === true);
+  ok('创建世界调起名称输入', modalCalls.length === 1 && modalCalls[0].editable === true);
   modalCalls[0].success({ confirm: true, content: '冒烟世界' });
+  ok('名称确认后调起种子输入', modalCalls.length === 2 && modalCalls[1].editable === true && modalCalls[1].title.indexOf('种子') >= 0);
+  modalCalls[1].success({ confirm: true, content: '8888' });
   ok('点按经营模式后对局建立', !!G.state && G.state.mode === 'manage');
+  ok('自定义种子生效', String(G.state.seed) === '8888');
   ok('创建世界即落盘并成为当前世界', !!G.worldId && G.listSaves().some(function (s) { return s.name === '冒烟世界' && s.isCurrent; }));
+
+  /* 种子步骤取消：不创建世界，也不影响当前对局 */
+  const beforeCancel = G.listSaves().length;
+  const curWorld = G.worldId;
+  sandboxBtn.onTap();
+  modalCalls[modalCalls.length - 1].success({ confirm: true, content: '取消世界' });
+  modalCalls[modalCalls.length - 1].success({ confirm: false });
+  ok('种子步骤取消不创建世界', G.listSaves().length === beforeCancel && G.worldId === curWorld);
   ok('开局默认选中查看工具', G.state.tool === 'select');
 
   /* ---------- 6. HUD 渲染与按钮命中 ---------- */

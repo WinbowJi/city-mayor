@@ -110,11 +110,18 @@ function createWorld(mode) {
     title: '世界名称', editable: true, placeholderText: def,
     success: (res) => {
       if (!res.confirm) return;
-      const seed = String(Date.now()).slice(-8);
-      const r = G.createWorld(res.content || def, mode, seed);
-      if (!r) { ui.toast('创建失败：存储已满'); return; }
-      refreshWorlds();
-      afterStart('已创建世界：' + r.name);
+      const name = String(res.content || '').trim().slice(0, 40) || def;
+      wx.showModal({
+        title: '地图种子（留空随机）', editable: true, placeholderText: '例如 20261115',
+        success: (res2) => {
+          if (!res2.confirm) return;
+          const seed = String(res2.content || '').trim().slice(0, 16) || String(Date.now()).slice(-8);
+          const r = G.createWorld(name, mode, seed);
+          if (!r) { ui.toast('创建失败：存储已满'); return; }
+          refreshWorlds();
+          afterStart('已创建世界：' + r.name);
+        }
+      });
     }
   });
 }
