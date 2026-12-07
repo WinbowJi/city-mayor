@@ -767,6 +767,7 @@
         name: entry.name,
         desc: raw ? describeSave(raw) : '空存档位',
         exists: !!raw,
+        at: entry.at || 0,
         isCurrent: entry.id === G.worldId
       });
     });

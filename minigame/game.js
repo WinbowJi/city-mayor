@@ -75,11 +75,14 @@ R.frame = function (st, dt) {
   });
 };
 
-/* 开始界面世界列表缓存 + 脏标记：只在地图变化/图标加载/提示出现或消失时重绘 */
+/* 开始界面世界列表缓存 + 脏标记：按最近保存排序，变化/图标加载/提示时重绘 */
 let worldList = [];
 let startDirty = true;
 let lastToastActive = false;
-function refreshWorlds() { worldList = G.listSaves(); startDirty = true; }
+function refreshWorlds() {
+  worldList = G.listSaves().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+  startDirty = true;
+}
 
 function startLoop() {
   if (!G.state) {

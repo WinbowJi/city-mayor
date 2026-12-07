@@ -181,6 +181,14 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('Modal 取消路径安全（不改名）', G.listSaves().filter(function (s) { return s.name === '冒烟世界·改名'; }).length === 1);
   ok('存档实际写入 wx 存储', store.size > 0);
 
+  /* 世界列表带最后保存时间，保存会刷新它（开始界面按此排序） */
+  const metaWorld = G.listSaves().find(function (s) { return s.name === '冒烟世界·改名'; });
+  ok('世界列表带最后保存时间', !!metaWorld && metaWorld.at > 0);
+  const atBefore = metaWorld.at;
+  G.saveCurrent();
+  const atAfter = G.listSaves().find(function (s) { return s.name === '冒烟世界·改名'; }).at;
+  ok('保存世界刷新最后保存时间', atAfter >= atBefore && atAfter > 0);
+
   /* ---------- 9. 切后台写回当前世界 / 全局错误可见化 ---------- */
   hideCb();
   ok('wx.onHide 写回当前世界', !!G.worldId && store.has('cm_save_' + G.worldId));
