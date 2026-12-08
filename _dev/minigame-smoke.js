@@ -9,6 +9,7 @@ const store = new Map();
 const sheetCalls = [];
 const modalCalls = [];
 let hideCb = null;
+let showCb = null;
 let errorCb = null;
 
 function makeCtx() {
@@ -37,7 +38,7 @@ global.wx = {
   removeStorageSync: function (k) { store.delete(k); },
   createCanvas: function () { return makeCanvas(); },
   onTouchStart: function () {}, onTouchMove: function () {}, onTouchEnd: function () {}, onTouchCancel: function () {},
-  onWindowResize: function () {}, onShow: function () {},
+  onWindowResize: function () {}, onShow: function (cb) { showCb = cb; },
   onHide: function (cb) { hideCb = cb; },
   onError: function (cb) { errorCb = cb; },
   showActionSheet: function (opt) { sheetCalls.push(opt); },
@@ -67,7 +68,7 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('UI 垫片含 askText（引擎嵌套弹窗的兜底 noop）', typeof CM.ui.askText === 'function');
   ok('触摸三事件均已订阅', ['start', 'move', 'end'].every(function (k) { return env.touchCbs[k].length > 0; }));
   ok('主画布已按 dpr 设置像素尺寸', env.mainCanvas.width === 750 && env.mainCanvas.height === 1334);
-  ok('wx.onHide / onError 回调已注册', typeof hideCb === 'function' && typeof errorCb === 'function');
+  ok('wx.onHide / onShow / onError 回调均已注册', typeof hideCb === 'function' && typeof showCb === 'function' && typeof errorCb === 'function');
 
   /* ---------- 2. 壳源码无浏览器 API 残留 ---------- */
   ['game.js', 'platform/env.js', 'platform/ui-canvas.js'].forEach(function (rel) {
@@ -377,6 +378,15 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('保存失败时不退出世界', !!G.state && !!G.worldId);
   ok('保存失败有提示', ui.toastMsg.indexOf('保存失败') >= 0, ui.toastMsg);
   wx.setStorageSync = origSet2;
+
+  /* ---------- 15. 后台保存失败：保留对局，回到前台提示 ---------- */
+  const origSet3 = wx.setStorageSync;
+  wx.setStorageSync = function () { throw new Error('quota'); };
+  hideCb();
+  ok('后台保存失败保留当前对局', !!G.state && !!G.worldId);
+  wx.setStorageSync = origSet3;
+  showCb();
+  ok('回到前台提示后台保存失败', ui.toastMsg.indexOf('后台保存失败') >= 0, ui.toastMsg);
 
   env.destroy();
   console.log(failures ? '\n失败 ' + failures + ' / ' + total + ' 项' : '\n小游戏壳无头冒烟全部通过：' + total + ' 项断言');

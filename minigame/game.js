@@ -345,7 +345,16 @@ function deleteCurrent() {
 }
 
 /* 切后台自动写回当前世界 */
-wx.onHide && wx.onHide(() => { if (G.state && G.worldId) G.saveCurrent(); });
+/* 切后台自动写回；失败先记录，回到前台再提示，避免静默丢档 */
+let pendingSaveError = false;
+wx.onHide && wx.onHide(() => {
+  if (G.state && G.worldId && !G.saveCurrent()) pendingSaveError = true;
+});
+wx.onShow && wx.onShow(() => {
+  if (!pendingSaveError) return;
+  pendingSaveError = false;
+  ui.toast('后台保存失败：存储已满');
+});
 
 /* 全局错误可见化（初始化阶段已在顶部注册，这里仅保留声明位） */
 
