@@ -119,7 +119,7 @@ Ui.prototype._toastBadge = function (ctx, w, h) {
 Ui.prototype.drawStart = function (ctx, w, h, worlds, actions, icon, page) {
   this.reset();
   ctx.save();
-  ctx.fillStyle = 'rgba(8,17,24,.92)';
+  ctx.fillStyle = '#081118';
   ctx.fillRect(0, 0, w, h);
 
   let y = h * 0.09;
