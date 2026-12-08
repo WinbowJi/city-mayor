@@ -29,8 +29,9 @@ const env = {
       } catch (e) { return null; }
     },
     set(k, v) {
-      try { wx.setStorageSync(k, String(v)); return true; }
-      catch (e) { return false; }
+      /* 让配额/权限异常向上抛，由引擎 store 统一降级并在 UI 层报失败 */
+      wx.setStorageSync(k, String(v));
+      return true;
     },
     remove(k) {
       try { wx.removeStorageSync(k); } catch (e) {}

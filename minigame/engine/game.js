@@ -607,10 +607,10 @@ const { CM } = require('./cm.js');
     G.worldId = id;
     const finalName = String(name || '').trim().slice(0, 40) || defaultWorldName(G.state);
     const obj = G.serialize();
-    if (!obj || !store.set(key(id), JSON.stringify(obj))) { G.worldId = null; return null; }
+    if (!obj || !store.set(key(id), JSON.stringify(obj))) { G.worldId = null; G.state = null; return null; }
     const idx = readIndex();
     idx.unshift({ id: id, name: finalName, at: Date.now() });
-    if (!writeIndex(idx)) { store.del(key(id)); G.worldId = null; return null; }
+    if (!writeIndex(idx)) { store.del(key(id)); G.worldId = null; G.state = null; return null; }
     return { id: id, name: finalName };
   };
 

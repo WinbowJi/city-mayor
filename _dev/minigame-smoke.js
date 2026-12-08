@@ -346,6 +346,20 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('分页末页展示剩余世界且无更多入口',
     page3.itemList.length === 1 && page3.itemList[0].indexOf('分页0') >= 0, page3.itemList.join(' | '));
 
+  /* ---------- 14. 存储失败时创建世界不残留对局 ---------- */
+  store.clear();
+  G.state = null;
+  G.worldId = null;
+  const origSetStorage = wx.setStorageSync;
+  wx.setStorageSync = function () { throw new Error('quota'); };
+  const beforeFail = modalCalls.length;
+  sandboxBtn.onTap();
+  modalCalls[beforeFail].success({ confirm: true, content: '失败世界' });
+  modalCalls[beforeFail + 1].success({ confirm: true, content: '5' });
+  ok('存储失败时创建不残留对局', G.state === null && G.worldId === null);
+  ok('存储失败有提示', ui.toastMsg.indexOf('创建失败') >= 0, ui.toastMsg);
+  wx.setStorageSync = origSetStorage;
+
   env.destroy();
   console.log(failures ? '\n失败 ' + failures + ' / ' + total + ' 项' : '\n小游戏壳无头冒烟全部通过：' + total + ' 项断言');
   process.exit(failures ? 1 : 0);
