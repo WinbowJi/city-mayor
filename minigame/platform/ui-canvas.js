@@ -173,9 +173,9 @@ Ui.prototype.drawStart = function (ctx, w, h, worlds, actions, icon, page) {
       const hasPrev = pg > 0;
       const hasNext = pg < totalPages - 1;
       const singleX = (w - pw) / 2;
-      if (hasPrev) this.add('prev-page', hasNext ? 24 : singleX, y, pw, 30, '上一页', () => actions.page(-1), { fontSize: 12 });
-      if (hasNext) this.add('next-page', hasPrev ? 24 + pw + 10 : singleX, y, pw, 30, '下一页', () => actions.page(1), { fontSize: 12 });
-      y += 38;
+      if (hasPrev) this.add('prev-page', hasNext ? 24 : singleX, y, pw, 40, '上一页', () => actions.page(-1), { fontSize: 12 });
+      if (hasNext) this.add('next-page', hasPrev ? 24 + pw + 10 : singleX, y, pw, 40, '下一页', () => actions.page(1), { fontSize: 12 });
+      y += 48;
     }
   } else {
     ctx.fillStyle = COLORS.muted;

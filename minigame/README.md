@@ -51,7 +51,7 @@ python ../miniprogram/build.py minigame
 ## 验证（无需 IDE，Node 环境）
 
 ```
-# 小游戏壳无头冒烟：mock wx + GameGlobal，86 项断言覆盖
+# 小游戏壳无头冒烟：mock wx + GameGlobal，87 项断言覆盖
 # 壳装配、Canvas UI 命中、触摸手势、世界列表/创建/存档管理、切后台写回
 node ../_dev/minigame-smoke.js
 ```
