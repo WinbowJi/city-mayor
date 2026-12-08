@@ -22,11 +22,12 @@ const env = {
   touchCbs: { start: [], move: [], end: [] },
 
   storage: {
+    readError: false,
     get(k) {
       try {
         const v = wx.getStorageSync(k);
         return v === '' || v === undefined || v === null ? null : String(v);
-      } catch (e) { return null; }
+      } catch (e) { env.storage.readError = true; return null; }
     },
     set(k, v) {
       /* 让配额/权限异常向上抛，由引擎 store 统一降级并在 UI 层报失败 */

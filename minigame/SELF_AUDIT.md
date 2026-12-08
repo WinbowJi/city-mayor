@@ -38,13 +38,13 @@
 
 ## 四、技术自查
 
-- 无框架、无构建步骤、无 npm 运行时依赖；包体约 211 KB。
+- 无框架、无构建步骤、无 npm 运行时依赖；包体约 227 KB。
 - `game.json` 仅配置竖屏与网络超时，未申请任何权限。
 - 无网络 API：`wx.request` / `fetch` / `XMLHttpRequest` / `WebSocket` 均为 0 处。
 - 无支付/广告 API：`requestPayment`、`createRewardedVideoAd`、`createInterstitialAd`、`createBannerAd` 均为 0 处。
 - 无外部 URL：源码与配置中 `http(s)://` 为 0 处。
 - 无第三方素材：图片资源仅 `images/cityhall.png` 一个。
-- 无头冒烟：`node _dev/minigame-smoke.js` 35 项断言通过（壳装配、世界列表、创建世界、存档管理、触摸、切后台写回）。
+- 无头冒烟：`node _dev/minigame-smoke.js` 83 项断言通过（壳装配、世界列表/分页、创建世界、存档管理、读写失败提示、触摸、切后台写回）。
 - 微信开发者工具模拟器：编译成功，console 无 error。
 
 ## 五、风险提示与待人工确认

@@ -388,6 +388,15 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   showCb();
   ok('回到前台提示后台保存失败', ui.toastMsg.indexOf('后台保存失败') >= 0, ui.toastMsg);
 
+  /* ---------- 16. 存储读取失败：标记 + 面板提示 ---------- */
+  const origGet = wx.getStorageSync;
+  wx.getStorageSync = function () { throw new Error('read'); };
+  const beforeReadPanel = sheetCalls.length;
+  savesBtn.onTap();
+  ok('存储读取失败时面板有提示', ui.toastMsg.indexOf('读取存档失败') >= 0, ui.toastMsg);
+  ok('读取失败标记已消费', CM.env.storage.readError === false);
+  wx.getStorageSync = origGet;
+
   env.destroy();
   console.log(failures ? '\n失败 ' + failures + ' / ' + total + ' 项' : '\n小游戏壳无头冒烟全部通过：' + total + ' 项断言');
   process.exit(failures ? 1 : 0);

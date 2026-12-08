@@ -83,12 +83,20 @@ let lastToastActive = false;
 function sortedWorlds() {
   return G.listSaves().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
 }
+function takeReadError() {
+  if (!env.storage.readError) return false;
+  env.storage.readError = false;
+  ui.toast('读取存档失败：存储不可用');
+  return true;
+}
+
 function refreshWorlds() {
   worldList = sortedWorlds();
   const pages = Math.max(1, Math.ceil(worldList.length / 3));
   if (worldPage >= pages) worldPage = pages - 1;
   if (worldPage < 0) worldPage = 0;
   startDirty = true;
+  takeReadError();
 }
 
 function startLoop() {
@@ -262,6 +270,7 @@ function worldLabel(w) {
 /* ---------------- 世界存档（wx 系统弹窗） ---------------- */
 function openSaves() {
   const worlds = sortedWorlds();
+  takeReadError();
   /* ActionSheet 最多 6 项：固定 3 项 + 2 个世界，余下走「更多世界」分页 */
   const slice = worlds.slice(0, 2);
   const items = ['保存并退出到世界列表', '重命名当前世界', '删除当前世界']
@@ -293,6 +302,7 @@ function openSaves() {
 
 function pickWorlds(offset) {
   const worlds = sortedWorlds();
+  takeReadError();
   const slice = worlds.slice(offset, offset + 5);
   const items = slice.map(worldLabel);
   if (worlds.length > offset + slice.length) items.push('更多世界（还有 ' + (worlds.length - offset - slice.length) + ' 个）');
