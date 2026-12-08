@@ -271,6 +271,16 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('第二页显示上一页入口', !!btn('prev-page'));
   ok('第二页不再显示下一页', !btn('next-page'));
   ok('第二页显示剩余世界', !!btn('world-' + wid));
+
+  ui.drawStart(makeCtx(), 375, 667, G.listSaves(), {
+    manage: function () {}, sandbox: function () {}, world: function () {}, page: function () {}
+  }, null, 5);
+  ok('页码越界钳制到末页', !!btn('prev-page') && !btn('next-page') && !!btn('world-' + wid));
+
+  ui.drawStart(makeCtx(), 375, 667, G.listSaves(), {
+    manage: function () {}, sandbox: function () {}, world: function () {}, page: function () {}
+  }, null, -1);
+  ok('负数页码钳制到首页', !!btn('next-page') && !btn('prev-page'));
   ok('开始界面不再显示继续按钮', !btn('continue'));
 
   /* ---------- 11. 删除最后一个世界：空列表边界 ---------- */
