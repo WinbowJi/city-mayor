@@ -269,6 +269,16 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   const brokenBtn = btn('world-' + badWorld.id);
   ok('损坏世界条目显示损坏', !!(brokenBtn && brokenBtn.opt.right === '损坏'), brokenBtn && brokenBtn.opt.right);
   ok('损坏世界条目不可点击', !!brokenBtn && !brokenBtn.onTap);
+
+  /* 开始界面 toast 画在底部空白区，不盖住图标与标题 */
+  const origBadge = ui._toastBadge;
+  let badgeTop = null;
+  ui._toastBadge = function (ctx, w, h, top) { badgeTop = top; return origBadge.apply(ui, arguments); };
+  ui.drawStart(makeCtx(), 402, 874, G.listSaves(), {
+    manage: function () {}, sandbox: function () {}, world: function () {}, page: function () {}
+  }, null, 0);
+  ui._toastBadge = origBadge;
+  ok('开始界面提示绘制在底部空白区', typeof badgeTop === 'number' && badgeTop >= 874 - 120, String(badgeTop));
   ui.drawStart(makeCtx(), 375, 667, G.listSaves(), {
     manage: function () {}, sandbox: function () {}, world: function () {}, page: function () {}
   }, null, 1);
