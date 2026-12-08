@@ -266,6 +266,9 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('世界条目带模式/日期/人口摘要', !!(rowBtn && rowBtn.opt.sub && rowBtn.opt.sub.indexOf('第') >= 0 && rowBtn.opt.sub.indexOf('人口') >= 0), rowBtn && rowBtn.opt.sub);
   ok('世界超过 3 个时开始界面提供下一页入口', !!btn('next-page'));
   ok('第一页不显示上一页', !btn('prev-page'));
+  const brokenBtn = btn('world-' + badWorld.id);
+  ok('损坏世界条目显示损坏', !!(brokenBtn && brokenBtn.opt.right === '损坏'), brokenBtn && brokenBtn.opt.right);
+  ok('损坏世界条目不可点击', !!brokenBtn && !brokenBtn.onTap);
   ui.drawStart(makeCtx(), 375, 667, G.listSaves(), {
     manage: function () {}, sandbox: function () {}, world: function () {}, page: function () {}
   }, null, 1);

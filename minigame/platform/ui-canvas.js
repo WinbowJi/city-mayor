@@ -90,7 +90,7 @@ Ui.prototype._button = function (ctx, b) {
     ctx.fillText(fitText(ctx, o.sub, maxW), b.x + 12, b.y + b.h - 13);
     if (o.right) {
       ctx.textAlign = 'right';
-      ctx.fillStyle = COLORS.gold;
+      ctx.fillStyle = o.rightDanger ? COLORS.danger : COLORS.gold;
       ctx.font = '11px sans-serif';
       ctx.fillText(o.right, b.x + b.w - 12, b.y + b.h / 2);
     }
@@ -160,9 +160,11 @@ Ui.prototype.drawStart = function (ctx, w, h, worlds, actions, icon, page) {
     const end = Math.min(start + PER, list.length);
     for (let i = start; i < end; i++) {
       const s = list[i];
+      const broken = !s.exists || s.desc === '存档损坏' || s.desc === '空存档位';
       this.add('world-' + s.id, 24, y, w - 48, 44, (s.isCurrent ? '● ' : '') + s.name,
-        () => actions.world(s.id),
-        { active: s.isCurrent, fontSize: 13, sub: shortWorldDesc(s), right: '进入' });
+        broken ? null : () => actions.world(s.id),
+        { active: s.isCurrent, fontSize: 13, sub: shortWorldDesc(s),
+          right: broken ? '损坏' : '进入', rightDanger: broken });
       y += 50;
     }
     if (totalPages > 1) {
