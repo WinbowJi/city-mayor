@@ -368,6 +368,16 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   const longLabel = longSheet.itemList[3];
   ok('长世界名截断且保留时间', longLabel.indexOf('…') >= 0 && longLabel.indexOf('刚刚') >= 0 && longLabel.length <= 26, longLabel);
 
+  /* 保存失败时不要退出世界，避免丢档 */
+  const origSet2 = wx.setStorageSync;
+  wx.setStorageSync = function () { throw new Error('quota'); };
+  const beforeFailedQuit = sheetCalls.length;
+  savesBtn.onTap();
+  sheetCalls[beforeFailedQuit].success({ tapIndex: 0 });
+  ok('保存失败时不退出世界', !!G.state && !!G.worldId);
+  ok('保存失败有提示', ui.toastMsg.indexOf('保存失败') >= 0, ui.toastMsg);
+  wx.setStorageSync = origSet2;
+
   env.destroy();
   console.log(failures ? '\n失败 ' + failures + ' / ' + total + ' 项' : '\n小游戏壳无头冒烟全部通过：' + total + ' 项断言');
   process.exit(failures ? 1 : 0);

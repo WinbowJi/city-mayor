@@ -272,7 +272,10 @@ function openSaves() {
     success: (res) => {
       const i = res.tapIndex;
       if (i === 0) {
-        if (G.state && G.worldId) G.saveCurrent();
+        if (G.state && G.worldId && !G.saveCurrent()) {
+          ui.toast('保存失败：存储已满');
+          return;
+        }
         G.toStart();
         refreshWorlds();
         ui.toast('已保存并退出');

@@ -585,7 +585,10 @@
 
     const saveQuit = CM.$('#svSaveQuit', U.els.modalRoot);
     if (saveQuit) saveQuit.addEventListener('click', function () {
-      CM.game.saveCurrent();
+      if (CM.game.worldId && !CM.game.saveCurrent()) {
+        U.toast('保存失败：浏览器存储配额不足', 'bad');
+        return;
+      }
       U.closeModal();
       if (playing) state.paused = false;
       CM.game.toStart();
