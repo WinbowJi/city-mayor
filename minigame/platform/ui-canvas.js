@@ -167,8 +167,11 @@ Ui.prototype.drawStart = function (ctx, w, h, worlds, actions, icon, page) {
     }
     if (totalPages > 1) {
       const pw = (w - 48 - 10) / 2;
-      if (pg > 0) this.add('prev-page', 24, y, pw, 30, '上一页', () => actions.page(-1), { fontSize: 12 });
-      if (pg < totalPages - 1) this.add('next-page', 24 + pw + 10, y, pw, 30, '下一页', () => actions.page(1), { fontSize: 12 });
+      const hasPrev = pg > 0;
+      const hasNext = pg < totalPages - 1;
+      const singleX = (w - pw) / 2;
+      if (hasPrev) this.add('prev-page', hasNext ? 24 : singleX, y, pw, 30, '上一页', () => actions.page(-1), { fontSize: 12 });
+      if (hasNext) this.add('next-page', hasPrev ? 24 + pw + 10 : singleX, y, pw, 30, '下一页', () => actions.page(1), { fontSize: 12 });
       y += 38;
     }
   } else {
