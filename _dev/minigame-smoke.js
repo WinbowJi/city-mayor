@@ -325,10 +325,12 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   const page1 = sheetCalls[beforePage];
   ok('分页第一页最多 6 项且含更多入口',
     page1.itemList.length === 6 && page1.itemList[5].indexOf('更多世界') >= 0, page1.itemList.join(' | '));
+  ok('第一页更多入口标明剩余数量', page1.itemList[5].indexOf('还有 6 个') >= 0, page1.itemList[5]);
   page1.success({ tapIndex: 5 });
   const page2 = sheetCalls[beforePage + 1];
   ok('分页第二页展示后续世界且不超过 6 项',
     page2.itemList.length === 6 && page2.itemList.some(function (t) { return t.indexOf('分页4') >= 0; }), page2.itemList.join(' | '));
+  ok('第二页更多入口标明剩余数量', page2.itemList[5].indexOf('还有 1 个') >= 0, page2.itemList[5]);
   page2.success({ tapIndex: 5 });
   const page3 = sheetCalls[beforePage + 2];
   ok('分页末页展示剩余世界且无更多入口',

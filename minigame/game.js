@@ -264,7 +264,7 @@ function openSaves() {
   const slice = worlds.slice(0, 2);
   const items = ['保存并退出到世界列表', '重命名当前世界', '删除当前世界']
     .concat(slice.map(worldLabel));
-  if (worlds.length > slice.length) items.push('更多世界…');
+  if (worlds.length > slice.length) items.push('更多世界（还有 ' + (worlds.length - slice.length) + ' 个）');
   wx.showActionSheet({
     itemList: items,
     success: (res) => {
@@ -290,7 +290,7 @@ function pickWorlds(offset) {
   const worlds = sortedWorlds();
   const slice = worlds.slice(offset, offset + 5);
   const items = slice.map(worldLabel);
-  if (worlds.length > offset + slice.length) items.push('更多世界…');
+  if (worlds.length > offset + slice.length) items.push('更多世界（还有 ' + (worlds.length - offset - slice.length) + ' 个）');
   if (!items.length) { ui.toast('没有更多世界'); return; }
   wx.showActionSheet({
     itemList: items,
