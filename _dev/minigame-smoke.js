@@ -360,6 +360,14 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('存储失败有提示', ui.toastMsg.indexOf('创建失败') >= 0, ui.toastMsg);
   wx.setStorageSync = origSetStorage;
 
+  /* 长世界名在面板里主动截断，保留最近保存时间 */
+  G.createWorld('这是一个非常非常长的世界名字用来测试截断显示效果', 'manage', '9');
+  const beforeLongName = sheetCalls.length;
+  savesBtn.onTap();
+  const longSheet = sheetCalls[beforeLongName];
+  const longLabel = longSheet.itemList[3];
+  ok('长世界名截断且保留时间', longLabel.indexOf('…') >= 0 && longLabel.indexOf('刚刚') >= 0 && longLabel.length <= 26, longLabel);
+
   env.destroy();
   console.log(failures ? '\n失败 ' + failures + ' / ' + total + ' 项' : '\n小游戏壳无头冒烟全部通过：' + total + ' 项断言');
   process.exit(failures ? 1 : 0);

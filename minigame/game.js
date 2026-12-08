@@ -254,7 +254,9 @@ function relTime(at) {
   return Math.floor(d / 86400000) + ' 天前';
 }
 function worldLabel(w) {
-  return (w.isCurrent ? '● ' : '') + w.name + (w.at ? ' · ' + relTime(w.at) : '');
+  const raw = String(w.name || '');
+  const name = raw.length > 14 ? raw.slice(0, 14) + '…' : raw;
+  return (w.isCurrent ? '● ' : '') + name + (w.at ? ' · ' + relTime(w.at) : '');
 }
 
 /* ---------------- 世界存档（wx 系统弹窗） ---------------- */
