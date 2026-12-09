@@ -154,6 +154,27 @@ function httpJson(url) {
     await js("CM.$('#svClose').click()");
     check('关闭存档面板后恢复对局', await js("!!CM.game.state && CM.game.state.paused === false"));
 
+    /* 正常世界删除需要二次确认；删除当前世界后回到世界列表 */
+    const delId = await js('CM.game.worldId');
+    await js("CM.ui.showSave(CM.game.state)");
+    await sleep(150);
+    await js("document.querySelector('[data-del]').click()");
+    await sleep(100);
+    check('正常世界删除弹出确认框',
+      await js("!!CM.$('#wdDel') && CM.$('.modal').textContent.indexOf('面板测试') >= 0 && CM.$('.modal').textContent.indexOf('不可恢复') >= 0"));
+    await shot('worlds-delete-confirm.png');
+    await js("CM.$('#wdCancel').click()");
+    await sleep(150);
+    check('取消删除保留世界与对局',
+      await js("CM.game.listSaves().some(function (s) { return s.id === '" + delId + "'; }) && !!CM.game.state && CM.game.worldId === '" + delId + "'"));
+    await js("document.querySelector('[data-del]').click()");
+    await sleep(100);
+    await js("CM.$('#wdDel').click()");
+    await sleep(200);
+    check('确认删除当前世界后回到世界列表',
+      await js("CM.game.state === null && CM.game.worldId === null && CM.game.listSaves().every(function (s) { return s.id !== '" + delId + "'; })"));
+    check('删除当前世界后开始界面可见', await js("!CM.$('#startScreen').classList.contains('hidden')"));
+
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
 
     await shot(SHOT);

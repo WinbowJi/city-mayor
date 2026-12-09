@@ -384,6 +384,23 @@
     });
   };
 
+  /* 正常世界删除确认：删除当前世界后回到世界列表，非当前世界则回到面板 */
+  U.confirmDeleteWorld = function (id, onClose) {
+    const name = CM.game.slotName(id);
+    const isCur = CM.game.worldId === id;
+    U.openModal('<div class="m-kicker">存档管理</div><h2>删除世界</h2>' +
+      '<p>确定删除「' + CM.esc(name) + '」？' + (isCur ? '这是当前世界，删除后会回到世界列表。' : '') + '此操作不可恢复。</p>' +
+      '<div class="mrow"><button id="wdCancel">取消</button><button id="wdDel" class="primary">删除</button></div>', onClose || null);
+    CM.$('#wdCancel', U.els.modalRoot).addEventListener('click', function () { U.closeModal(); });
+    CM.$('#wdDel', U.els.modalRoot).addEventListener('click', function () {
+      const wasCur = CM.game.worldId === id;
+      CM.game.deleteSave(id);
+      U.closeModal();
+      if (wasCur && CM.game.state) CM.game.toStart();
+      U.toast('已删除世界', 'good');
+    });
+  };
+
   /* 单行输入弹窗（命名存档/重命名用）。cb 收到字符串；取消不调用 */
   U.askText = function (title, defaultVal, cb) {
     const html = '<div class="m-kicker">存档</div><h2>' + CM.esc(title) + '</h2>' +
@@ -650,8 +667,9 @@
     });
     CM.$$('[data-del]', U.els.modalRoot).forEach(function (b) {
       b.addEventListener('click', function () {
-        CM.game.deleteSave(b.dataset.del);
-        U.showSave(state || null);
+        U.confirmDeleteWorld(b.dataset.del, function () {
+          if (CM.game.worldId) U.showSave(playing ? state : null);
+        });
       });
     });
     CM.$$('[data-clean]', U.els.modalRoot).forEach(function (b) {
