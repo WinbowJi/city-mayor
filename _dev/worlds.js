@@ -138,6 +138,22 @@ function httpJson(url) {
     check('确认后损坏世界被移除', await js("CM.game.listSaves().every(function (s) { return s.id !== 'broken-1'; })"));
     check('列表计数更新为暂无', await js("CM.$('#worldCount').textContent === '暂无'"), await js("CM.$('#worldCount').textContent"));
 
+    /* 游戏内存档面板也提供损坏条目清理入口 */
+    await js("CM.game.createWorld('面板测试', 'manage', '3'); CM.ui.hideStart()");
+    await sleep(150);
+    await js("(function () { var idx = JSON.parse(localStorage.getItem('cm_save_index_v2') || '[]'); idx.unshift({ id: 'broken-2', name: '面板损坏世界', at: 0 }); localStorage.setItem('cm_save_index_v2', JSON.stringify(idx)); CM.ui.showSave(CM.game.state); })()");
+    await sleep(150);
+    check('游戏内存档面板为损坏条目提供清理按钮', await js("!!CM.$('#svClose') && document.querySelectorAll('[data-clean]').length === 1"));
+    await shot('worlds-save-clean.png');
+    await js("document.querySelector('[data-clean]').click()");
+    await sleep(100);
+    check('面板清理确认框显示世界名', await js("!!CM.$('#wbDel') && CM.$('.modal').textContent.indexOf('面板损坏世界') >= 0"));
+    await js("CM.$('#wbDel').click()");
+    await sleep(150);
+    check('面板清理后回到存档面板且条目消失', await js("!!CM.$('#svClose') && CM.game.listSaves().every(function (s) { return s.id !== 'broken-2'; })"));
+    await js("CM.$('#svClose').click()");
+    check('关闭存档面板后恢复对局', await js("!!CM.game.state && CM.game.state.paused === false"));
+
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
 
     await shot(SHOT);

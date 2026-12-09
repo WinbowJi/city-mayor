@@ -370,6 +370,20 @@
     if (cb) cb();
   };
 
+  /* 损坏世界确认移除：开始界面与存档面板共用，onClose 用于返回调用方界面 */
+  U.confirmRemoveWorld = function (id, onClose) {
+    const name = CM.game.slotName(id);
+    U.openModal('<div class="m-kicker">存档清理</div><h2>移除损坏世界</h2>' +
+      '<p>「' + CM.esc(name) + '」的存档数据已损坏，无法进入；移除后不可恢复。</p>' +
+      '<div class="mrow"><button id="wbCancel">取消</button><button id="wbDel" class="primary">移除</button></div>', onClose || null);
+    CM.$('#wbCancel', U.els.modalRoot).addEventListener('click', function () { U.closeModal(); });
+    CM.$('#wbDel', U.els.modalRoot).addEventListener('click', function () {
+      CM.game.deleteSave(id);
+      U.closeModal();
+      U.toast('已移除损坏存档', 'good');
+    });
+  };
+
   /* 单行输入弹窗（命名存档/重命名用）。cb 收到字符串；取消不调用 */
   U.askText = function (title, defaultVal, cb) {
     const html = '<div class="m-kicker">存档</div><h2>' + CM.esc(title) + '</h2>' +
@@ -506,7 +520,7 @@
         (s.exists ? '<button data-load="' + s.id + '">进入</button>' +
           '<button data-rename="' + s.id + '">重命名</button>' +
           '<button data-export="' + s.id + '" title="导出为文件">导出</button>' +
-          '<button data-del="' + s.id + '">删除</button>' : '') +
+          '<button data-del="' + s.id + '">删除</button>' : '<button data-clean="' + s.id + '">清理</button>') +
         '</div>';
     });
     /* 云端存档分区：仅在接入云端且已登录时填充（独立游戏版无 MCCloud，自动跳过） */
@@ -640,6 +654,11 @@
         U.showSave(state || null);
       });
     });
+    CM.$$('[data-clean]', U.els.modalRoot).forEach(function (b) {
+      b.addEventListener('click', function () {
+        U.confirmRemoveWorld(b.dataset.clean, function () { U.showSave(playing ? state : null); });
+      });
+    });
   };
 
   U.showMenu = function (state) {
@@ -713,17 +732,7 @@
     previewSeed();
 
     function cleanBroken(id) {
-      const name = CM.game.slotName(id);
-      U.openModal('<div class="m-kicker">存档清理</div><h2>移除损坏世界</h2>' +
-        '<p>「' + CM.esc(name) + '」的存档数据已损坏，无法进入；移除后不可恢复。</p>' +
-        '<div class="mrow"><button id="wbCancel">取消</button><button id="wbDel" class="primary">移除</button></div>');
-      CM.$('#wbCancel', U.els.modalRoot).addEventListener('click', function () { U.closeModal(); });
-      CM.$('#wbDel', U.els.modalRoot).addEventListener('click', function () {
-        CM.game.deleteSave(id);
-        U.closeModal();
-        renderWorlds();
-        U.toast('已移除损坏存档', 'good');
-      });
+      U.confirmRemoveWorld(id, function () { renderWorlds(); });
     }
 
     function renderWorlds() {
