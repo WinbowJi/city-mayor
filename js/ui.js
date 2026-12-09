@@ -522,7 +522,7 @@
   /* state 可为空：首页（尚未开局）也能管理存档 */
   U.showSave = function (state) {
     const playing = !!state;
-    const saves = CM.game.listSaves();
+    const saves = CM.game.listSaves().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
     let html = '<div class="m-kicker">世界存档</div><h2>世界与存档</h2>';
     html += '<p style="font-size:11.5px">每个世界就是一个存档，游戏会自动写回当前世界；这里可以查看、重命名、导出或切换世界。</p>';
     if (playing) {
@@ -754,7 +754,7 @@
     }
 
     function renderWorlds() {
-      const list = CM.game.listSaves();
+      const list = CM.game.listSaves().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
       if (count) count.textContent = list.length ? list.length + ' 个' : '暂无';
       if (!list.length) {
         listBox.innerHTML = '<p class="world-empty">还没有世界。给下面的新世界起个名字，点「创建世界」开始。</p>';

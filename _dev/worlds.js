@@ -186,6 +186,26 @@ function httpJson(url) {
     check('种子输入框回车创建世界',
       await js("!!CM.game.state && CM.game.slotName(CM.game.worldId) === '种子回车' && CM.game.state.seed === 7"));
 
+    /* 世界列表与存档面板按最近保存排序 */
+    await js("CM.game.createWorld('排序早', 'manage', '5')");
+    await js('CM.game.toStart()');
+    await js("CM.game.createWorld('排序晚', 'manage', '6')");
+    await sleep(50);
+    const earlyId2 = await js("CM.game.listSaves().filter(function (s) { return s.name === '排序早'; })[0].id");
+    await js("CM.game.loadGame('" + earlyId2 + "')");
+    await sleep(60);
+    await js('CM.game.toStart()');
+    await sleep(200);
+    check('开始界面按最近保存排序',
+      await js("CM.$$('.world-item', CM.$('#worldList'))[0].textContent.indexOf('排序早') >= 0"),
+      await js("CM.$$('.world-item', CM.$('#worldList'))[0].textContent"));
+    await js("CM.ui.showSave(null)");
+    await sleep(100);
+    check('存档面板按最近保存排序',
+      await js("CM.$$('.slot')[0].textContent.indexOf('排序早') >= 0"),
+      await js("CM.$$('.slot')[0].textContent"));
+    await js("CM.$('#svClose').click()");
+
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
 
     await shot(SHOT);
