@@ -258,8 +258,10 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   G.toStart();
   const firstWorld = G.listSaves().find(function (s) { return s.name === '世界二'; }).id;
 
+  let brokenRemoveId = null;
   ui.drawStart(makeCtx(), 375, 667, G.listSaves(), {
-    manage: function () {}, sandbox: function () {}, world: function () {}, page: function () {}
+    manage: function () {}, sandbox: function () {}, world: function () {}, page: function () {},
+    removeBroken: function (id) { brokenRemoveId = id; }
   }, null, 0);
   ok('有世界时开始界面上架世界条目', !!btn('world-' + firstWorld));
   const rowBtn = btn('world-' + firstWorld);
@@ -269,7 +271,8 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('第一页不显示上一页', !btn('prev-page'));
   const brokenBtn = btn('world-' + badWorld.id);
   ok('损坏世界条目显示损坏', !!(brokenBtn && brokenBtn.opt.right === '损坏'), brokenBtn && brokenBtn.opt.right);
-  ok('损坏世界条目不可点击', !!brokenBtn && !brokenBtn.onTap);
+  brokenBtn.onTap();
+  ok('损坏世界条目点击触发清理回调', brokenRemoveId === badWorld.id, String(brokenRemoveId));
 
   /* 开始界面 toast 画在底部空白区，不盖住图标与标题 */
   const origBadge = ui._toastBadge;

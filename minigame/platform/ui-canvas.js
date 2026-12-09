@@ -174,7 +174,7 @@ Ui.prototype.drawStart = function (ctx, w, h, worlds, actions, icon, page) {
       const s = list[i];
       const broken = !s.exists || s.desc === '存档损坏' || s.desc === '空存档位';
       this.add('world-' + s.id, 24, y, w - 48, 44, (s.isCurrent ? '● ' : '') + s.name,
-        broken ? null : () => actions.world(s.id),
+        broken ? () => actions.removeBroken(s.id) : () => actions.world(s.id),
         { active: s.isCurrent, fontSize: 13, sub: shortWorldDesc(s),
           right: broken ? '损坏' : '进入', rightDanger: broken });
       y += 50;

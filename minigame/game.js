@@ -119,6 +119,17 @@ function startLoop() {
             const pages = Math.max(1, Math.ceil(worldList.length / 3));
             worldPage = Math.min(Math.max(worldPage + d, 0), pages - 1);
             startDirty = true;
+          },
+          removeBroken: (id) => {
+            wx.showModal({
+              title: '清理损坏世界', content: '该世界条目已损坏，确定移除？',
+              success: (res) => {
+                if (!res.confirm) return;
+                G.deleteSave(id);
+                refreshWorlds();
+                ui.toast('已移除损坏条目');
+              }
+            });
           }
         }, icon, worldPage);
       } catch (e) {
