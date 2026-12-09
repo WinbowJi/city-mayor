@@ -185,7 +185,7 @@ js/main.js          启动与错误兜底
   - `node _dev/paint-drag-out.js`：画笔工具（道路/区划等）按住拖出地图边界、经过 `pick()` 返回 null 的屏幕区域时不抛异常，松开后拖拽状态正常清理且后续刷地照常生效，无头 Chrome 断言并截图，失败时退出码 1。
   - `node _dev/customspeed-nostate.js`：开始界面无对局（`CM.game.state === null`）时，顶栏自定义速度输入框被 Tab 聚焦后改值/回车不再对 null 解引用抛 `TypeError`；对局内 3×、小数 2.5× 与非法值拒绝路径照常生效，无头 Chrome 断言并截图，失败时退出码 1。支持传入 file:// URL 对线上镜像副本复跑。
   - `node _dev/seed-link.js`：种子弹窗开图链接回归（带 `?start=manage&seed=8888&from=test#frag` 开局后，弹窗展示与复制的链接必须等于当前地址去查询串/哈希 + start/seed，原查询参数不得残留；复制按钮不抛错、关闭后恢复对局），无头 Chrome 断言共 12 项并截图到 `_shots/`，失败时退出码 1。支持传入 file:// URL 对线上镜像复跑。
-  - `node _dev/worlds.js`：世界列表流程回归（开始界面创建世界立即落盘并进入、worldId/名称正确、列表标记当前世界；返回列表后可再次进入），无头 Chrome 断言共 10 项并截图到 `_shots/`，失败时退出码 1。
+  - `node _dev/worlds.js`：世界列表流程回归（开始界面创建世界立即落盘并进入、worldId/名称正确、列表标记当前世界；返回列表后可再次进入；损坏条目可直接确认清理且列表计数更新），无头 Chrome 断言共 18 项并截图到 `_shots/`，失败时退出码 1。
   - `node _dev/multisave.js`：世界存档回归（创建/读取/覆盖/重命名/删除/旧槽与旧自动档迁移/导入新世界），纯 Node 无头断言，失败时退出码 1。
 - `node _dev/save-slots.js`：存档槽位边界与损坏自愈回归（索引 200 上限与非法条目过滤、坏 JSON 自愈、旧 s3 槽迁移、悬空/损坏存档描述兜底、命名 trim 与 40 字截断、serialize/exportGame 契约、loadGame 拒绝矩阵、slotName 兜底、自动档覆盖分支、配额失败回滚），纯 Node 无头断言，失败时退出码 1。
 - `node _dev/save-desc.js`：存档描述与默认命名文本契约回归（describeSave 经 listSaves 黑盒观测——经营/沙盒前缀、海岛 W×H 尺寸、陆地占比实算、日历与人口四舍五入、种子缺失“—”占位与 savedAt 缺失 Date(0) 时间兜底；defaultSaveName 经 createSave/importAsNew 空名与纯空白名回退——模式前缀 + 第 Y 年 M 月 + 墙钟 MM-DD HH:mm 完整格式、跨年滚动与索引落盘），纯 Node 无头断言，失败时退出码 1。

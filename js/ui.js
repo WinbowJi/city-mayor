@@ -712,6 +712,20 @@
     seedIn.onchange = previewSeed;
     previewSeed();
 
+    function cleanBroken(id) {
+      const name = CM.game.slotName(id);
+      U.openModal('<div class="m-kicker">存档清理</div><h2>移除损坏世界</h2>' +
+        '<p>「' + CM.esc(name) + '」的存档数据已损坏，无法进入；移除后不可恢复。</p>' +
+        '<div class="mrow"><button id="wbCancel">取消</button><button id="wbDel" class="primary">移除</button></div>');
+      CM.$('#wbCancel', U.els.modalRoot).addEventListener('click', function () { U.closeModal(); });
+      CM.$('#wbDel', U.els.modalRoot).addEventListener('click', function () {
+        CM.game.deleteSave(id);
+        U.closeModal();
+        renderWorlds();
+        U.toast('已移除损坏存档', 'good');
+      });
+    }
+
     function renderWorlds() {
       const list = CM.game.listSaves();
       if (count) count.textContent = list.length ? list.length + ' 个' : '暂无';
@@ -720,12 +734,14 @@
         return;
       }
       listBox.innerHTML = list.map(function (s) {
-        return '<button class="world-item' + (s.isCurrent ? ' current' : '') + '" data-world="' + CM.esc(s.id) + '"' + (s.exists ? '' : ' disabled') + '>' +
-          '<b>' + CM.esc(s.name) + '</b><span>' + s.desc + '</span><em>' + (s.exists ? '进入世界' : '存档损坏') + '</em></button>';
+        const broken = !s.exists;
+        return '<button class="world-item' + (s.isCurrent ? ' current' : '') + '" data-world="' + CM.esc(s.id) + '"' + (broken ? ' data-broken="1"' : '') + '>' +
+          '<b>' + CM.esc(s.name) + '</b><span>' + s.desc + '</span><em>' + (broken ? '清理损坏存档' : '进入世界') + '</em></button>';
       }).join('');
       CM.$$('.world-item', listBox).forEach(function (b) {
         b.onclick = function () {
           const id = b.dataset.world;
+          if (b.dataset.broken) { cleanBroken(id); return; }
           if (CM.game.loadGame(id)) {
             U.hideStart();
             U.toast('已进入世界：' + CM.game.slotName(id), 'good');

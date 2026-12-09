@@ -122,6 +122,22 @@ function httpJson(url) {
     await js("CM.$$('.world-item', CM.$('#worldList')).filter(function (b) { return b.textContent.indexOf('回归测试世界') >= 0; })[0].click()");
     await sleep(250);
     check('从列表再次进入后进度已写回（第 6 天）', await js("!!CM.game.state && CM.game.state.day === 6"), await js('CM.game.state && CM.game.state.day'));
+
+    /* 损坏存档条目：开始界面可直接确认清理，而不是只能看到一个禁用的死档 */
+    await js('CM.game.toStart()');
+    await js("['auto','s1','s2','s3'].forEach(function (k) { localStorage.removeItem('cm_save_' + k); }); localStorage.setItem('cm_save_index_v2', JSON.stringify([{ id: 'broken-1', name: '损坏世界', at: 0 }])); CM.ui.showStart()");
+    await sleep(150);
+    check('损坏世界条目可点击清理', await js("!!document.querySelector('.world-item[data-broken]') && !document.querySelector('.world-item[data-broken]').disabled"));
+    check('损坏条目文案为清理损坏存档', await js("document.querySelector('.world-item[data-broken] em').textContent === '清理损坏存档'"), await js("document.querySelector('.world-item[data-broken] em').textContent"));
+    await shot('worlds-broken.png');
+    await js("document.querySelector('.world-item[data-broken]').click()");
+    await sleep(100);
+    check('清理弹窗显示损坏世界名', await js("!!CM.$('#wbDel') && CM.$('.modal').textContent.indexOf('损坏世界') >= 0"));
+    await js("CM.$('#wbDel').click()");
+    await sleep(150);
+    check('确认后损坏世界被移除', await js("CM.game.listSaves().every(function (s) { return s.id !== 'broken-1'; })"));
+    check('列表计数更新为暂无', await js("CM.$('#worldCount').textContent === '暂无'"), await js("CM.$('#worldCount').textContent"));
+
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
 
     await shot(SHOT);
