@@ -533,7 +533,7 @@
       html += '<p style="font-size:12px;color:var(--muted);margin:14px 0">还没有任何存档。</p>';
     }
     saves.forEach(function (s) {
-      html += '<div class="slot"><div class="sinfo"><b>' + CM.esc(s.name) + (s.isCurrent ? ' · 当前世界' : '') + '</b><span>' + s.desc + '</span></div>' +
+      html += '<div class="slot"><div class="sinfo"><b>' + CM.esc(s.name) + (s.isCurrent ? ' · 当前世界' : '') + '</b><span>' + CM.esc(s.desc) + '</span></div>' +
         (s.exists ? '<button data-load="' + s.id + '">进入</button>' +
           '<button data-rename="' + s.id + '">重命名</button>' +
           '<button data-export="' + s.id + '" title="导出为文件">导出</button>' +
@@ -781,7 +781,7 @@
       listBox.innerHTML = list.map(function (s) {
         const broken = !s.exists;
         return '<button class="world-item' + (s.isCurrent ? ' current' : '') + '" data-world="' + CM.esc(s.id) + '"' + (broken ? ' data-broken="1"' : '') + '>' +
-          '<b>' + CM.esc(s.name) + '</b><span>' + shortWorldDesc(s) + '</span><em>' + (broken ? '清理损坏存档' : '进入世界') + '</em></button>';
+          '<b>' + CM.esc(s.name) + '</b><span>' + CM.esc(shortWorldDesc(s)) + '</span><em>' + (broken ? '清理损坏存档' : '进入世界') + '</em></button>';
       }).join('');
       CM.$$('.world-item', listBox).forEach(function (b) {
         b.onclick = function () {

@@ -97,6 +97,10 @@ function httpJson(url) {
     check('开始界面显示世界列表', await js("!!CM.$('#worldList') && !!CM.$('#btnCreateWorld')"));
     check('初始无对局', await js('CM.game.state === null'));
 
+    /* 清掉上一次测试残留的本地存档，保证每轮从空列表开始 */
+    await js('localStorage.clear(); CM.game.state = null; CM.game.worldId = null; CM.game.toStart()');
+    await sleep(150);
+
     await js("CM.$('#worldNameInput').value = '回归测试世界'; CM.$('#seedInput').value = '8888'; CM.$('#btnCreateWorld').click()");
     await sleep(300);
     check('创建世界后立即开局', await js('!!CM.game.state && CM.game.state.seed === 8888'));
@@ -208,6 +212,16 @@ function httpJson(url) {
     check('存档面板按最近保存排序',
       await js("CM.$$('.slot')[0].textContent.indexOf('排序早') >= 0"),
       await js("CM.$$('.slot')[0].textContent"));
+    await js("CM.$('#svClose').click()");
+
+    /* 存档描述转义：导入数据里的恶意种子不能变成页面元素 */
+    const escId = await js("CM.game.createWorld('转义测试', 'manage', '8888').id");
+    await js("(function () { var k = 'cm_save_" + escId + "'; var o = JSON.parse(localStorage.getItem(k)); o.data.seed = '<i id=injected>x</i>'; localStorage.setItem(k, JSON.stringify(o)); })()");
+    await js("CM.ui.showSave(null)");
+    await sleep(120);
+    check('存档面板转义世界描述中的种子',
+      await js("(function () { var b = CM.$$('.slot').filter(function (x) { return x.textContent.indexOf('转义测试') >= 0; })[0]; return !!b && !document.querySelector('#injected') && b.textContent.indexOf('<i id=injected>x</i>') >= 0; })()"),
+      await js("(function () { var b = CM.$$('.slot').filter(function (x) { return x.textContent.indexOf('转义测试') >= 0; })[0]; return b ? b.textContent : '未找到转义测试世界'; })()"));
     await js("CM.$('#svClose').click()");
 
     /* 窄屏（375×667）：开始卡片不得横向溢出 */
