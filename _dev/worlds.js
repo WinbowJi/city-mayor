@@ -109,6 +109,10 @@ function httpJson(url) {
     await sleep(200);
     check('返回后开始界面重新显示', await js("!CM.$('#startScreen').classList.contains('hidden')"));
     check('世界列表含刚创建的世界', await js("CM.game.listSaves().some(function (s) { return s.name === '回归测试世界'; })"));
+    const firstSummary = await js("CM.$$('.world-item', CM.$('#worldList'))[0].querySelector('span').textContent");
+    check('世界卡片摘要含相对时间', firstSummary.indexOf('刚刚') >= 0 || firstSummary.indexOf('分钟前') >= 0, firstSummary);
+    check('世界卡片摘要已压缩（不含种子与完整时间戳）', firstSummary.length < 60 && firstSummary.indexOf('种子') < 0, firstSummary);
+    await shot('worlds-reltime.png');
     await js("CM.$$('.world-item', CM.$('#worldList')).filter(function (b) { return b.textContent.indexOf('回归测试世界') >= 0; })[0].click()");
     await sleep(300);
     check('从列表进入世界成功', await js("!!CM.game.state && CM.game.slotName(CM.game.worldId) === '回归测试世界'"));

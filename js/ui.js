@@ -749,6 +749,24 @@
     seedIn.onchange = previewSeed;
     previewSeed();
 
+    function relTime(at) {
+      if (!at) return '';
+      const d = Date.now() - at;
+      if (d < 60000) return '刚刚';
+      if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
+      if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
+      return Math.floor(d / 86400000) + ' 天前';
+    }
+    /* 世界卡片只保留模式、游戏日期、人口与相对时间，完整时间戳留给存档面板 */
+    function shortWorldDesc(s) {
+      const parts = String(s.desc || '').split(' · ');
+      if (parts.length < 3) return s.desc;
+      const bits = [parts[0], parts[2]];
+      if (parts[3]) bits.push(parts[3]);
+      if (s.at) bits.push(relTime(s.at));
+      return bits.join(' · ');
+    }
+
     function cleanBroken(id) {
       U.confirmRemoveWorld(id, function () { renderWorlds(); });
     }
@@ -763,7 +781,7 @@
       listBox.innerHTML = list.map(function (s) {
         const broken = !s.exists;
         return '<button class="world-item' + (s.isCurrent ? ' current' : '') + '" data-world="' + CM.esc(s.id) + '"' + (broken ? ' data-broken="1"' : '') + '>' +
-          '<b>' + CM.esc(s.name) + '</b><span>' + s.desc + '</span><em>' + (broken ? '清理损坏存档' : '进入世界') + '</em></button>';
+          '<b>' + CM.esc(s.name) + '</b><span>' + shortWorldDesc(s) + '</span><em>' + (broken ? '清理损坏存档' : '进入世界') + '</em></button>';
       }).join('');
       CM.$$('.world-item', listBox).forEach(function (b) {
         b.onclick = function () {
