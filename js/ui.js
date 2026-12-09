@@ -793,7 +793,7 @@
       return b ? b.dataset.mode : 'manage';
     }
 
-    CM.$('#btnCreateWorld').onclick = function () {
+    function createWorldFromForm() {
       const seed = seedIn.value || '20261115';
       const r = CM.game.createWorld(nameIn.value, pickMode(), seed);
       if (!r) {
@@ -802,7 +802,15 @@
       }
       U.hideStart();
       U.toast('已创建世界：' + r.name, 'good');
-    };
+    }
+    CM.$('#btnCreateWorld').onclick = createWorldFromForm;
+    [nameIn, seedIn].forEach(function (inp) {
+      inp.onkeydown = function (e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        createWorldFromForm();
+      };
+    });
   };
 
   U.hideStart = function () {

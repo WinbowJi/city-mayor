@@ -175,6 +175,17 @@ function httpJson(url) {
       await js("CM.game.state === null && CM.game.worldId === null && CM.game.listSaves().every(function (s) { return s.id !== '" + delId + "'; })"));
     check('删除当前世界后开始界面可见', await js("!CM.$('#startScreen').classList.contains('hidden')"));
 
+    /* 名称/种子输入框回车即可创建世界 */
+    await js("CM.$('#worldNameInput').value = '回车世界'; CM.$('#seedInput').value = '9'; CM.$('#worldNameInput').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))");
+    await sleep(200);
+    check('名称输入框回车创建世界',
+      await js("!!CM.game.state && CM.game.slotName(CM.game.worldId) === '回车世界' && CM.$('#startScreen').classList.contains('hidden')"));
+    await js('CM.game.toStart()');
+    await js("CM.$('#worldNameInput').value = '种子回车'; CM.$('#seedInput').value = '7'; CM.$('#seedInput').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))");
+    await sleep(200);
+    check('种子输入框回车创建世界',
+      await js("!!CM.game.state && CM.game.slotName(CM.game.worldId) === '种子回车' && CM.game.state.seed === 7"));
+
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
 
     await shot(SHOT);
