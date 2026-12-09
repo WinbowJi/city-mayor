@@ -428,6 +428,23 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none
   #toolbar{width:230px}
   .legend{left:226px}
 }
+/* 窄屏：开始卡片改为纵向滚动，收紧内边距并单列模式，避免右侧内容被裁切 */
+@media (max-width:560px){
+  #startScreen{display:block;padding:12px 0}
+  .start-card{width:calc(100vw - 24px);margin:0 auto;padding:26px 18px 22px}
+  .start-card::after{display:none}
+  .start-card h1{font-size:34px;letter-spacing:3px;margin-bottom:14px}
+  .start-kicker{font-size:9.5px;margin-bottom:10px}
+  .start-sub{font-size:12px;line-height:1.8;margin-bottom:18px}
+  .worlds{padding:10px 12px;margin-bottom:14px}
+  .world-list{max-height:180px}
+  .setup{padding:10px 12px;margin-bottom:14px}
+  .setup-row{gap:8px}
+  .modes{grid-template-columns:1fr}
+  .mode{padding:12px 14px}
+  .start-foot{flex-wrap:wrap}
+  .start-tip{flex-basis:100%;margin-top:10px}
+}
 
 /* ===== 云端版增量（独立游戏版无以下元素） ===== */
 .start-site{

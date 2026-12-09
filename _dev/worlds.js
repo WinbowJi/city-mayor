@@ -210,6 +210,14 @@ function httpJson(url) {
       await js("CM.$$('.slot')[0].textContent"));
     await js("CM.$('#svClose').click()");
 
+    /* 窄屏（375×667）：开始卡片不得横向溢出 */
+    await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 667, deviceScaleFactor: 1, mobile: true });
+    await sleep(150);
+    check('窄屏开始界面不横向溢出',
+      await js("document.documentElement.scrollWidth <= innerWidth && (function () { var b = document.querySelector('.start-card').getBoundingClientRect(); return b.left >= 0 && b.right <= innerWidth; })()"),
+      await js("innerWidth + ' / ' + document.documentElement.scrollWidth"));
+    await shot('worlds-mobile.png');
+
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
 
     await shot(SHOT);
