@@ -263,7 +263,7 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   }, null, 0);
   ok('有世界时开始界面上架世界条目', !!btn('world-' + firstWorld));
   const rowBtn = btn('world-' + firstWorld);
-  ok('世界条目带模式/日期/人口摘要', !!(rowBtn && rowBtn.opt.sub && rowBtn.opt.sub.indexOf('第') >= 0 && rowBtn.opt.sub.indexOf('人口') >= 0), rowBtn && rowBtn.opt.sub);
+  ok('世界条目带模式/日期/人口/相对时间摘要', !!(rowBtn && rowBtn.opt.sub && rowBtn.opt.sub.indexOf('第') >= 0 && rowBtn.opt.sub.indexOf('人口') >= 0 && (rowBtn.opt.sub.indexOf('刚刚') >= 0 || rowBtn.opt.sub.indexOf('分钟前') >= 0)), rowBtn && rowBtn.opt.sub);
   ok('世界超过 3 个时开始界面提供下一页入口', !!btn('next-page'));
   ok('翻页按钮触控高度足够', !!btn('next-page') && btn('next-page').h >= 40, btn('next-page') && btn('next-page').h);
   ok('第一页不显示上一页', !btn('prev-page'));

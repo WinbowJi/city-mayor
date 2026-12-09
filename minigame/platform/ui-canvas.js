@@ -54,12 +54,23 @@ function fitText(ctx, text, maxW) {
   return t + '…';
 }
 
-/* 世界条目的短摘要：模式 · 游戏日期 · 人口（describeSave 的 1/3/4 段） */
+/* 最近保存时间的简短文案 */
+function relTime(at) {
+  if (!at) return '';
+  const d = Date.now() - at;
+  if (d < 60000) return '刚刚';
+  if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
+  if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
+  return Math.floor(d / 86400000) + ' 天前';
+}
+
+/* 世界条目的短摘要：模式 · 游戏日期 · 人口 · 最近保存 */
 function shortWorldDesc(s) {
   const parts = String(s.desc || '').split(' · ');
   if (parts.length < 3) return parts.join(' · ');
-  const bits = [parts[0], parts[2]];
+  const bits = [parts[0], parts[2].replace(/\s+/g, '')];
   if (parts[3]) bits.push(parts[3]);
+  if (s.at) bits.push(relTime(s.at));
   return bits.join(' · ');
 }
 
