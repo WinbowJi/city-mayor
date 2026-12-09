@@ -120,17 +120,7 @@ function startLoop() {
             worldPage = Math.min(Math.max(worldPage + d, 0), pages - 1);
             startDirty = true;
           },
-          removeBroken: (id) => {
-            wx.showModal({
-              title: '清理损坏世界', content: '该世界条目已损坏，确定移除？',
-              success: (res) => {
-                if (!res.confirm) return;
-                G.deleteSave(id);
-                refreshWorlds();
-                ui.toast('已移除损坏条目');
-              }
-            });
-          }
+          removeBroken: removeBrokenWorld
         }, icon, worldPage);
       } catch (e) {
         fatal(e);
@@ -365,6 +355,21 @@ function deleteCurrent() {
   });
 }
 
+/* 开始界面的损坏条目：确认后移除索引与残留数据 */
+function removeBrokenWorld(id) {
+  if (!id) return;
+  const name = G.slotName(id);
+  wx.showModal({
+    title: '清理损坏世界', content: '「' + name + '」已损坏，确定移除？',
+    success: (res) => {
+      if (!res.confirm) return;
+      G.deleteSave(id);
+      refreshWorlds();
+      ui.toast('已移除损坏条目');
+    }
+  });
+}
+
 /* 切后台自动写回当前世界 */
 /* 切后台自动写回；失败先记录，回到前台再提示，避免静默丢档 */
 let pendingSaveError = false;
@@ -380,4 +385,4 @@ wx.onShow && wx.onShow(() => {
 /* 全局错误可见化（初始化阶段已在顶部注册，这里仅保留声明位） */
 
 /* 调试钩子：自动化/控制台可经 GameGlobal.__mc 观测运行时状态 */
-GameGlobal.__mc = { CM, G, R, env, ui };
+GameGlobal.__mc = { CM, G, R, env, ui, removeBrokenWorld };

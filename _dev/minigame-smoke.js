@@ -414,6 +414,20 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('读取失败标记已消费', CM.env.storage.readError === false);
   wx.getStorageSync = origGet;
 
+  /* ---------- 17. 损坏条目清理：确认框带名称，确认后删除 ---------- */
+  store.clear();
+  G.state = null;
+  G.worldId = null;
+  store.set('cm_save_index_v2', JSON.stringify([{ id: 'bad-1', name: '坏掉的世界', at: 0 }]));
+  const beforeCleanup = modalCalls.length;
+  GameGlobal.__mc.removeBrokenWorld('bad-1');
+  const cleanupModal = modalCalls[beforeCleanup];
+  ok('清理损坏条目确认框带世界名',
+    !!cleanupModal && cleanupModal.content.indexOf('坏掉的世界') >= 0 && cleanupModal.content.indexOf('损坏') >= 0,
+    cleanupModal && cleanupModal.content);
+  cleanupModal.success({ confirm: true });
+  ok('确认清理后损坏条目消失', !G.listSaves().some(function (s) { return s.id === 'bad-1'; }));
+
   env.destroy();
   console.log(failures ? '\n失败 ' + failures + ' / ' + total + ' 项' : '\n小游戏壳无头冒烟全部通过：' + total + ' 项断言');
   process.exit(failures ? 1 : 0);
