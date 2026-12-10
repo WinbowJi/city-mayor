@@ -442,6 +442,15 @@
   };
 
   /* 导入校验通过：直接载入，或存为一个新的命名存档 */
+  /* 自动命名重复时追加序号，避免同月多次导入出现同名世界 */
+  function uniqueWorldName(base) {
+    const taken = {};
+    CM.game.listSaves().forEach(function (s) { taken[s.name] = true; });
+    let name = base, n = 2;
+    while (taken[name]) name = base + ' (' + n++ + ')';
+    return name;
+  }
+
   U.confirmImport = function (state, st) {
     const playing = !!state;
     const c = CM.sim.calendar(st.day);
@@ -460,7 +469,7 @@
         const choice = b.dataset.import;
         if (choice === 'play') {
           U.closeModal();
-          const id = CM.game.importAsNew(st, defaultName);
+          const id = CM.game.importAsNew(st, uniqueWorldName(defaultName));
           if (!id) { U.toast('导入失败：浏览器存储配额不足或被禁止', 'bad'); return; }
           const ok = CM.game.loadGame(id);
           if (!ok) CM.game.deleteSave(id);

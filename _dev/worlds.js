@@ -260,6 +260,16 @@ function httpJson(url) {
       await js("CM.game.slotName(CM.game.worldId).indexOf('导入') >= 0"),
       await js("CM.game.slotName(CM.game.worldId)"));
 
+    /* 同月再次直接导入时自动追加序号，避免同名 */
+    const firstImportName = await js('CM.game.slotName(CM.game.worldId)');
+    await js("CM.ui.hideStart(); CM.ui.confirmImport(CM.game.state, CM.game.validateImport(CM.game.exportGame()).st)");
+    await sleep(120);
+    await js("document.querySelector('[data-import=play]').click()");
+    await sleep(250);
+    check('重复直接导入自动追加序号',
+      await js("CM.game.slotName(CM.game.worldId) !== '" + firstImportName + "' && CM.game.slotName(CM.game.worldId).indexOf(' (2)') >= 0"),
+      await js('CM.game.slotName(CM.game.worldId)'));
+
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
 
     await shot(SHOT);
