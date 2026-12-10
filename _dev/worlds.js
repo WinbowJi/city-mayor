@@ -270,6 +270,18 @@ function httpJson(url) {
       await js("CM.game.slotName(CM.game.worldId) !== '" + firstImportName + "' && CM.game.slotName(CM.game.worldId).indexOf(' (2)') >= 0"),
       await js('CM.game.slotName(CM.game.worldId)'));
 
+    /* 开始界面直接导入存档：文件选择 -> 校验 -> 确认 -> 进入游戏 */
+    await js('window.__impExport = CM.game.exportGame(); CM.game.toStart()');
+    await sleep(150);
+    check('开始界面提供导入存档入口', await js("!!CM.$('#btnImportWorld') && !!CM.$('#startImportFile')"));
+    await js("(function () { var dt = new DataTransfer(); dt.items.add(new File([window.__impExport], 'save.json', { type: 'application/json' })); var inp = CM.$('#startImportFile'); inp.files = dt.files; inp.dispatchEvent(new Event('change')); })()");
+    await sleep(400);
+    check('选择存档文件后打开导入确认', await js("!!document.querySelector('[data-import=play]')"));
+    await js("document.querySelector('[data-import=play]').click()");
+    await sleep(300);
+    check('开始界面直接导入后进入游戏',
+      await js("!!CM.game.state && !!CM.game.worldId && CM.$('#startScreen').classList.contains('hidden')"));
+
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
 
     await shot(SHOT);

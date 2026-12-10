@@ -473,6 +473,7 @@
           if (!id) { U.toast('导入失败：浏览器存储配额不足或被禁止', 'bad'); return; }
           const ok = CM.game.loadGame(id);
           if (!ok) CM.game.deleteSave(id);
+          else if (!playing) U.hideStart();
           U.toast(ok ? '已载入导入的城市' : '载入失败', ok ? 'good' : 'bad');
         } else {
           U.askText('给导入的城市起个名字', defaultName, function (name) {
@@ -848,6 +849,26 @@
         createWorldFromForm();
       };
     });
+
+    /* 开始界面直接导入存档：校验通过后创建正式世界，成功即进入游戏 */
+    const importBtn = CM.$('#btnImportWorld');
+    const importFile = CM.$('#startImportFile');
+    if (importBtn && importFile) {
+      importBtn.onclick = function () { importFile.value = ''; importFile.click(); };
+      importFile.onchange = function () {
+        const f = importFile.files && importFile.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          const chk = CM.game.validateImport(String(reader.result));
+          importFile.value = '';
+          if (!chk.ok) { U.toast('导入失败：' + chk.reason, 'bad'); return; }
+          U.confirmImport(null, chk.st);
+        };
+        reader.onerror = function () { importFile.value = ''; U.toast('读取文件失败', 'bad'); };
+        reader.readAsText(f);
+      };
+    }
   };
 
   U.hideStart = function () {
