@@ -281,6 +281,9 @@ function httpJson(url) {
     await sleep(300);
     check('开始界面直接导入后进入游戏',
       await js("!!CM.game.state && !!CM.game.worldId && CM.$('#startScreen').classList.contains('hidden')"));
+    check('直接导入成功提示包含世界名',
+      await js("document.querySelector('#toasts').textContent.indexOf('已载入导入的世界') >= 0 && document.querySelector('#toasts').textContent.indexOf(CM.game.slotName(CM.game.worldId)) >= 0"),
+      await js("document.querySelector('#toasts').textContent"));
 
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
 

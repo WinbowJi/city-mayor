@@ -472,9 +472,13 @@
           const id = CM.game.importAsNew(st, uniqueWorldName(defaultName));
           if (!id) { U.toast('导入失败：浏览器存储配额不足或被禁止', 'bad'); return; }
           const ok = CM.game.loadGame(id);
-          if (!ok) CM.game.deleteSave(id);
-          else if (!playing) U.hideStart();
-          U.toast(ok ? '已载入导入的城市' : '载入失败', ok ? 'good' : 'bad');
+          if (!ok) {
+            CM.game.deleteSave(id);
+            U.toast('载入失败', 'bad');
+            return;
+          }
+          if (!playing) U.hideStart();
+          U.toast('已载入导入的世界：' + CM.game.slotName(id), 'good');
         } else {
           U.askText('给导入的城市起个名字', defaultName, function (name) {
             const id = CM.game.importAsNew(st, name);
