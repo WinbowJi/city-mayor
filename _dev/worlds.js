@@ -256,6 +256,9 @@ function httpJson(url) {
     check('直接导入创建正式世界而非旧自动档',
       await js("!!CM.game.state && !!CM.game.worldId && CM.game.worldId !== 'auto' && CM.game.slotName(CM.game.worldId) !== '旧自动存档' && CM.game.listSaves().every(function (s) { return s.name !== '旧自动存档'; })"),
       await js("CM.game.worldId && CM.game.slotName(CM.game.worldId)"));
+    check('直接导入的默认世界名带导入前缀',
+      await js("CM.game.slotName(CM.game.worldId).indexOf('导入') >= 0"),
+      await js("CM.game.slotName(CM.game.worldId)"));
 
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
 

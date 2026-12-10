@@ -460,7 +460,7 @@
         const choice = b.dataset.import;
         if (choice === 'play') {
           U.closeModal();
-          const id = CM.game.importAsNew(st, '');
+          const id = CM.game.importAsNew(st, defaultName);
           if (!id) { U.toast('导入失败：浏览器存储配额不足或被禁止', 'bad'); return; }
           const ok = CM.game.loadGame(id);
           if (!ok) CM.game.deleteSave(id);
