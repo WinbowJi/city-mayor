@@ -683,6 +683,11 @@
     const cal = CM.sim.calendar(state.day);
     const html = '<div class="m-kicker">菜单</div><h2>' + CM.MODE[state.mode].name + ' · ' + state.W + '×' + state.H + '</h2>' +
       '<p style="font-size:11.5px">第 ' + cal.year + ' 年 ' + cal.month + ' 月 ' + cal.day + ' 日 · 人口 ' + CM.num(state.pop) +
+      ' · 岗位 ' + CM.num(state.jobs) +
+      ' · 就业率 ' + Math.round((1 - (state.unemployment || 0)) * 100) + '%' +
+      ' · 满意度 ' + Math.round(state.satisfaction) +
+      ' · 污染 ' + Math.round(state.pollution || 0) +
+      ' · 绿地 ' + Math.round(state.green || 0) + '%' +
       ' · 城市评分 ' + CM.sim.score(state) + ' / 100</p>' +
       '<div class="m-actions">' +
       '<button class="mbtn" id="mResume"><b>继续游戏</b><span>回到城市</span></button>' +

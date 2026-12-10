@@ -116,6 +116,9 @@ function httpJson(url) {
     /* 2. 打开菜单弹窗（showMenu 同时置 paused=true），记录弹窗下的初始状态 */
     await js('CM.ui.showMenu(CM.game.state)');
     check('弹窗已打开', await js('CM.ui.modalOpen === true'));
+    check('菜单显示岗位/就业率/满意度/污染/绿地概况',
+      await js("(function () { var t = CM.$('.modal').textContent; return ['岗位', '就业率', '满意度', '污染', '绿地', '城市评分'].every(function (k) { return t.indexOf(k) >= 0; }); })()"),
+      await js("CM.$('.modal').textContent"));
     const base = await js(`({ speed: CM.game.state.speed, tool: CM.game.state.tool,
       camX: CM.renderer.cam.x, camY: CM.renderer.cam.y })`);
 
