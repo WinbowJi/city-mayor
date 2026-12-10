@@ -729,6 +729,8 @@ const { CM } = require('./cm.js');
     if (typeof st.money !== 'number' || !isFinite(st.money)) st.money = CM.startMoney(st.W, st.H);
     if (typeof st.pop !== 'number' || !isFinite(st.pop)) st.pop = 0;
     if (typeof st.satisfaction !== 'number' || !isFinite(st.satisfaction)) st.satisfaction = 58;
+    /* 种子只用于展示/分享；导入包里的超长字符串会撑爆描述与本地存储，截到 16 字并去空白 */
+    if (st.seed != null) st.seed = String(st.seed).trim().slice(0, 16) || '—';
     return { ok: true, st: st };
   };
 

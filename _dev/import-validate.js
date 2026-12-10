@@ -145,5 +145,17 @@ expectRejectRaw('非法 JSON 文本被拦截', '{not json');
   check('合法 sandbox 模式不被误改', s2.ok && s2.st.mode === 'sandbox');
 })();
 
+/* 6. 种子字段规范化：去空白并截到 16 字，避免导入超长字符串撑爆描述与存储 */
+(function () {
+  const obj = JSON.parse(realExport('20261115'));
+  obj.data.seed = '   ' + 'x'.repeat(80) + '   ';
+  const chk = CM.game.validateImport(JSON.stringify(obj));
+  check('导入超长种子被截断到 16 字', chk.ok && typeof chk.st.seed === 'string' && chk.st.seed.length === 16, chk.st && chk.st.seed);
+  const obj2 = JSON.parse(realExport('20261115'));
+  obj2.data.seed = '  8888  ';
+  const chk2 = CM.game.validateImport(JSON.stringify(obj2));
+  check('导入种子去除首尾空白', chk2.ok && chk2.st.seed === '8888', chk2.st && chk2.st.seed);
+})();
+
 console.log(failures === 0 ? '全部通过：导入校验拦截畸形结构，合法存档不误杀' : ('存在 ' + failures + ' 项失败'));
 process.exit(failures === 0 ? 0 : 1);
