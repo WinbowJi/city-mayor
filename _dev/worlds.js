@@ -232,6 +232,14 @@ function httpJson(url) {
       await js("innerWidth + ' / ' + document.documentElement.scrollWidth"));
     await shot('worlds-mobile.png');
 
+    /* 800×600：顶栏收起品牌文字、低频速度与后台运行按钮，不再横向溢出 */
+    await send('Emulation.setDeviceMetricsOverride', { width: 800, height: 600, deviceScaleFactor: 1, mobile: false });
+    await sleep(120);
+    check('800px 顶栏不横向溢出', await js("(function () { var t = document.querySelector('#topbar'); return t.scrollWidth <= innerWidth; })()"),
+      await js("(function () { var t = document.querySelector('#topbar'); return t.scrollWidth + ' / ' + innerWidth; })()"));
+    check('800px 顶栏收起品牌文字、低频速度与后台运行按钮',
+      await js("getComputedStyle(document.querySelector('.brand-text')).display === 'none' && getComputedStyle(document.querySelector('#btnBgRun')).display === 'none' && getComputedStyle(document.querySelector('.sp[data-speed=\"64\"]')).display === 'none'"));
+
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
 
     await shot(SHOT);

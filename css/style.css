@@ -428,6 +428,17 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none
   #toolbar{width:230px}
   .legend{left:226px}
 }
+/* 800px 左右窗口：收起品牌文字与非核心芯片，隐藏低频速度与后台运行按钮，避免顶栏挤压换行 */
+@media (max-width:900px){
+  .brand-text{display:none}
+  .brand{padding-right:10px}
+  .chips{gap:10px}
+  .chips .chip:nth-child(n+3){display:none}
+  .clock{min-width:0;padding:0 10px}
+  .sp[data-speed="64"],.sp[data-speed="128"],.sp-custom{display:none}
+  #btnBgRun{display:none}
+  .tb{padding:0 9px}
+}
 /* 窄屏：开始卡片改为纵向滚动，收紧内边距并单列模式，避免右侧内容被裁切 */
 @media (max-width:560px){
   #startScreen{display:block;padding:12px 0}
