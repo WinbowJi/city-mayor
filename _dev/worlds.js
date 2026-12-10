@@ -299,6 +299,13 @@ function httpJson(url) {
     check('拖拽存档到开始界面打开导入确认', await js("!!document.querySelector('[data-import=play]')"));
     await js("CM.$('#impCancel').click()");
 
+    /* 超大导入文件直接拒绝，不进入读取/解析 */
+    await js("(function () { var dt = new DataTransfer(); dt.items.add(new File([new ArrayBuffer(6 * 1024 * 1024)], 'big.json', { type: 'application/json' })); var inp = CM.$('#startImportFile'); inp.files = dt.files; inp.dispatchEvent(new Event('change')); })()");
+    await sleep(250);
+    check('超大导入文件被拒绝',
+      await js("!document.querySelector('[data-import=play]') && document.querySelector('#toasts').textContent.indexOf('文件过大') >= 0"),
+      await js("document.querySelector('#toasts').textContent"));
+
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
 
     await shot(SHOT);

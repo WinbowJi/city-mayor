@@ -451,6 +451,21 @@
     return name;
   }
 
+  /* 导入文件读取/校验共用入口：先按体积拦掉明显异常的大文件 */
+  const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+  U.readImportFile = function (file, cb) {
+    if (!file) return;
+    if (file.size > MAX_IMPORT_BYTES) { U.toast('导入失败：文件过大（超过 5 MB）', 'bad'); return; }
+    const reader = new FileReader();
+    reader.onload = function () {
+      const chk = CM.game.validateImport(String(reader.result));
+      if (!chk.ok) { U.toast('导入失败：' + chk.reason, 'bad'); return; }
+      cb(chk.st);
+    };
+    reader.onerror = function () { U.toast('读取文件失败', 'bad'); };
+    reader.readAsText(file);
+  };
+
   U.confirmImport = function (state, st) {
     const playing = !!state;
     const c = CM.sim.calendar(st.day);
@@ -657,16 +672,8 @@
     CM.$('#svImportBtn', U.els.modalRoot).addEventListener('click', function () { fileIn.click(); });
     fileIn.addEventListener('change', function () {
       const f = fileIn.files && fileIn.files[0];
-      if (!f) return;
-      const reader = new FileReader();
-      reader.onload = function () {
-        const chk = CM.game.validateImport(String(reader.result));
-        if (!chk.ok) { U.toast('导入失败：' + chk.reason, 'bad'); fileIn.value = ''; return; }
-        U.confirmImport(state || null, chk.st);
-      };
-      reader.onerror = function () { U.toast('读取文件失败', 'bad'); fileIn.value = ''; };
-      reader.readAsText(f);
       fileIn.value = '';
+      U.readImportFile(f, function (st) { U.confirmImport(state || null, st); });
     });
     CM.$$('[data-load]', U.els.modalRoot).forEach(function (b) {
       b.addEventListener('click', function () {
@@ -859,22 +866,17 @@
 
     /* 开始界面直接导入存档：点选或拖拽文件，校验通过后创建正式世界，成功即进入游戏 */
     function importFromFile(f) {
-      if (!f) return;
-      const reader = new FileReader();
-      reader.onload = function () {
-        const chk = CM.game.validateImport(String(reader.result));
-        if (importFile) importFile.value = '';
-        if (!chk.ok) { U.toast('导入失败：' + chk.reason, 'bad'); return; }
-        U.confirmImport(null, chk.st);
-      };
-      reader.onerror = function () { if (importFile) importFile.value = ''; U.toast('读取文件失败', 'bad'); };
-      reader.readAsText(f);
+      U.readImportFile(f, function (st) { U.confirmImport(null, st); });
     }
     const importBtn = CM.$('#btnImportWorld');
     const importFile = CM.$('#startImportFile');
     if (importBtn && importFile) {
       importBtn.onclick = function () { importFile.value = ''; importFile.click(); };
-      importFile.onchange = function () { importFromFile(importFile.files && importFile.files[0]); };
+      importFile.onchange = function () {
+        const f = importFile.files && importFile.files[0];
+        importFile.value = '';
+        importFromFile(f);
+      };
     }
     sc.ondragover = function (e) { e.preventDefault(); sc.classList.add('dragging'); };
     sc.ondragleave = function () { sc.classList.remove('dragging'); };
