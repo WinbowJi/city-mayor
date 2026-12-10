@@ -451,7 +451,7 @@
     let html = '<div class="m-kicker">导入存档</div><h2>存档已校验通过</h2>' +
       '<p>' + CM.esc(info) + '</p><p>选择导入方式：</p>' +
       '<div class="m-actions">' +
-      '<button class="mbtn" data-import="play"><b>直接载入并开始</b><span>' + (playing ? '把这座城市加载到当前游戏' : '载入并开始游戏') + '</span></button>' +
+      '<button class="mbtn" data-import="play"><b>直接载入并开始</b><span>' + (playing ? '作为新世界载入，替换当前对局' : '作为新世界载入并开始') + '</span></button>' +
       '<button class="mbtn" data-import="new"><b>存为新存档</b><span>起个名字放进存档列表，之后随时读取</span></button>' +
       '</div><div class="mrow"><button id="impCancel">取消</button></div>';
     U.openModal(html, playing ? function () { state.paused = false; } : null);
@@ -459,10 +459,11 @@
       b.addEventListener('click', function () {
         const choice = b.dataset.import;
         if (choice === 'play') {
-          /* 用导入数据走一次 loadGame：临时写回自动档再读取，避免重复状态装配逻辑 */
-          CM.game.importIntoSlot(st, 'auto');
           U.closeModal();
-          const ok = CM.game.loadGame('auto');
+          const id = CM.game.importAsNew(st, '');
+          if (!id) { U.toast('导入失败：浏览器存储配额不足或被禁止', 'bad'); return; }
+          const ok = CM.game.loadGame(id);
+          if (!ok) CM.game.deleteSave(id);
           U.toast(ok ? '已载入导入的城市' : '载入失败', ok ? 'good' : 'bad');
         } else {
           U.askText('给导入的城市起个名字', defaultName, function (name) {

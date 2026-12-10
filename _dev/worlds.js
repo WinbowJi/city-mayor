@@ -247,6 +247,16 @@ function httpJson(url) {
     check('800px 顶栏收起品牌文字、低频速度与后台运行按钮',
       await js("getComputedStyle(document.querySelector('.brand-text')).display === 'none' && getComputedStyle(document.querySelector('#btnBgRun')).display === 'none' && getComputedStyle(document.querySelector('.sp[data-speed=\"64\"]')).display === 'none'"));
 
+    /* 直接导入应创建正式世界并载入，而不是落到旧自动档 */
+    await js("CM.ui.hideStart(); CM.ui.confirmImport(CM.game.state, CM.game.validateImport(CM.game.exportGame()).st)");
+    await sleep(120);
+    check('导入确认弹窗提供直接载入', await js("!!document.querySelector('[data-import=play]')"));
+    await js("document.querySelector('[data-import=play]').click()");
+    await sleep(250);
+    check('直接导入创建正式世界而非旧自动档',
+      await js("!!CM.game.state && !!CM.game.worldId && CM.game.worldId !== 'auto' && CM.game.slotName(CM.game.worldId) !== '旧自动存档' && CM.game.listSaves().every(function (s) { return s.name !== '旧自动存档'; })"),
+      await js("CM.game.worldId && CM.game.slotName(CM.game.worldId)"));
+
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
 
     await shot(SHOT);
