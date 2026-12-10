@@ -739,11 +739,15 @@
 
     /* 玩家只能定种子；岛的大小与地图尺寸由种子决定 */
     function previewSeed() {
-      const seed = seedIn.value || '20261115';
-      let map = null;
-      try { map = CM.mapgen(seed); } catch (e) { }
+      const raw = String(seedIn.value || '').trim();
       const hint = CM.$('#seedHint');
       if (!hint) return;
+      if (!raw) {
+        hint.textContent = '留空将按时间生成随机种子';
+        return;
+      }
+      let map = null;
+      try { map = CM.mapgen(raw); } catch (e) { }
       if (map) {
         hint.textContent = '这张图：' + map.W + '×' + map.H + ' 格 · 陆地 ' + map.landCount + ' 格 · 海域 ' + map.seaCount + ' 格';
       } else {
@@ -817,7 +821,7 @@
     }
 
     function createWorldFromForm() {
-      const seed = seedIn.value || '20261115';
+      const seed = String(seedIn.value || '').trim() || String(Date.now()).slice(-8);
       const r = CM.game.createWorld(nameIn.value, pickMode(), seed);
       if (!r) {
         U.toast('创建失败：浏览器存储配额不足或被禁止', 'bad');

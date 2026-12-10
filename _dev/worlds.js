@@ -193,6 +193,13 @@ function httpJson(url) {
     await sleep(200);
     check('种子输入框回车创建世界',
       await js("!!CM.game.state && CM.game.slotName(CM.game.worldId) === '种子回车' && CM.game.state.seed === 7"));
+    await js('CM.game.toStart()');
+    await js("CM.$('#worldNameInput').value = '随机种子'; CM.$('#seedInput').value = ''; CM.$('#seedInput').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))");
+    await sleep(200);
+    check('种子留空时随机生成世界',
+      await js("!!CM.game.state && CM.game.slotName(CM.game.worldId) === '随机种子' && String(CM.game.state.seed) !== '20261115'"),
+      await js("CM.game.state && CM.game.state.seed"));
+    await js('CM.game.toStart()');
 
     /* 世界列表与存档面板按最近保存排序 */
     await js("CM.game.createWorld('排序早', 'manage', '5')");
