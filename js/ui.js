@@ -854,25 +854,33 @@
       };
     });
 
-    /* 开始界面直接导入存档：校验通过后创建正式世界，成功即进入游戏 */
+    /* 开始界面直接导入存档：点选或拖拽文件，校验通过后创建正式世界，成功即进入游戏 */
+    function importFromFile(f) {
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = function () {
+        const chk = CM.game.validateImport(String(reader.result));
+        if (importFile) importFile.value = '';
+        if (!chk.ok) { U.toast('导入失败：' + chk.reason, 'bad'); return; }
+        U.confirmImport(null, chk.st);
+      };
+      reader.onerror = function () { if (importFile) importFile.value = ''; U.toast('读取文件失败', 'bad'); };
+      reader.readAsText(f);
+    }
     const importBtn = CM.$('#btnImportWorld');
     const importFile = CM.$('#startImportFile');
     if (importBtn && importFile) {
       importBtn.onclick = function () { importFile.value = ''; importFile.click(); };
-      importFile.onchange = function () {
-        const f = importFile.files && importFile.files[0];
-        if (!f) return;
-        const reader = new FileReader();
-        reader.onload = function () {
-          const chk = CM.game.validateImport(String(reader.result));
-          importFile.value = '';
-          if (!chk.ok) { U.toast('导入失败：' + chk.reason, 'bad'); return; }
-          U.confirmImport(null, chk.st);
-        };
-        reader.onerror = function () { importFile.value = ''; U.toast('读取文件失败', 'bad'); };
-        reader.readAsText(f);
-      };
+      importFile.onchange = function () { importFromFile(importFile.files && importFile.files[0]); };
     }
+    sc.ondragover = function (e) { e.preventDefault(); sc.classList.add('dragging'); };
+    sc.ondragleave = function () { sc.classList.remove('dragging'); };
+    sc.ondrop = function (e) {
+      e.preventDefault();
+      sc.classList.remove('dragging');
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) importFromFile(f);
+    };
   };
 
   U.hideStart = function () {

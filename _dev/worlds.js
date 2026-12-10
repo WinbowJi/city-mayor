@@ -285,6 +285,17 @@ function httpJson(url) {
       await js("document.querySelector('#toasts').textContent.indexOf('已载入导入的世界') >= 0 && document.querySelector('#toasts').textContent.indexOf(CM.game.slotName(CM.game.worldId)) >= 0"),
       await js("document.querySelector('#toasts').textContent"));
 
+    /* 拖拽存档文件到开始界面：高亮卡片并走同一导入流程 */
+    await js('CM.game.toStart()');
+    await js("window.__dt = new DataTransfer(); window.__dt.items.add(new File([window.__impExport], 'save.json', { type: 'application/json' })); CM.$('#startScreen').dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: window.__dt }))");
+    await sleep(80);
+    check('拖拽存档文件时开始卡片高亮', await js("CM.$('#startScreen').classList.contains('dragging')"));
+    await shot('worlds-dragging.png');
+    await js("CM.$('#startScreen').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: window.__dt }))");
+    await sleep(400);
+    check('拖拽存档到开始界面打开导入确认', await js("!!document.querySelector('[data-import=play]')"));
+    await js("CM.$('#impCancel').click()");
+
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
 
     await shot(SHOT);

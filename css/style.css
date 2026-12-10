@@ -370,6 +370,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none
 .start-card h1{position:relative;margin:0 0 20px;padding-bottom:12px;font-family:var(--serif);font-size:46px;letter-spacing:6px;font-weight:700;line-height:1.1;color:var(--ink)}
 .start-card h1::after{content:"";position:absolute;left:0;bottom:0;width:64px;height:3px;background:var(--brass)}
 .start-card h1 .gold{color:inherit}
+#startScreen.dragging .start-card{outline:3px dashed rgba(167,122,46,.7);outline-offset:-10px}
 .start-sub{margin:0 0 26px;font-size:13px;line-height:1.95;color:var(--ink-2);max-width:560px}
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:13px}
 
