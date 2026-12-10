@@ -457,8 +457,11 @@
     const info = (st.mode === 'sandbox' ? '沙盒' : '经营') + ' · 种子 ' + st.seed +
       ' · 第 ' + c.year + ' 年 ' + c.month + ' 月 ' + c.day + ' 日 · 人口 ' + Math.round(st.pop || 0);
     const defaultName = (st.mode === 'sandbox' ? '沙盒' : '经营') + ' · 导入 · 第 ' + c.year + ' 年 ' + c.month + ' 月';
+    const previewName = uniqueWorldName(defaultName);
     let html = '<div class="m-kicker">导入存档</div><h2>存档已校验通过</h2>' +
-      '<p>' + CM.esc(info) + '</p><p>选择导入方式：</p>' +
+      '<p>' + CM.esc(info) + '</p>' +
+      '<p style="font-size:11.5px">直接载入会创建为「' + CM.esc(previewName) + '」，之后可在存档面板重命名。</p>' +
+      '<p>选择导入方式：</p>' +
       '<div class="m-actions">' +
       '<button class="mbtn" data-import="play"><b>直接载入并开始</b><span>' + (playing ? '作为新世界载入，替换当前对局' : '作为新世界载入并开始') + '</span></button>' +
       '<button class="mbtn" data-import="new"><b>存为新存档</b><span>起个名字放进存档列表，之后随时读取</span></button>' +

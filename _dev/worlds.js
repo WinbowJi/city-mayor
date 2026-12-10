@@ -277,6 +277,9 @@ function httpJson(url) {
     await js("(function () { var dt = new DataTransfer(); dt.items.add(new File([window.__impExport], 'save.json', { type: 'application/json' })); var inp = CM.$('#startImportFile'); inp.files = dt.files; inp.dispatchEvent(new Event('change')); })()");
     await sleep(400);
     check('选择存档文件后打开导入确认', await js("!!document.querySelector('[data-import=play]')"));
+    check('导入确认框预览将创建的世界名',
+      await js("CM.$('.modal').textContent.indexOf('直接载入会创建为') >= 0 && CM.$('.modal').textContent.indexOf('导入') >= 0"),
+      await js("CM.$('.modal').textContent"));
     await js("document.querySelector('[data-import=play]').click()");
     await sleep(300);
     check('开始界面直接导入后进入游戏',
