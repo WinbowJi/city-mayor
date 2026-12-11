@@ -730,7 +730,8 @@
   U.showMenu = function (state) {
     const cal = CM.sim.calendar(state.day);
     const worldName = CM.game.worldId ? CM.game.slotName(CM.game.worldId) : '';
-    const worldLine = worldName ? '<p style="font-size:11.5px;margin-top:-4px">当前世界：' + CM.esc(worldName) + '</p>' : '';
+    const worldLine = worldName ? '<p style="font-size:11.5px;margin-top:-4px">当前世界：' + CM.esc(worldName) +
+      (state.seed != null ? ' · 种子 ' + CM.esc(String(state.seed)) : '') + '</p>' : '';
     const html = '<div class="m-kicker">菜单</div><h2>' + CM.MODE[state.mode].name + ' · ' + state.W + '×' + state.H + '</h2>' + worldLine +
       '<p style="font-size:11.5px">第 ' + cal.year + ' 年 ' + cal.month + ' 月 ' + cal.day + ' 日 · 人口 ' + CM.num(state.pop) +
       ' · 岗位 ' + CM.num(state.jobs) +

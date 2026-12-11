@@ -121,7 +121,8 @@ function httpJson(url) {
     await sleep(300);
     check('从列表进入世界成功', await js("!!CM.game.state && CM.game.slotName(CM.game.worldId) === '回归测试世界'"));
     await js('CM.ui.showMenu(CM.game.state)');
-    check('菜单显示当前世界名', await js("CM.$('.modal').textContent.indexOf('当前世界：回归测试世界') >= 0"),
+    check('菜单显示当前世界名与种子',
+      await js("CM.$('.modal').textContent.indexOf('当前世界：回归测试世界 · 种子 8888') >= 0"),
       await js("CM.$('.modal').textContent"));
     await js("CM.$('#mResume').click()");
 
