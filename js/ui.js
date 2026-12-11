@@ -433,11 +433,16 @@
   };
 
   /* 把存档文本下载为 .json 文件 */
+  U.exportFileName = function (label) {
+    const cal = CM.game.state ? CM.sim.calendar(CM.game.state.day) : { year: 1, month: 1, day: 1 };
+    const safe = String(label || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '_').replace(/\s+/g, '_').slice(0, 40);
+    return 'city-mayor-' + (safe ? safe + '-' : '') +
+      cal.year + '-' + cal.month + '-' + cal.day + '-' + Date.now() + '.json';
+  };
+
   U.doExport = function (text, label) {
     if (!text) { U.toast('没有可导出的存档', 'bad'); return; }
-    const cal = CM.game.state ? CM.sim.calendar(CM.game.state.day) : { year: 1, month: 1, day: 1 };
-    const name = 'city-mayor-' + (label ? label + '-' : '') +
-      cal.year + '-' + cal.month + '-' + cal.day + '-' + Date.now() + '.json';
+    const name = U.exportFileName(label);
     try {
       const blob = new Blob([text], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
