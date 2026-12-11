@@ -540,28 +540,9 @@
     U.openModal(html, function () { state.paused = false; });
     state.paused = true;
 
-    function copy(text, label) {
-      const done = function () { U.toast('已复制' + label + '：' + text, 'good'); };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
-      } else fallback(text, done);
-    }
-    function fallback(text, cb) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      let ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-      document.body.removeChild(ta);
-      if (ok) cb(); else U.toast('复制失败，请手动选中复制', 'bad');
-    }
-
-    CM.$('#seedCopy', U.els.modalRoot).addEventListener('click', function () { copy(seed, '种子'); });
+    CM.$('#seedCopy', U.els.modalRoot).addEventListener('click', function () { U.copyText(seed, '种子'); });
     CM.$('#seedLink', U.els.modalRoot).addEventListener('click', function () {
-      copy(CM.shareUrl(location.href, state.mode, seed), '开图链接');
+      U.copyText(CM.shareUrl(location.href, state.mode, seed), '开图链接');
     });
     CM.$('#seedClose', U.els.modalRoot).addEventListener('click', function () { U.closeModal(); state.paused = false; });
   };
@@ -746,6 +727,7 @@
       '<button class="mbtn" id="mResume"><b>继续游戏</b><span>回到城市</span></button>' +
       '<button class="mbtn" id="mBg"><b>后台运行：<span id="mBgState">' + (CM.game.getBgPref() ? '开' : '关') + '</span></b><span>开启后浏览器最小化或切换标签，城市仍按真实时间继续发展</span></button>' +
       '<button class="mbtn" id="mHelp"><b>玩法说明</b><span>核心机制与数值含义</span></button>' +
+      (state.seed != null ? '<button class="mbtn" id="mSeedCopy"><b>复制地图种子</b><span>种子 ' + CM.esc(String(state.seed)) + ' · 发给朋友可生成同一座岛</span></button>' : '') +
       '<button class="mbtn" id="mExport"><b>导出当前城市</b><span>下载当前世界为 .json 文件</span></button>' +
       '<button class="mbtn" id="mRestart"><b>回到世界列表</b><span>保存当前世界并返回世界列表</span></button>' +
       '</div>';
@@ -758,6 +740,8 @@
       U.toast(CM.game.getBgPref() ? '后台运行已开启：最小化浏览器游戏继续' : '后台运行已关闭', 'good');
     });
     CM.$('#mHelp', U.els.modalRoot).addEventListener('click', function () { U.showHelp(state); });
+    const seedCopy = CM.$('#mSeedCopy', U.els.modalRoot);
+    if (seedCopy) seedCopy.addEventListener('click', function () { U.copyText(String(state.seed), '种子'); });
     CM.$('#mExport', U.els.modalRoot).addEventListener('click', function () {
       U.doExport(CM.game.exportGame(), CM.game.worldId ? CM.game.slotName(CM.game.worldId) : '');
     });
@@ -794,6 +778,25 @@
     if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
     return Math.floor(d / 86400000) + ' 天前';
   }
+  U.copyText = function (text, label) {
+    const done = function () { U.toast('已复制' + label + '：' + text, 'good'); };
+    function fallback(value, cb) {
+      const ta = document.createElement('textarea');
+      ta.value = value;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      if (ok) cb(); else U.toast('复制失败，请手动选中复制', 'bad');
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(text, done); });
+    } else fallback(text, done);
+  };
+
   U.showStart = function () {
     const sc = CM.$('#startScreen');
     sc.classList.remove('hidden');
