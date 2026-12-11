@@ -101,6 +101,11 @@ function httpJson(url) {
     await js('localStorage.clear(); CM.game.state = null; CM.game.worldId = null; CM.game.toStart()');
     await sleep(150);
 
+    /* 输入法组合中的回车不能触发创建 */
+    await js("CM.$('#worldNameInput').value = '输入法世界'; CM.$('#seedInput').value = '8'; CM.$('#worldNameInput').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }))");
+    await sleep(120);
+    check('输入法组合回车不创建世界', await js("CM.game.state === null && CM.game.listSaves().length === 0"));
+
     await js("CM.$('#worldNameInput').value = '回归测试世界'; CM.$('#seedInput').value = '8888'; CM.$('#btnCreateWorld').click()");
     await sleep(300);
     check('创建世界后立即开局', await js('!!CM.game.state && CM.game.state.seed === 8888'));

@@ -903,7 +903,7 @@
     CM.$('#btnCreateWorld').onclick = createWorldFromForm;
     [nameIn, seedIn].forEach(function (inp) {
       inp.onkeydown = function (e) {
-        if (e.key !== 'Enter') return;
+        if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
         e.preventDefault();
         createWorldFromForm();
       };
