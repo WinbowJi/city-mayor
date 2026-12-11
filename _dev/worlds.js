@@ -319,6 +319,9 @@ function httpJson(url) {
     await js("CM.$('#modalRoot').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: window.__dt2 }))");
     await sleep(400);
     check('存档面板拖放后打开导入确认', await js("!!document.querySelector('[data-import=play]')"));
+    check('游戏中导入提示先保存当前世界',
+      await js("CM.$('.modal').textContent.indexOf('当前世界会先自动保存') >= 0"),
+      await js("CM.$('.modal').textContent"));
     await js("CM.$('#impCancel').click()");
 
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));

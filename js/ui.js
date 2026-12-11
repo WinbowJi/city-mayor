@@ -486,8 +486,9 @@
     const previewName = uniqueWorldName(defaultName);
     const fileInfo = meta ? '<p style="font-size:11px">导入文件：' + CM.esc(meta.name) + ' · ' +
       Math.max(1, Math.round((meta.size || 0) / 1024)) + ' KB</p>' : '';
+    const switchNote = playing ? '<p style="font-size:11.5px">当前世界会先自动保存，再切换到导入的城市。</p>' : '';
     let html = '<div class="m-kicker">导入存档</div><h2>存档已校验通过</h2>' +
-      '<p>' + CM.esc(info) + '</p>' + fileInfo +
+      '<p>' + CM.esc(info) + '</p>' + fileInfo + switchNote +
       '<p style="font-size:11.5px">直接载入会创建为「' + CM.esc(previewName) + '」，之后可在存档面板重命名。</p>' +
       '<p>选择导入方式：</p>' +
       '<div class="m-actions">' +
