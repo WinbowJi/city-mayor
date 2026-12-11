@@ -730,8 +730,10 @@
   U.showMenu = function (state) {
     const cal = CM.sim.calendar(state.day);
     const worldName = CM.game.worldId ? CM.game.slotName(CM.game.worldId) : '';
+    const worldMeta = worldName ? CM.game.listSaves().find(function (s) { return s.id === CM.game.worldId; }) : null;
+    const savedLine = worldMeta && worldMeta.at ? ' · ' + relTime(worldMeta.at) : '';
     const worldLine = worldName ? '<p style="font-size:11.5px;margin-top:-4px">当前世界：' + CM.esc(worldName) +
-      (state.seed != null ? ' · 种子 ' + CM.esc(String(state.seed)) : '') + '</p>' : '';
+      (state.seed != null ? ' · 种子 ' + CM.esc(String(state.seed)) : '') + savedLine + '</p>' : '';
     const html = '<div class="m-kicker">菜单</div><h2>' + CM.MODE[state.mode].name + ' · ' + state.W + '×' + state.H + '</h2>' + worldLine +
       '<p style="font-size:11.5px">第 ' + cal.year + ' 年 ' + cal.month + ' 月 ' + cal.day + ' 日 · 人口 ' + CM.num(state.pop) +
       ' · 岗位 ' + CM.num(state.jobs) +
@@ -780,6 +782,14 @@
   };
 
   /* ---------- 开始界面：世界列表 + 新建世界 ---------- */
+  function relTime(at) {
+    if (!at) return '';
+    const d = Date.now() - at;
+    if (d < 60000) return '刚刚';
+    if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
+    if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
+    return Math.floor(d / 86400000) + ' 天前';
+  }
   U.showStart = function () {
     const sc = CM.$('#startScreen');
     sc.classList.remove('hidden');
@@ -809,14 +819,6 @@
     seedIn.onchange = previewSeed;
     previewSeed();
 
-    function relTime(at) {
-      if (!at) return '';
-      const d = Date.now() - at;
-      if (d < 60000) return '刚刚';
-      if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
-      if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
-      return Math.floor(d / 86400000) + ' 天前';
-    }
     /* 世界卡片只保留模式、游戏日期、人口与相对时间，完整时间戳留给存档面板 */
     function shortWorldDesc(s) {
       const parts = String(s.desc || '').split(' · ');
