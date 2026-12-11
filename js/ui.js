@@ -727,7 +727,8 @@
       '<button class="mbtn" id="mResume"><b>继续游戏</b><span>回到城市</span></button>' +
       '<button class="mbtn" id="mBg"><b>后台运行：<span id="mBgState">' + (CM.game.getBgPref() ? '开' : '关') + '</span></b><span>开启后浏览器最小化或切换标签，城市仍按真实时间继续发展</span></button>' +
       '<button class="mbtn" id="mHelp"><b>玩法说明</b><span>核心机制与数值含义</span></button>' +
-      (state.seed != null ? '<button class="mbtn" id="mSeedCopy"><b>复制地图种子</b><span>种子 ' + CM.esc(String(state.seed)) + ' · 发给朋友可生成同一座岛</span></button>' : '') +
+      (state.seed != null ? '<button class="mbtn" id="mSeedCopy"><b>复制地图种子</b><span>种子 ' + CM.esc(String(state.seed)) + ' · 发给朋友可生成同一座岛</span></button>' +
+        '<button class="mbtn" id="mShareLink"><b>复制开图链接</b><span>粘贴到浏览器即可用同一张地图开新局</span></button>' : '') +
       '<button class="mbtn" id="mExport"><b>导出当前城市</b><span>下载当前世界为 .json 文件</span></button>' +
       '<button class="mbtn" id="mRestart"><b>回到世界列表</b><span>保存当前世界并返回世界列表</span></button>' +
       '</div>';
@@ -742,6 +743,10 @@
     CM.$('#mHelp', U.els.modalRoot).addEventListener('click', function () { U.showHelp(state); });
     const seedCopy = CM.$('#mSeedCopy', U.els.modalRoot);
     if (seedCopy) seedCopy.addEventListener('click', function () { U.copyText(String(state.seed), '种子'); });
+    const shareLink = CM.$('#mShareLink', U.els.modalRoot);
+    if (shareLink) shareLink.addEventListener('click', function () {
+      U.copyText(CM.shareUrl(location.href, state.mode, state.seed), '开图链接');
+    });
     CM.$('#mExport', U.els.modalRoot).addEventListener('click', function () {
       U.doExport(CM.game.exportGame(), CM.game.worldId ? CM.game.slotName(CM.game.worldId) : '');
     });

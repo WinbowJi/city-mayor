@@ -129,6 +129,7 @@ function httpJson(url) {
       await js("CM.$('.modal').textContent"));
     check('菜单提供导出当前城市入口', await js("!!CM.$('#mExport')"));
     check('菜单提供复制种子入口', await js("!!CM.$('#mSeedCopy')"));
+    check('菜单提供复制开图链接入口', await js("!!CM.$('#mShareLink')"));
     await js("CM.$('#mResume').click()");
 
     /* 任何回到世界列表的路径都应先写回当前世界 */
