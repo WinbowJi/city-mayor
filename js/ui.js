@@ -471,21 +471,23 @@
     reader.onload = function () {
       const chk = CM.game.validateImport(String(reader.result));
       if (!chk.ok) { U.toast('导入失败：' + chk.reason, 'bad'); return; }
-      cb(chk.st);
+      cb(chk.st, { name: file.name || '存档文件', size: file.size || 0 });
     };
     reader.onerror = function () { U.toast('读取文件失败', 'bad'); };
     reader.readAsText(file);
   };
 
-  U.confirmImport = function (state, st) {
+  U.confirmImport = function (state, st, meta) {
     const playing = !!state;
     const c = CM.sim.calendar(st.day);
     const info = (st.mode === 'sandbox' ? '沙盒' : '经营') + ' · 种子 ' + st.seed +
       ' · 第 ' + c.year + ' 年 ' + c.month + ' 月 ' + c.day + ' 日 · 人口 ' + Math.round(st.pop || 0);
     const defaultName = (st.mode === 'sandbox' ? '沙盒' : '经营') + ' · 导入 · 第 ' + c.year + ' 年 ' + c.month + ' 月';
     const previewName = uniqueWorldName(defaultName);
+    const fileInfo = meta ? '<p style="font-size:11px">导入文件：' + CM.esc(meta.name) + ' · ' +
+      Math.max(1, Math.round((meta.size || 0) / 1024)) + ' KB</p>' : '';
     let html = '<div class="m-kicker">导入存档</div><h2>存档已校验通过</h2>' +
-      '<p>' + CM.esc(info) + '</p>' +
+      '<p>' + CM.esc(info) + '</p>' + fileInfo +
       '<p style="font-size:11.5px">直接载入会创建为「' + CM.esc(previewName) + '」，之后可在存档面板重命名。</p>' +
       '<p>选择导入方式：</p>' +
       '<div class="m-actions">' +
@@ -601,7 +603,7 @@
       e.preventDefault();
       modalRoot.classList.remove('dragging');
       const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      U.readImportFile(f, function (st) { U.confirmImport(playing ? state : null, st); });
+      U.readImportFile(f, function (st, meta) { U.confirmImport(playing ? state : null, st, meta); });
     };
     CM.$('#svClose', U.els.modalRoot).addEventListener('click', function () { U.closeModal(); if (playing) state.paused = false; });
 
@@ -693,7 +695,7 @@
     fileIn.addEventListener('change', function () {
       const f = fileIn.files && fileIn.files[0];
       fileIn.value = '';
-      U.readImportFile(f, function (st) { U.confirmImport(state || null, st); });
+      U.readImportFile(f, function (st, meta) { U.confirmImport(state || null, st, meta); });
     });
     CM.$$('[data-load]', U.els.modalRoot).forEach(function (b) {
       b.addEventListener('click', function () {
@@ -886,7 +888,7 @@
 
     /* 开始界面直接导入存档：点选或拖拽文件，校验通过后创建正式世界，成功即进入游戏 */
     function importFromFile(f) {
-      U.readImportFile(f, function (st) { U.confirmImport(null, st); });
+      U.readImportFile(f, function (st, meta) { U.confirmImport(null, st, meta); });
     }
     const importBtn = CM.$('#btnImportWorld');
     const importFile = CM.$('#startImportFile');
