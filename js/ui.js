@@ -510,7 +510,7 @@
             return;
           }
           if (!playing) U.hideStart();
-          U.toast('已载入导入的世界：' + CM.game.slotName(id), 'good');
+          U.toast((playing ? '已保存当前世界并载入：' : '已载入导入的世界：') + CM.game.slotName(id), 'good');
         } else {
           U.askText('给导入的城市起个名字', defaultName, function (name) {
             const id = CM.game.importAsNew(st, name);

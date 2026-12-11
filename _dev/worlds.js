@@ -322,7 +322,11 @@ function httpJson(url) {
     check('游戏中导入提示先保存当前世界',
       await js("CM.$('.modal').textContent.indexOf('当前世界会先自动保存') >= 0"),
       await js("CM.$('.modal').textContent"));
-    await js("CM.$('#impCancel').click()");
+    await js("document.querySelector('[data-import=play]').click()");
+    await sleep(300);
+    check('游戏中导入后提示已保存当前世界',
+      await js("document.querySelector('#toasts').textContent.indexOf('已保存当前世界并载入') >= 0"),
+      await js("document.querySelector('#toasts').textContent"));
 
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
 
