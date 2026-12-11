@@ -354,7 +354,17 @@
   };
 
   /* ---------- 弹窗 ---------- */
+  function clearModalDrag() {
+    const root = U.els.modalRoot;
+    if (!root) return;
+    root.ondragover = null;
+    root.ondragleave = null;
+    root.ondrop = null;
+    root.classList.remove('dragging');
+  }
+
   U.openModal = function (html, onClose) {
+    clearModalDrag();
     U.els.modalRoot.innerHTML = '<div class="modal">' + html + '</div>';
     U.els.modalRoot.classList.add('on');
     U.modalOpen = true;
@@ -362,6 +372,7 @@
   };
 
   U.closeModal = function () {
+    clearModalDrag();
     U.els.modalRoot.classList.remove('on');
     U.els.modalRoot.innerHTML = '';
     U.modalOpen = false;
@@ -557,7 +568,7 @@
     const playing = !!state;
     const saves = CM.game.listSaves().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
     let html = '<div class="m-kicker">世界存档</div><h2>世界与存档</h2>';
-    html += '<p style="font-size:11.5px">每个世界就是一个存档，游戏会自动写回当前世界；这里可以查看、重命名、导出或切换世界。</p>';
+    html += '<p style="font-size:11.5px">每个世界就是一个存档，游戏会自动写回当前世界；这里可以查看、重命名、导出或切换世界，也可以把 .json 存档拖到这里导入。</p>';
     if (playing) {
       html += '<div class="save-io" style="border:none;padding-top:0;margin-top:0">' +
         '<button id="svSaveQuit" class="primary">保存并退出到世界列表</button></div>';
@@ -583,6 +594,15 @@
     html += '<div class="mrow"><button id="svClose">关闭</button></div>';
     U.openModal(html, playing ? function () { state.paused = false; } : null);
     if (playing) state.paused = true;
+    const modalRoot = U.els.modalRoot;
+    modalRoot.ondragover = function (e) { e.preventDefault(); modalRoot.classList.add('dragging'); };
+    modalRoot.ondragleave = function () { modalRoot.classList.remove('dragging'); };
+    modalRoot.ondrop = function (e) {
+      e.preventDefault();
+      modalRoot.classList.remove('dragging');
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      U.readImportFile(f, function (st) { U.confirmImport(playing ? state : null, st); });
+    };
     CM.$('#svClose', U.els.modalRoot).addEventListener('click', function () { U.closeModal(); if (playing) state.paused = false; });
 
     /* ---------- 云端存档分区（换设备/换浏览器后在这里读云端的档） ---------- */

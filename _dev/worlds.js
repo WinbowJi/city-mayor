@@ -306,6 +306,18 @@ function httpJson(url) {
       await js("!document.querySelector('[data-import=play]') && document.querySelector('#toasts').textContent.indexOf('文件过大') >= 0"),
       await js("document.querySelector('#toasts').textContent"));
 
+    /* 游戏内存档面板也支持拖放导入 */
+    await js("CM.game.createWorld('面板拖拽', 'manage', '3'); CM.ui.hideStart(); CM.ui.showSave(CM.game.state)");
+    await sleep(150);
+    await js("window.__dt2 = new DataTransfer(); window.__dt2.items.add(new File([window.__impExport], 'save.json', { type: 'application/json' })); CM.$('#modalRoot').dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: window.__dt2 }))");
+    await sleep(80);
+    check('存档面板拖入文件时高亮', await js("CM.$('#modalRoot').classList.contains('dragging')"));
+    await shot('worlds-save-drag.png');
+    await js("CM.$('#modalRoot').dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: window.__dt2 }))");
+    await sleep(400);
+    check('存档面板拖放后打开导入确认', await js("!!document.querySelector('[data-import=play]')"));
+    await js("CM.$('#impCancel').click()");
+
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
 
     await shot(SHOT);
