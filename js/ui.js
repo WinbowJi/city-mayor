@@ -746,6 +746,7 @@
       '<button class="mbtn" id="mResume"><b>继续游戏</b><span>回到城市</span></button>' +
       '<button class="mbtn" id="mBg"><b>后台运行：<span id="mBgState">' + (CM.game.getBgPref() ? '开' : '关') + '</span></b><span>开启后浏览器最小化或切换标签，城市仍按真实时间继续发展</span></button>' +
       '<button class="mbtn" id="mHelp"><b>玩法说明</b><span>核心机制与数值含义</span></button>' +
+      '<button class="mbtn" id="mExport"><b>导出当前城市</b><span>下载当前世界为 .json 文件</span></button>' +
       '<button class="mbtn" id="mRestart"><b>回到世界列表</b><span>保存当前世界并返回世界列表</span></button>' +
       '</div>';
     U.openModal(html, function () { state.paused = false; });
@@ -757,6 +758,9 @@
       U.toast(CM.game.getBgPref() ? '后台运行已开启：最小化浏览器游戏继续' : '后台运行已关闭', 'good');
     });
     CM.$('#mHelp', U.els.modalRoot).addEventListener('click', function () { U.showHelp(state); });
+    CM.$('#mExport', U.els.modalRoot).addEventListener('click', function () {
+      U.doExport(CM.game.exportGame(), CM.game.worldId ? CM.game.slotName(CM.game.worldId) : '');
+    });
     CM.$('#mRestart', U.els.modalRoot).addEventListener('click', function () {
       U.closeModal(); state.paused = true; CM.game.toStart();
     });

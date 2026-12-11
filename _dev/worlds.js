@@ -127,6 +127,7 @@ function httpJson(url) {
     check('菜单显示最近保存时间',
       await js("['刚刚','分钟前','小时前','天前'].some(function (t) { return CM.$('.modal').textContent.indexOf(t) >= 0; })"),
       await js("CM.$('.modal').textContent"));
+    check('菜单提供导出当前城市入口', await js("!!CM.$('#mExport')"));
     await js("CM.$('#mResume').click()");
 
     /* 任何回到世界列表的路径都应先写回当前世界 */
