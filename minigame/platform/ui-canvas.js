@@ -258,7 +258,10 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
       onTap: function (self) {
         const cur = ids.indexOf(st.tool);
         if (cur >= 0) self.resCycle[g.zone] = (cur + 1) % ids.length;
-        actions.tool(ids[self.resCycle[g.zone]]);
+        const kind = ids[self.resCycle[g.zone]];
+        const d = CM.RES[kind];
+        self.toast(d.name + ' · ' + (d.cap ? d.cap + ' 户' : d.jobs + ' 岗位') + ' · ' + CM.money(d.cost));
+        actions.tool(kind);
       } };
   }, this);
   const toolsTop = [
