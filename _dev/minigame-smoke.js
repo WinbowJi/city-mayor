@@ -142,9 +142,11 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   btn('tool-R1').onTap();
   R.frame(G.state, 16);
   ok('住宅按钮第一次点击选中 R1', G.state.tool === 'R1' && !!btn('tool-R1'));
+  ok('住宅按钮显示当前档造价', btn('tool-R1').opt.sub === CM.money(CM.RES.R1.cost), btn('tool-R1').opt.sub);
   btn('tool-R1').onTap();
   R.frame(G.state, 16);
   ok('再次点击循环到 R2', G.state.tool === 'R2' && !!btn('tool-R2'));
+  ok('循环后造价同步为 R2', btn('tool-R2').opt.sub === CM.money(CM.RES.R2.cost), btn('tool-R2').opt.sub);
   btn('tool-R2').onTap();
   R.frame(G.state, 16);
   ok('第三次点击循环到 R3', G.state.tool === 'R3' && !!btn('tool-R3'));

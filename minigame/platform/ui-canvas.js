@@ -252,7 +252,8 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
     { zone: 'R', label: '住宅' }, { zone: 'C', label: '商业' }, { zone: 'I', label: '工业' }
   ].map(function (g) {
     const ids = CM.ZONE_LEVELS[g.zone];
-    return { id: ids[this.resCycle[g.zone]], name: g.label + (this.resCycle[g.zone] + 1),
+    const kind = ids[this.resCycle[g.zone]];
+    return { id: kind, name: g.label + (this.resCycle[g.zone] + 1), cost: CM.RES[kind].cost,
       active: ids.indexOf(st.tool) >= 0,
       onTap: function (self) {
         const cur = ids.indexOf(st.tool);
@@ -270,7 +271,8 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
   const ty = h - th - 56;
   tools.forEach(t => {
     if (t.onTap) {
-      this.add('tool-' + t.id, tx, ty, tw, th, t.name, () => t.onTap(this), { active: t.active, fontSize: 12 });
+      this.add('tool-' + t.id, tx, ty, tw, th, t.name, () => t.onTap(this),
+        { active: t.active, fontSize: 12, sub: CM.money(t.cost) });
     } else {
       this.add('tool-' + t.id, tx, ty, tw, th, t.name, () => actions.tool(t.id), { active: st.tool === t.id, fontSize: 12 });
     }
