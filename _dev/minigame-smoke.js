@@ -152,6 +152,19 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   env._emit('end', { touches: [] });
   ok('工具触摸全链路不抛错（海面落点走 blocked 分支）', true);
 
+  /* 直接建造：沙盒里选 R1 落到陆地，即时成楼且无 zone 标记 */
+  G.setTool('R1');
+  const buildTile = G.state.tiles.find(function (t) {
+    return t.terrain !== 'sea' && !t.road && !t.building;
+  });
+  ok('找到可建 R1 的陆地格', !!buildTile);
+  if (buildTile) {
+    const okApply = G.applyTool(buildTile, 'R1');
+    ok('R1 直接建造 applyTool 成功', okApply === true);
+    ok('地块即时落成 R1 建筑且无区划标记',
+      !!buildTile.building && buildTile.building.kind === 'R1' && !buildTile.zone);
+  }
+
   const zoom0 = R.cam.zoom;
   env._emit('start', { touches: [{ clientX: 100, clientY: 300 }, { clientX: 200, clientY: 300 }] });
   env._emit('move', { touches: [{ clientX: 90, clientY: 300 }, { clientX: 210, clientY: 300 }] });

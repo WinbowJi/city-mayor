@@ -179,7 +179,7 @@ js/main.js          启动与错误兜底
   - `node _dev/island.js`：多种子的岛屿统计、尺寸范围、连通性与确定性检查。
   - `node _dev/greenrate.js`：绿地率统计回归（街心公园 / 中央公园 / 社区服务中心都必须计入 parks 与绿地率），纯 Node 无头断言，失败时退出码 1。
   - `node _dev/purefunc.js`：纯函数回归（日历边界/时钟文本/城市评分、clamp/lerp、rng/hash2 确定性、num/money 格式化、esc 转义、颜色工具、startMoney/roadRangeOf/reclaimCost 派生数值、tileAt/isLand/海陆邻居判定、recomputeDepths 幂等，以及 sim.recompute 道路连通 BFS/重算重置/统计口径/地价/建筑运转与幂等、shareUrl 开图链接构造（去查询串与哈希、file:// 兼容），纯 Node 无头断言，失败时退出码 1。
-  - `node _dev/defs-check.js`：defs 定义表结构一致性回归（TERRAIN/RECLAIM/ZONES/RES/ZONE_LEVELS/PUB/PUB_GROUPS/SVC/COST/LAYERS/TUTORIAL/MODE 的键引用完整性、字段契约与填海报价阶梯，SVC 九键对齐 sim rateUnit，并对浏览器壳与微信小游戏壳两份定义做 21 项同表深度比对防双壳漂移），纯 Node 无头断言，失败时退出码 1。
+  - `node _dev/defs-check.js`：defs 定义表结构一致性回归（TERRAIN/RECLAIM/ZONES/RES/ZONE_LEVELS/PUB/PUB_GROUPS/SVC/COST/LAYERS/TUTORIAL/MODE 的键引用完整性、字段契约与填海报价阶梯；RES 守护正整数 cost 且同组造价随档次递增；SVC 九键对齐 sim rateUnit，并对浏览器壳与微信小游戏壳两份定义做 21 项同表深度比对防双壳漂移），纯 Node 无头断言，失败时退出码 1。
   - `node _dev/sim-tick.js`：sim.tick 逐日推进回归（财政月结与沙盒禁结算、道路维护费与税收口径、人口流出与失业率、满意度趋近、私营开发盖楼与 180 天荒废拆除、同构状态确定性与全年 NaN 防护；vm 注入 Math.random 桩消除随机波动），纯 Node 无头断言，失败时退出码 1。
   - `node _dev/keyguard-modifiers.js`：快捷键修饰键守卫回归（Ctrl/Meta/Alt 组合键不触发变速、暂停、切工具与视角平移，普通按键照常生效），无头 Chrome 断言并截图，失败时退出码 1。
   - `node _dev/paint-drag-out.js`：画笔工具（道路/私营建筑等）按住拖出地图边界、经过 `pick()` 返回 null 的屏幕区域时不抛异常，松开后拖拽状态正常清理且后续刷地照常生效，无头 Chrome 断言并截图，失败时退出码 1。
@@ -202,7 +202,7 @@ js/main.js          启动与错误兜底
 - `node _dev/asktext-pause.js`：askText 嵌套弹窗暂停态回归（从存档弹窗唤起命名/重命名输入框后，取消按钮与 Esc 必须随父弹窗一起解除对局暂停，确认路径重开存档弹窗并保持暂停；回归点是 askText 曾用 null 覆盖父弹窗 onClose，取消后游戏卡死在暂停态；输入法组合中的回车不提交重命名），无头 Chrome 断言共 18 项并截图到 `_shots/`，失败时退出码 1。
 - `node _dev/help-text.js`：玩法说明文案回归（showHelp 文案必须覆盖 TERRAIN 全部四种自然陆地——草地/林地/缓丘/沙滩，与“四面环海、无河流”的实际地形一致，弹窗全程无控制台报错；支持传入 file:// URL 与截图名前缀对线上镜像复跑），无头 Chrome 断言共 11 项并截图到 `_shots/`，失败时退出码 1。
 - `node _dev/keyguard-modal.js`：弹窗快捷键守卫回归（modalOpen 期间数字变速、WASD/方向键平移、QE 切工具一律屏蔽，空格保持弹窗内屏蔽语义，Esc 改为关闭弹窗；弹窗关闭后快捷键立即恢复；菜单弹窗展示岗位/就业率/满意度/污染/绿地概况），无头 Chrome 断言共 27 项并截图到 `_shots/`，失败时退出码 1。
-- `node _dev/minigame-smoke.js`：微信小游戏壳无头冒烟（mock wx 与 GameGlobal，覆盖壳装配、Canvas UI 命中、触摸手势、世界列表（最近保存排序/相对时间/画布分页/页码钳制/损坏条目标记与确认清理）与创建世界（名称/自定义种子/尺寸提示/存储失败不残留对局）、存档管理（分页/剩余数量提示/长名截断/保存失败不退出/读写失败提示/重命名/删除/损坏提示，含 8 世界完整分页路径）、空列表边界、开始界面空闲不刷帧与提示可见/位置、切后台写回当前世界，纯 Node 无头断言共 89 项，失败时退出码 1；背景与跑法另见 `minigame/README.md`。
+- `node _dev/minigame-smoke.js`：微信小游戏壳无头冒烟（mock wx 与 GameGlobal，覆盖壳装配、Canvas UI 命中、触摸手势、R1 直接建造即时成楼、世界列表（最近保存排序/相对时间/画布分页/页码钳制/损坏条目标记与确认清理）与创建世界（名称/自定义种子/尺寸提示/存储失败不残留对局）、存档管理（分页/剩余数量提示/长名截断/保存失败不退出/读写失败提示/重命名/删除/损坏提示，含 8 世界完整分页路径）、空列表边界、开始界面空闲不刷帧与提示可见/位置、切后台写回当前世界，纯 Node 无头断言共 92 项，失败时退出码 1；背景与跑法另见 `minigame/README.md`。
   - `node _dev/seedparams.js`：打印每个种子的岛参数（半径/拉伸/朝向/抖动/沙滩带）与最终地图尺寸，用于确认"尺寸形状由种子决定"。
   - `node _dev/perf.js`：渲染性能基准（一帧成本、分阶段耗时、模拟日成本）；`js/render.js` 里有 `CM.PROFILE` 开关可开分阶段计时。
   - `node _dev/pixcheck.py`：把截图转成 ASCII + 亮度统计，用来确认"海中央一座岛"与昼夜明暗。

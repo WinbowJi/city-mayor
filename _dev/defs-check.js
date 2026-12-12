@@ -113,6 +113,7 @@ function runSuite(CM, tag) {
     resCount++;
     const d = CM.RES[k];
     if (!d || d.key !== k || !nonEmpty(d.name) || !nonEmpty(d.desc) || !HEX.test(d.color) || !isPosInt(d.h)) resShape = false;
+    if (!isPosInt(d.cost)) resShape = false;   // 直接建造依赖正整数造价
     if (d.zone === 'R') {
       if (!isPosInt(d.cap) || d.jobs != null) resShape = false;
     } else {
@@ -121,8 +122,12 @@ function runSuite(CM, tag) {
     if (d.zone === 'I') { if (!isPosInt(d.pol)) resShape = false; }
     else if (d.pol != null) resShape = false;
   });
-  check(p('RES 共 9 栋且字段契约正确（住宅 cap/工商业 jobs/仅工业 pol）'), resShape && resCount === 9, String(resCount));
+  check(p('RES 共 9 栋且字段契约正确（正整数 cost/住宅 cap/工商业 jobs/仅工业 pol）'), resShape && resCount === 9, String(resCount));
   check(p('RES 无孤儿：每栋都被 ZONE_LEVELS 引用'), eq(Object.keys(CM.RES).sort(), Object.keys(referenced).sort()));
+  check(p('RES 同组造价随档次单调递增'), ['R', 'C', 'I'].every(function (z) {
+    const ids = CM.ZONE_LEVELS[z];
+    return CM.RES[ids[0]].cost < CM.RES[ids[1]].cost && CM.RES[ids[1]].cost < CM.RES[ids[2]].cost;
+  }));
 
   /* ---------- 5. 公共设施与分组工具栏 ---------- */
   const pubKeys = Object.keys(CM.PUB);
