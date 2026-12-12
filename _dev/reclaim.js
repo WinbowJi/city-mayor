@@ -100,17 +100,17 @@ check('按原始深度扣款 ¥1500，而非当前深度价 ¥800',
 check('第二格转为填海地且标记置位', B.terrain === 'reclaimed' && B.reclaimed === true);
 check('summary.reclaimed 累计 2 格', st.summary.reclaimed === 2);
 
-/* ---------- 4. 填海地已平整：修路/划区只收本体费，无 35% 开荒加急费 ---------- */
+/* ---------- 4. 填海地已平整：修路/建楼只收本体费，无 35% 开荒加急费 ---------- */
 const moneyRoad = st.money;
 check('填海地上直接修路成功', G.applyTool(A, 'road') === true);
 check('修路只扣道路费 ¥400，无开荒加急费', st.money === moneyRoad - CM.COST.road,
   '实际扣款 ' + (moneyRoad - st.money));
 check('道路标记置位且仍保持已平整', A.road === true && A.cleared === true);
-const moneyZone = st.money;
-check('另一块填海地上直接划住宅区成功', G.applyTool(B, 'R') === true);
-check('划区只扣区划费 ¥40', st.money === moneyZone - CM.COST.zone,
-  '实际扣款 ' + (moneyZone - st.money));
-check('区划标记为 R', B.zone === 'R');
+const moneyBld = st.money;
+check('另一块填海地上直接建低层住宅楼成功', G.applyTool(B, 'R1') === true);
+check('建楼只扣建筑造价，无开荒加急费', st.money === moneyBld - CM.RES.R1.cost,
+  '实际扣款 ' + (moneyBld - st.money));
+check('地块落成 R1 建筑', !!B.building && B.building.kind === 'R1');
 
 /* ---------- 5. 拒绝矩阵：陆地/远海/资金不足/重复填海 ---------- */
 const grass = findTile(function (t) { return t.terrain === 'grass'; });

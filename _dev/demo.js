@@ -86,10 +86,15 @@ check('市政厅地块仍为 cityhall 且已开垦',
 
 const roadCount = st.tiles.filter(function (t) { return t.road; }).length;
 check('路网已铺设（三横两纵街）', roadCount >= 30, 'roads=' + roadCount);
-const zones = countBy(st, function (t) { return t.zone; });
-check('住宅区 R 已划设', (zones.R || 0) >= 10, 'R=' + (zones.R || 0));
-check('商业区 C 已划设', (zones.C || 0) >= 10, 'C=' + (zones.C || 0));
-check('工业区 I 已划设', (zones.I || 0) >= 3, 'I=' + (zones.I || 0));
+const resCount = function (zone) {
+  return st.tiles.filter(function (t) {
+    const k = t.building && t.building.kind;
+    return k && r.CM.RES[k] && r.CM.RES[k].zone === zone;
+  }).length;
+};
+check('住宅建筑已直接落成', resCount('R') >= 10, 'R=' + resCount('R'));
+check('商业建筑已直接落成', resCount('C') >= 10, 'C=' + resCount('C'));
+check('工业建筑已直接落成', resCount('I') >= 3, 'I=' + resCount('I'));
 
 const buildings = countBy(st, function (t) { return t.building && t.building.kind; });
 DEMO_BUILDINGS.forEach(function (kind) {

@@ -246,17 +246,34 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
     sx += sw + sgap;
   });
 
-  // 底部工具栏（横向）
+  // 底部工具栏（横向）：住宅/商业/工业各一个按钮，重复点击在低/中/高三档间循环
+  this.resCycle = this.resCycle || { R: 0, C: 0, I: 0 };
+  const resGroups = [
+    { zone: 'R', label: '住宅' }, { zone: 'C', label: '商业' }, { zone: 'I', label: '工业' }
+  ].map(function (g) {
+    const ids = CM.ZONE_LEVELS[g.zone];
+    return { id: ids[this.resCycle[g.zone]], name: g.label + (this.resCycle[g.zone] + 1),
+      active: ids.indexOf(st.tool) >= 0,
+      onTap: function (self) {
+        const cur = ids.indexOf(st.tool);
+        if (cur >= 0) self.resCycle[g.zone] = (cur + 1) % ids.length;
+        actions.tool(ids[self.resCycle[g.zone]]);
+      } };
+  }, this);
   const tools = [
     { id: 'select', name: '查看' }, { id: 'clear', name: '开荒' }, { id: 'road', name: '道路' },
-    { id: 'R', name: '住宅' }, { id: 'C', name: '商业' }, { id: 'I', name: '工业' }, { id: 'reclaim', name: '填海' }
+    resGroups[0], resGroups[1], resGroups[2], { id: 'reclaim', name: '填海' }
   ];
   const tw = 64, th = 40, tgap = 6;
   const totalTW = tools.length * tw + (tools.length - 1) * tgap;
   let tx = Math.max(pad, (w - totalTW) / 2);
   const ty = h - th - 56;
   tools.forEach(t => {
-    this.add('tool-' + t.id, tx, ty, tw, th, t.name, () => actions.tool(t.id), { active: st.tool === t.id, fontSize: 12 });
+    if (t.onTap) {
+      this.add('tool-' + t.id, tx, ty, tw, th, t.name, () => t.onTap(this), { active: t.active, fontSize: 12 });
+    } else {
+      this.add('tool-' + t.id, tx, ty, tw, th, t.name, () => actions.tool(t.id), { active: st.tool === t.id, fontSize: 12 });
+    }
     tx += tw + tgap;
   });
 

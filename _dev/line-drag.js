@@ -163,7 +163,7 @@ if (corridor.length >= 2) {
   check('实际成路格数等于补格回调数', painted.length === corridor.length);
 }
 
-/* ---------- 7. 端到端：垂直走廊拖刷住宅区划，路径每格都划上 R ---------- */
+/* ---------- 7. 端到端：垂直走廊拖刷 R1 住宅楼，路径每格都直接建成 ---------- */
 function longestVerticalLandRun() {
   let best = [];
   for (let x = 0; x < W; x++) {
@@ -181,9 +181,9 @@ check('岛上存在至少 4 格连续纵向陆地（非道路）', vrun.length >
 if (vrun.length >= 2) {
   const seq = line(vrun[0], vrun[vrun.length - 1]);
   let ok = true;
-  seq.forEach(function (tt) { if (!G.applyTool(tt, 'R')) ok = false; });
-  check('沙盒纵向拖刷区划全部成功', ok);
-  check('纵向拖刷路径每格都划为住宅 R', seq.every(function (tt) { return tt.zone === 'R'; }));
+  seq.forEach(function (tt) { if (!G.applyTool(tt, 'R1')) ok = false; });
+  check('沙盒纵向拖刷 R1 建筑全部成功', ok);
+  check('纵向拖刷路径每格都落成 R1', seq.every(function (tt) { return tt.building && tt.building.kind === 'R1'; }));
 }
 
 console.log(failures === 0

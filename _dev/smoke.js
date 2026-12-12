@@ -114,7 +114,7 @@ function httpJson(url) {
     await js("(()=>{const s=document.querySelector('#seedInput');s.value='20261115';s.dispatchEvent(new Event('input'));})()");
 
     /* 1. 开局：24×24 小岛 */
-    await js(`(()=>{document.querySelector('#seedInput').value='20261115';document.querySelector('.mode[data-mode="manage"]').click();})()`);
+    await js(`(()=>{document.querySelector('#seedInput').value='20261115';document.querySelector('.mode[data-mode="manage"]').click();document.querySelector('#btnCreateWorld').click();})()`);
     await sleep(700);
     R.island = await js(`(()=>{const st=CM.game.state;
       const sea=st.tiles.filter(t=>t.terrain==='sea').length;
@@ -189,12 +189,12 @@ function httpJson(url) {
         const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
         for(let y=0;y<st.H;y++)for(let x=0;x<st.W;x++){
           const t=CM.tileAt(st,x,y);
-          if(!t||t.terrain==='sea'||t.road||t.building||t.zone)continue;
+          if(!t||t.terrain==='sea'||t.road||t.building)continue;
           if(!DIRS.some(([dx,dy])=>{const o=CM.tileAt(st,x+dx,y+dy);return o&&o.road&&o.roadConn;}))continue;
           out.push({x,y,s:CM.renderer.tileScreen(x,y)});
         }
         return out;})()`);
-      await js(`document.querySelector('[data-tool="R"]').click()`);
+      await js(`document.querySelector('[data-tool="R1"]').click()`);
       for (const p of spots.slice(0, 4)) await click(p.s.x, p.s.y);
       await js(`document.querySelector('[data-tool="waterSmall"]').click()`);
       if (spots[4]) await click(spots[4].s.x, spots[4].s.y);
@@ -202,7 +202,7 @@ function httpJson(url) {
       if (spots[5]) await click(spots[5].s.x, spots[5].s.y);
       R.built = await js(`(()=>{const st=CM.game.state;return {
         roads:st.tiles.filter(t=>t.road).length, conn:st.tiles.filter(t=>t.road&&t.roadConn).length,
-        zones:st.tiles.filter(t=>t.zone).length,
+        private:st.tiles.filter(t=>t.building&&CM.RES[t.building.kind]).length,
         utils:st.tiles.filter(t=>t.building&&CM.PUB[t.building.kind]).length};})()`);
       R.grown = await js(`(()=>{const st=CM.game.state;for(let i=0;i<200;i++)CM.sim.tick(st);CM.sim.recompute(st);CM.renderer.markTerrain();CM.ui.refresh(st);
         return {day:st.day,pop:Math.round(st.pop),cap:st.capacity,jobs:st.jobs,money:Math.round(st.money),
@@ -223,7 +223,7 @@ function httpJson(url) {
 
     /* 9. 大地图 + 另一颗种子 */
     await js('CM.game.toStart()'); await sleep(300);
-    await js(`(()=>{document.querySelector('#seedInput').value='8888';document.querySelector('.mode[data-mode="sandbox"]').click();})()`);
+    await js(`(()=>{document.querySelector('#seedInput').value='8888';document.querySelector('.mode[data-mode="sandbox"]').click();document.querySelector('#btnCreateWorld').click();})()`);
     await sleep(800);
     R.bigMap = await js(`(()=>{const st=CM.game.state;const sea=st.tiles.filter(t=>t.terrain==='sea').length;
       return {w:st.W,h:st.H,sea,land:st.tiles.length-sea,landPct:Math.round((st.tiles.length-sea)/st.tiles.length*100),seed:st.seed,money:st.money};})()`);

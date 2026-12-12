@@ -56,12 +56,14 @@
     TOOLS.forEach(function (t) { html += iconHTML(t.key, t.name, t.sub); });
     html += '</div>';
 
-    html += '<div class="tgroup"><div class="tlabel">区划（开发商自建）</div><div class="grid2">';
-    ['R', 'C', 'I'].forEach(function (z) {
-      const zd = CM.ZONES[z];
-      html += iconHTML(z, zd.name, '¥40 / 块');
+    CM.RES_GROUPS.forEach(function (g) {
+      html += '<div class="tgroup"><div class="tlabel">' + g.name + '</div><div class="grid2">';
+      g.items.forEach(function (k) {
+        const d = CM.RES[k];
+        html += iconHTML(k, d.name, CM.money(d.cost));
+      });
+      html += '</div></div>';
     });
-    html += '</div></div>';
 
     CM.PUB_GROUPS.forEach(function (g) {
       html += '<div class="tgroup"><div class="tlabel">' + g.name + '</div><div class="grid2">';
@@ -287,9 +289,6 @@
     if (def) {
       title = def.name + (CM.RES[b.kind] ? ' · ' + def.level + ' 级' : '');
       sub = '(' + t.x + ', ' + t.y + ') · ' + (b.active ? '运转中' : '停摆');
-    } else if (t.zone) {
-      title = CM.ZONES[t.zone].name + ' · 待开发';
-      sub = '(' + t.x + ', ' + t.y + ') · ' + terr.name;
     } else if (t.road) {
       title = '道路';
       sub = '(' + t.x + ', ' + t.y + ') · ' + (t.roadConn ? '已连通市政厅' : '未连通市政厅');
@@ -315,14 +314,13 @@
     rows += '<div class="row"><span>地价</span><b>' + t.value + '</b></div>';
 
     let badges = '';
-    if (b || t.zone) {
+    if (b) {
       let roadOk = false;
       const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
       for (let k = 0; k < 4; k++) {
         const o = CM.tileAt(state, t.x + DIRS[k][0], t.y + DIRS[k][1]);
         if (o && o.road && o.roadConn) { roadOk = true; break; }
       }
-      if (t.zone && !b && !roadOk) badges += '<span class="badge off">缺道路接入</span>';
       for (const k in CM.SVC) {
         badges += '<span class="badge ' + (t.cov[k] ? 'on' : 'off') + '">' + CM.SVC[k] + '</span>';
       }
@@ -330,7 +328,7 @@
       badges = '<span class="badge off">尚未开垦</span><span class="badge">开垦费 ' +
         CM.money(Math.round(terr.clearCost)) + '</span>';
       if (t.coast) badges += '<span class="badge on">临海</span>';
-    } else if (t.terrain === 'reclaimed' && !t.building && !t.road && !t.zone) {
+    } else if (t.terrain === 'reclaimed' && !t.building && !t.road) {
       badges = '<span class="badge on">新填陆地</span><span class="badge">可直接建设</span>';
     }
 
@@ -338,7 +336,7 @@
       '<span class="ip-sub">' + sub + '</span>' +
       '<button class="ip-close" title="关闭">×</button></div>' +
       rows + '<div class="badges">' + badges + '</div>' +
-      (b || t.road || t.zone ? '<div class="ip-actions"><button data-act="demolish">拆除 / 清除</button></div>' : '');
+      (b || t.road ? '<div class="ip-actions"><button data-act="demolish">拆除 / 清除</button></div>' : '');
   }
 
   /* ---------- 提示 ---------- */
@@ -764,7 +762,7 @@
     const html = '<div class="m-kicker">玩法说明</div><h2>怎么经营这座岛</h2>' +
       '<p><b>0. 你在一座岛上。</b>四面是海，岛的<b>大小与形状由地图种子决定</b>。海面不能建设，只能用「填海造陆」把海变成陆地——必须紧邻已有陆地，越往深海填越贵（紧邻 ¥800 起，每深一格 +¥700）。</p>' +
       '<p><b>1. 土地是自然的。</b>全图原本是草地、林地、缓丘与沙滩，任何建设先要「开荒」；林地更贵、缓丘最贵，海面不能建。</p>' +
-      '<p><b>2. 你只划线，开发商来盖。</b>住宅区会长出低层住宅楼 → 多层公寓 → 高层住宅；商业区是临街商铺 → 小型超市 → 大型综合体；工业区是小型工厂 → 物流仓库 → 重工业园区。地价和满意度越高，楼越高。</p>' +
+      '<p><b>2. 想建什么直接建。</b>左栏选择具体建筑后放到清理好的地块上，即时建成。住宅分低层住宅楼、多层公寓、高层住宅；商业是临街商铺、小型超市、大型综合体；工业是小型工厂、物流仓库、重工业园区。档次越高造价、容量或岗位越高。拆除建筑返还 40% 造价。</p>' +
       '<p><b>3. 配套要跟上。</b>道路必须连到市政厅；建筑挨着没连通的路、或缺水缺电，都会停摆。水电、治安、消防、教育、医疗、文化、绿地、环卫都有覆盖半径，<b>而且会顺着连通道路继续送到更远的街区</b>——沿街地块和道路两侧都算覆盖到，路网越完善服务越容易铺开。美术馆、体育场提供文化服务，能额外提升满意度。</p>' +
       '<p><b>4. 时间按天走。</b>1× 速度下 5 分钟一个游戏日，有昼夜变化；可以随时暂停，或加速到 2×～128×，也能输入自定义倍率。</p>' +
       '<p><b>5. 钱来自税收。</b>住宅提供人口、商业和工业提供岗位；月收入＝人口税＋岗位税，维护费每月扣。经营模式里金库为负时不能继续动工。</p>' +

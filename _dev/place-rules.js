@@ -1,4 +1,4 @@
-/* 放置规则无头回归：canPlace 的海陆限制/开垦/道路/区划/公共设施互斥矩阵，
+/* 放置规则无头回归：canPlace 的海陆限制/开垦/道路/私营建筑/公共设施互斥矩阵，
  * 通过公开入口 G.preview(st) 观测 ok 布尔契约；拆除分支经 G.demolishSelected
  * 验证地块结果与经营/沙盒两种退款口径。applyTool 是闭包内函数，故统一以公开入口驱动。
  * 无头运行：node _dev/place-rules.js（加载 util/defs/mapgen/sim/game，无需浏览器），失败时退出码 1。 */
@@ -60,22 +60,22 @@ check('无 hover 目标时预览为 null', G.preview(st) === null);
 check('未知工具预览为 null', preview('nonsense', st.tiles[0]) === null);
 
 const grass = findTile(function (t) {
-  return t.terrain === 'grass' && !t.cleared && !t.road && !t.zone && !t.building;
+  return t.terrain === 'grass' && !t.cleared && !t.road && !t.building;
 });
 check('样例地图存在未开垦草地', !!grass);
 check('clear 预览 kind=clear 且 def 为空',
   preview('clear', grass).kind === 'clear' && preview('clear', grass).def === null);
 check('road 预览 kind=road', preview('road', grass).kind === 'road');
-check('R 区划预览 kind=zone/def=R',
-  preview('R', grass).kind === 'zone' && preview('R', grass).def === 'R');
+check('R1 私营建筑预览 kind=building/def=R1',
+  preview('R1', grass).kind === 'building' && preview('R1', grass).def === 'R1');
 check('公共设施预览 kind=building/def=wind',
   preview('wind', grass).kind === 'building' && preview('wind', grass).def === 'wind');
 
 /* ---------- 2. 陆地放置矩阵 ---------- */
-check('未开垦草地：开垦/修路/三类区划/公共设施均可放置',
+check('未开垦草地：开垦/修路/私营建筑/公共设施均可放置',
   placeOk('clear', grass) === true && placeOk('road', grass) === true &&
-  placeOk('R', grass) === true && placeOk('C', grass) === true &&
-  placeOk('I', grass) === true && placeOk('wind', grass) === true);
+  placeOk('R1', grass) === true && placeOk('C2', grass) === true &&
+  placeOk('I3', grass) === true && placeOk('wind', grass) === true);
 check('陆地上填海造陆被拒绝', placeOk('reclaim', grass) === false);
 
 grass.cleared = true;
@@ -83,36 +83,28 @@ check('已开垦草地不能重复开垦', placeOk('clear', grass) === false);
 check('已开垦草地仍可修路', placeOk('road', grass) === true);
 
 grass.road = true;
-check('已是道路：修路/区划/建造全部被拒',
-  placeOk('road', grass) === false && placeOk('R', grass) === false && placeOk('wind', grass) === false);
-
-const zoneTile = findTile(function (t) {
-  return t.terrain === 'grass' && !t.cleared && !t.road && !t.zone && !t.building && t !== grass;
-});
-check('草地可划住宅区', placeOk('R', zoneTile) === true);
-zoneTile.zone = 'R';
-check('同类区划重复划分被拒', placeOk('R', zoneTile) === false);
-check('不同区划允许改划', placeOk('C', zoneTile) === true);
+check('已是道路：修路/私营建筑/公共设施全部被拒',
+  placeOk('road', grass) === false && placeOk('R1', grass) === false && placeOk('wind', grass) === false);
 
 const bldTile = findTile(function (t) {
-  return t.terrain === 'grass' && !t.road && !t.zone && t !== grass && t !== zoneTile;
+  return t.terrain === 'grass' && !t.road && !t.building && t !== grass;
 });
 bldTile.building = { kind: 'R1', active: false, idle: 0 };
-check('已有建筑格：修路/区划/公共设施全部被拒',
-  placeOk('road', bldTile) === false && placeOk('R', bldTile) === false && placeOk('wind', bldTile) === false);
+check('已有建筑格：修路/其他建筑/公共设施全部被拒',
+  placeOk('road', bldTile) === false && placeOk('R2', bldTile) === false && placeOk('wind', bldTile) === false);
 
 /* ---------- 3. 海域只能填海，且必须紧邻陆地 ---------- */
 const seaNear = findTile(function (t) { return t.terrain === 'sea' && CM.landNeighbor(st, t); });
 const seaFar = findTile(function (t) { return t.terrain === 'sea' && !CM.landNeighbor(st, t); });
 check('样例地图同时存在邻陆海与远海', !!seaNear && !!seaFar);
-check('邻陆海域：开垦/修路/区划/公共设施全部被拒',
+check('邻陆海域：开垦/修路/私营建筑/公共设施全部被拒',
   placeOk('clear', seaNear) === false && placeOk('road', seaNear) === false &&
-  placeOk('R', seaNear) === false && placeOk('wind', seaNear) === false);
+  placeOk('R1', seaNear) === false && placeOk('wind', seaNear) === false);
 check('邻陆海域允许填海造陆', placeOk('reclaim', seaNear) === true);
 check('远海不紧邻陆地，填海被拒', placeOk('reclaim', seaFar) === false);
 
 const reclaimed = findTile(function (t) {
-  return t.terrain === 'grass' && t !== grass && t !== zoneTile && t !== bldTile;
+  return t.terrain === 'grass' && t !== grass && t !== bldTile;
 });
 reclaimed.terrain = 'reclaimed';
 check('填海地（已是陆地）不能再次填海', placeOk('reclaim', reclaimed) === false);
@@ -129,12 +121,12 @@ let noSelectSafe = true;
 try { G.demolishSelected(); } catch (e) { noSelectSafe = false; }
 check('无选中地块时拆除安全空转', noSelectSafe);
 
-const empty = findTile(function (t) { return t.terrain === 'grass' && !t.road && !t.zone && !t.building; });
+const empty = findTile(function (t) { return t.terrain === 'grass' && !t.road && !t.building; });
 const moneyBeforeEmpty = st.money;
 G.select(empty);
 G.demolishSelected();
 check('空地拆除为无操作：地块与金库不变',
-  !empty.road && !empty.zone && !empty.building && st.money === moneyBeforeEmpty);
+  !empty.road && !empty.building && st.money === moneyBeforeEmpty);
 
 const hall = CM.tileAt(st, st.hall.x, st.hall.y);
 const moneyBeforeHall = st.money;
@@ -163,14 +155,16 @@ G.demolishSelected();
 check('经营模式拆公共设施：建筑清除且按造价 40% 退款',
   !windTile.building && st.money === moneyBeforeWind + windRefund, '退款=' + windRefund);
 
-const zoneOnly = findTile(function (t) {
+const resTile = findTile(function (t) {
   return t.terrain === 'grass' && !t.road && !t.building && t !== roadTile && t !== windTile && t !== hall;
 });
-zoneOnly.zone = 'R';
-const moneyBeforeZone = st.money;
-G.select(zoneOnly);
+resTile.building = { kind: 'R1', active: true, idle: 0 };
+const resRefund = Math.round(CM.RES.R1.cost * CM.COST.refund);
+const moneyBeforeRes = st.money;
+G.select(resTile);
 G.demolishSelected();
-check('拆区划仅清除标记、不产生退款', zoneOnly.zone === null && st.money === moneyBeforeZone);
+check('经营模式拆私营建筑：建筑清除且按造价 40% 退款',
+  !resTile.building && st.money === moneyBeforeRes + resRefund, '退款=' + resRefund);
 
 /* 沙盒模式：资金无限，拆除也不发生退款 */
 start('sandbox', '20261115');

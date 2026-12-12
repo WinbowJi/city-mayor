@@ -56,7 +56,7 @@ const nonEmpty = function (v) { return typeof v === 'string' && v.trim().length 
 const SVC_KEYS = ['water', 'power', 'police', 'fire', 'school', 'health', 'culture', 'park', 'waste'];
 const TERRAIN_KEYS = ['grass', 'forest', 'hill', 'beach', 'reclaimed', 'sea'];
 const ZONE_KEYS = ['R', 'C', 'I'];
-const TUT_KEYS = ['clear', 'road', 'zone', 'util', 'jobs', 'layer'];
+const TUT_KEYS = ['clear', 'road', 'build', 'util', 'jobs', 'layer'];
 
 function runSuite(CM, tag) {
   const p = function (s) { return '[' + tag + '] ' + s; };

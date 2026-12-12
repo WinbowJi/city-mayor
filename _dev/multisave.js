@@ -113,5 +113,27 @@ check('导入生成新 id', typeof imported === 'string' && imported.indexOf('m_
 check('导入档可读且进度正确', G.loadGame(imported) && G.state.day === 120);
 check('导入档在列表中', G.listSaves().some(function (s) { return s.name === '导入的城'; }));
 
+/* 10. 旧区划存档迁移：空区划落成 1 档建筑，已有建筑保留并清掉区划标记 */
+(function zoneMigration() {
+  const st = freshState(50);
+  st.tiles = map.tiles.map(function (t) { return Object.assign({}, t); });
+  const land = st.tiles.filter(function (t) { return t.terrain !== 'sea' && !t.road && !t.building; });
+  land[0].cleared = true; land[0].zone = 'R';
+  land[1].cleared = true; land[1].zone = 'C';
+  land[2].cleared = true; land[2].zone = 'I';
+  land[2].building = { kind: 'I2', active: true, idle: 0 };
+  const id = 'migrationzone';
+  mem.set('cm_save_' + id, JSON.stringify({ v: 4, data: st }));
+  const idx = JSON.parse(mem.get('cm_save_index_v2') || '[]');
+  idx.push({ id: id, name: '旧区划城', at: Date.now() });
+  mem.set('cm_save_index_v2', JSON.stringify(idx.slice(0, 200)));
+  check('旧区划存档可载入', G.loadGame(id) === true);
+  check('空区划迁移成对应 1 档建筑',
+    G.state.tiles.some(function (t) { return t.building && t.building.kind === 'R1'; }) &&
+    G.state.tiles.some(function (t) { return t.building && t.building.kind === 'C1'; }));
+  check('迁移后所有 zone 标记已清空', G.state.tiles.every(function (t) { return !t.zone; }));
+  check('迁移保留已有建筑', G.state.tiles.some(function (t) { return t.building && t.building.kind === 'I2'; }));
+})();
+
 if (failures) { console.log('\n回归失败 ' + failures + ' 项'); process.exit(1); }
 console.log('\n全部通过：多命名存档的建/读/覆盖/改名/删除/旧档迁移/导入均正常');

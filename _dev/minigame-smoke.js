@@ -131,7 +131,7 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   R.frame(G.state, 16);
   ok('HUD 画出速度按钮（暂停/1×…16×）', [0, 1, 2, 4, 8, 16].every(function (v) { return !!btn('speed-' + v); }));
   ok('HUD 画出七种工具按钮',
-    ['select', 'clear', 'road', 'R', 'C', 'I', 'reclaim'].every(function (id) { return !!btn('tool-' + id); }));
+    ['select', 'clear', 'road', 'R1', 'C1', 'I1', 'reclaim'].every(function (id) { return !!btn('tool-' + id); }));
   const savesBtn = btn('saves');
   ok('HUD 画出存档按钮且命中盒可点', !!savesBtn && ui.hit(center(savesBtn).x, center(savesBtn).y) === savesBtn);
   const speed0 = btn('speed-0');

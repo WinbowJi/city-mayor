@@ -154,18 +154,21 @@ for (let i = 0; i < 360; i++) CM1.sim.tick(city);
 saneScalars(city, '微型城市连推一整年');
 check('长期高失业下满意度被钳在合法区间且人口不出现负值', city.pop >= 0 && city.satisfaction >= 0);
 
-/* ---------- 4. 私营开发：Math.random=0 时达标地块当天盖楼 ---------- */
+/* ---------- 4. 私营建筑：直接建成即 active，sim 不再生楼/自动升级 ---------- */
 const CM0 = loadCM(0);
 const dev = utilCity(CM0);
 const zt = CM0.tileAt(dev, 4, 2);     // 邻接北路 (3,2)，水电半径内
 zt.cleared = true;
-zt.zone = 'R';
+zt.building = { kind: 'R1', active: true, idle: 0 };
 CM0.sim.tick(dev);
 const zb = CM0.tileAt(dev, 4, 2).building;
-check('达标住宅地块一个 tick 内长出 R 系住宅楼', !!zb && CM0.ZONE_LEVELS.R.indexOf(zb.kind) >= 0, zb && zb.kind);
-check('新楼当帧即 active 并计入住宅容量',
-  zb && zb.active === true && dev.capacity === CM0.RES[zb.kind].cap && dev.summary.resN === 1);
-check('未划区地块不会被开发商误建', dev.tiles.filter(function (t) { return t.building && CM0.RES[t.building.kind]; }).length === 1);
+check('直接建成的 R1 一个 tick 后保留且 active', !!zb && zb.kind === 'R1' && zb.active === true, zb && zb.kind);
+check('R1 计入住宅容量 12 户',
+  dev.capacity === CM0.RES.R1.cap && dev.summary.resN === 1);
+check('空地块不会被 sim 自动盖楼', dev.tiles.filter(function (t) { return t.building && CM0.RES[t.building.kind]; }).length === 1);
+for (let i = 0; i < 360; i++) CM0.sim.tick(dev);
+check('长期推进后 R1 不会被自动升级或消失', CM0.tileAt(dev, 4, 2).building &&
+  CM0.tileAt(dev, 4, 2).building.kind === 'R1');
 
 /* ---------- 5. 荒废：长期不通路的私营建筑 180 天后拆除 ---------- */
 const idle = baseState(CM1, 5, 5);

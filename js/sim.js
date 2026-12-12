@@ -193,7 +193,7 @@
       if (t.coast) v += 16;
       if (t.terrain === 'beach') v += 4;
       t.value = Math.round(CM.clamp(v, 6, 180));
-      if (t.cleared || t.road || t.zone || t.building) { polSum += t.pollution; polN++; }
+      if (t.cleared || t.road || t.building) { polSum += t.pollution; polN++; }
     }
     st.pollution = polN ? Math.round(CM.clamp(polSum / polN, 0, 100)) : 0;
 
@@ -268,60 +268,18 @@
     st.pop = Math.max(0, st.pop);
   }
 
-  /* ---------- 私营开发与升级 ---------- */
+  /* ---------- 私营建筑维护（直接建造后不再有开发商生楼/自动升级） ---------- */
   function development(st) {
-    const rnd = Math.random;
     const tiles = st.tiles;
-    const sat = st.satisfaction;
-
     for (let i = 0; i < tiles.length; i++) {
       const t = tiles[i];
       const b = t.building;
-
-      if (b) {
-        const d = CM.RES[b.kind];
-        if (!d) continue;
-        if (!b.active) {
-          b.idle = (b.idle || 0) + 1;
-          if (b.idle > 180) t.building = null;   // 长期停摆 → 荒废
-          continue;
-        }
+      if (!b || !CM.RES[b.kind]) continue;
+      if (!b.active) {
+        b.idle = (b.idle || 0) + 1;
+        if (b.idle > 180) t.building = null;   // 长期停摆 → 荒废
+      } else {
         b.idle = 0;
-        if (d.level < 3 && CM.ZONE_LEVELS[d.zone][d.level]) {
-          let p = 0;
-          if (t.value > 45 && sat > 52) p = 0.0008;
-          if (t.value > 72 && sat > 62) p = 0.0017;
-          if (t.value > 98 && sat > 72) p = 0.0028;
-          if (p > 0 && rnd() < p) {
-            t.building = { kind: CM.ZONE_LEVELS[d.zone][d.level], active: true, idle: 0 };
-          }
-        }
-        continue;
-      }
-
-      if (!t.zone || !t.cleared || t.road || t.terrain === 'sea') continue;
-      if (!t.cov.water || !t.cov.power) continue;
-
-      let acc = false;
-      for (let k = 0; k < 4; k++) {
-        const o = CM.tileAt(st, t.x + DIRS[k][0], t.y + DIRS[k][1]);
-        if (o && o.road && o.roadConn) { acc = true; break; }
-      }
-      if (!acc) continue;
-
-      const z = t.zone;
-      const dem = z === 'R' ? st.demandR : z === 'C' ? st.demandC : st.demandI;
-      if (dem < 0.14) continue;
-
-      let sc = 0;
-      for (const k in t.cov) if (t.cov[k]) sc++;
-      const q = 0.42 + 0.58 * (sc / 8);
-      if (rnd() < dem * 0.018 * q) {
-        let lvl = 1;
-        if (t.value > 50 && rnd() < 0.5) lvl = 2;
-        if (t.value > 76 && sat > 60 && rnd() < 0.4) lvl = 3;
-        const kind = CM.ZONE_LEVELS[z][lvl - 1];
-        t.building = { kind: kind, active: true, idle: 0 };
       }
     }
   }

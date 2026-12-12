@@ -3,7 +3,9 @@ const { CM } = require('./cm.js');
 (function (CM) {
   'use strict';
 
-  const PAINT_TOOLS = { clear: 1, road: 1, R: 1, C: 1, I: 1, reclaim: 1 };
+  const RES_KEYS = Object.keys(CM.RES);
+  const PAINT_TOOLS = { clear: 1, road: 1, reclaim: 1 };
+  RES_KEYS.forEach(function (k) { PAINT_TOOLS[k] = 1; });
 
   const store = {
     mem: {},
@@ -143,7 +145,7 @@ const { CM } = require('./cm.js');
     if (tool === 'select') return { ok: false };
     if (tool === 'demolish') {
       if (t.building && t.building.kind === 'cityhall') return { ok: false, reason: '市政厅不可拆除。' };
-      if (!t.building && !t.road && !t.zone) return { ok: false, reason: '这里没有可拆除的东西。' };
+      if (!t.building && !t.road) return { ok: false, reason: '这里没有可拆除的东西。' };
       return { ok: true, cost: 0 };
     }
     /* 海域：只能填海造陆 */
@@ -166,14 +168,10 @@ const { CM } = require('./cm.js');
       if (t.road) return { ok: false, reason: '这里已经是道路。' };
       return { ok: true, cost: clearCost + CM.COST.road };
     }
-    if (CM.ZONES[tool]) {
-      if (t.road) return { ok: false, reason: '道路上不能划区。' };
-      if (t.zone === tool) return { ok: false, reason: '这里已经划为同类区域。' };
-      return { ok: true, cost: clearCost + CM.COST.zone };
-    }
-    if (CM.PUB[tool]) {
+    if (CM.RES[tool] || CM.PUB[tool]) {
       if (t.road) return { ok: false, reason: '道路上不能建造。' };
-      return { ok: true, cost: clearCost + CM.PUB[tool].cost };
+      const def = CM.RES[tool] || CM.PUB[tool];
+      return { ok: true, cost: clearCost + def.cost };
     }
     return { ok: false };
   }
@@ -185,8 +183,7 @@ const { CM } = require('./cm.js');
     if (tool === 'clear') kind = 'clear';
     else if (tool === 'road') kind = 'road';
     else if (tool === 'reclaim') kind = 'reclaim';
-    else if (CM.ZONES[tool]) { kind = 'zone'; def = tool; }
-    else if (CM.PUB[tool]) { kind = 'building'; def = tool; }
+    else if (CM.RES[tool] || CM.PUB[tool]) { kind = 'building'; def = tool; }
     else return null;
     const chk = canPlace(st, st.hover, tool);
     return { tile: st.hover, kind: kind, def: def, ok: chk.ok };
@@ -214,8 +211,6 @@ const { CM } = require('./cm.js');
       } else if (t.road) {
         t.road = false;
         if (st.mode !== 'sandbox') st.money += Math.round(CM.COST.road * CM.COST.refund);
-      } else if (t.zone) {
-        t.zone = null;
       }
     } else if (tool === 'clear') {
       if (!t.cleared) { t.cleared = true; st.tut.cleared++; }
@@ -223,10 +218,7 @@ const { CM } = require('./cm.js');
       if (!t.cleared) { t.cleared = true; st.tut.cleared++; }
       t.road = true;
       t.zone = null;
-    } else if (CM.ZONES[tool]) {
-      if (!t.cleared) { t.cleared = true; st.tut.cleared++; }
-      t.zone = tool;
-    } else if (CM.PUB[tool]) {
+    } else if (CM.RES[tool] || CM.PUB[tool]) {
       if (!t.cleared) { t.cleared = true; st.tut.cleared++; }
       t.zone = null;
       t.building = { kind: tool, active: true, idle: 0 };
@@ -264,9 +256,9 @@ const { CM } = require('./cm.js');
       else if (step === 1) {
         for (let i = 0; i < st.tiles.length; i++) if (st.tiles[i].road && st.tiles[i].roadConn) { ok = true; break; }
       } else if (step === 2) {
-        let z = 0;
-        for (let i = 0; i < st.tiles.length; i++) if (st.tiles[i].zone) z++;
-        ok = z >= 4;
+        let b = 0;
+        for (let i = 0; i < st.tiles.length; i++) if (CM.RES[st.tiles[i].building && st.tiles[i].building.kind]) b++;
+        ok = b >= 4;
       } else if (step === 3) {
         let w = false, p = false;
         for (let i = 0; i < st.tiles.length; i++) {
@@ -279,7 +271,10 @@ const { CM } = require('./cm.js');
         ok = w && p;
       } else if (step === 4) {
         let c = 0;
-        for (let i = 0; i < st.tiles.length; i++) if (st.tiles[i].zone === 'C') c++;
+        for (let i = 0; i < st.tiles.length; i++) {
+          const k = st.tiles[i].building && st.tiles[i].building.kind;
+          if (k && CM.RES[k] && CM.RES[k].zone === 'C') c++;
+        }
         ok = c >= 2;
       } else if (step === 5) {
         ok = st.tut.sawLayer;
@@ -645,6 +640,20 @@ const { CM } = require('./cm.js');
     return writeIndex(idx);
   };
 
+  /* 旧存档迁移：把住宅/商业/工业区划换算成对应 1 档建筑；已有建筑的地块只清掉区划标记 */
+  function migrateZones(st) {
+    if (!st || !Array.isArray(st.tiles)) return;
+    for (let i = 0; i < st.tiles.length; i++) {
+      const t = st.tiles[i];
+      if (!t || !t.zone) continue;
+      if (!t.building && CM.ZONE_LEVELS[t.zone]) {
+        t.cleared = true;
+        t.building = { kind: CM.ZONE_LEVELS[t.zone][0], active: true, idle: 0 };
+      }
+      t.zone = null;
+    }
+  }
+
   G.loadGame = function (id) {
     const raw = store.get(key(id));
     if (!raw) return false;
@@ -660,6 +669,7 @@ const { CM } = require('./cm.js');
     st.speed = typeof st.speed === 'number' ? st.speed : 1;
     if (st.bgRun == null) st.bgRun = G.getBgPref();
     delete st.selectedIdx;
+    migrateZones(st);
 
     if (G.state && G.worldId && G.worldId !== id) G.saveCurrent();
     G.state = st;
@@ -731,6 +741,7 @@ const { CM } = require('./cm.js');
     if (typeof st.satisfaction !== 'number' || !isFinite(st.satisfaction)) st.satisfaction = 58;
     /* 种子只用于展示/分享；导入包里的超长字符串会撑爆描述与本地存储，截到 16 字并去空白 */
     if (st.seed != null) st.seed = String(st.seed).trim().slice(0, 16) || '—';
+    migrateZones(st);
     return { ok: true, st: st };
   };
 
@@ -816,10 +827,6 @@ const { CM } = require('./cm.js');
       const t = land(x, y);
       if (t && !t.building) { clearAt(x, y); t.road = true; t.zone = null; }
     }
-    function zone(x, y, z) {
-      const t = land(x, y);
-      if (t && !t.building && !t.road) { clearAt(x, y); t.zone = z; }
-    }
     function build(x, y, kind) {
       const t = land(x, y);
       if (t && !t.road) { clearAt(x, y); t.zone = null; t.building = { kind: kind, active: true, idle: 0 }; }
@@ -833,7 +840,7 @@ const { CM } = require('./cm.js');
           for (let dx = -d; dx <= d; dx++) {
             if (Math.abs(dx) + Math.abs(dy) !== d) continue;
             const t = land(cx0 + dx, cy0 + dy);
-            if (!t || t.building || t.road || t.zone || t.terrain === 'beach') continue;
+            if (!t || t.building || t.road || t.terrain === 'beach') continue;
             clearAt(cx0 + dx, cy0 + dy);
             t.building = { kind: kind, active: true, idle: 0 };
             return t;
@@ -868,10 +875,10 @@ const { CM } = require('./cm.js');
     buildNear(cx - 2, cy + 6, 'wind');
     buildNear(cx + 2, cy + 6, 'waterSmall');
 
-    /* 区划 */
-    for (x = cx - 5; x <= cx + 5; x++) { zone(x, cy - 2, 'R'); zone(x, cy - 1, 'R'); }
-    for (x = cx - 5; x <= cx + 5; x++) { zone(x, cy + 2, 'C'); zone(x, cy + 3, 'C'); }
-    for (x = cx - 5; x <= cx - 1; x++) { zone(x, cy + 4, 'I'); }
+    /* 私营建筑：直接落成，混合档次让演示城市更自然 */
+    for (x = cx - 5; x <= cx + 5; x++) { build(x, cy - 2, x % 2 ? 'R2' : 'R1'); build(x, cy - 1, 'R1'); }
+    for (x = cx - 5; x <= cx + 5; x++) { build(x, cy + 2, 'C1'); build(x, cy + 3, x % 3 ? 'C2' : 'C1'); }
+    for (x = cx - 5; x <= cx - 1; x++) { build(x, cy + 4, x % 2 ? 'I2' : 'I1'); }
 
     /* 演示：在岛边填出一块新地 */
     let reclaimDemo = 0;

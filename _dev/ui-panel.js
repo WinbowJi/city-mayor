@@ -225,11 +225,12 @@ html = selectInfo(st3, farRoad);
 check('孤岛远路显示未连通', html.indexOf('未连通市政厅') >= 0);
 check('道路面板带拆除按钮', html.indexOf('data-act="demolish"') >= 0);
 
-/* 5f. 区划待开发 */
-const zoneT = findTile(st3, function (t) { return t.terrain === 'grass' && !t.building && !t.road && !t.zone; });
-zoneT.cleared = true; zoneT.zone = 'R';
-html = selectInfo(st3, zoneT);
-check('住宅区划标题含名称与待开发', html.indexOf(CM.ZONES.R.name) >= 0 && html.indexOf('待开发') >= 0);
+/* 5f. 已开垦空地：显示地形与开垦状态，无拆除按钮 */
+const emptyT = findTile(st3, function (t) { return t.terrain === 'grass' && !t.building && !t.road && !t.zone; });
+emptyT.cleared = true; emptyT.zone = null; emptyT.building = null;
+html = selectInfo(st3, emptyT);
+check('已开垦空地标题含地形与已开垦', html.indexOf(CM.TERRAIN.grass.name) >= 0 && html.indexOf('已开垦') >= 0);
+check('空地面板无拆除按钮', html.indexOf('data-act="demolish"') < 0);
 
 /* 5g. 私营建筑：停摆三原因 / 运转 / 等级 / 容量 / SVC 九徽章 / 拆除 */
 const bT = findTile(st3, function (t) { return t.terrain === 'grass' && !t.building && !t.road && !t.zone; });

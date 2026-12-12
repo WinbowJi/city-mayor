@@ -826,24 +826,6 @@
     dPath(c, cx, cy, HW + 0.2, HD + 0.1);
     c.stroke();
 
-    if (t.zone) {
-      const z = CM.ZONES[t.zone];
-      fillDiamond(c, cx, cy, HW * 0.94, HD * 0.94, CM.rgba(z.color, 0.33));
-      c.setLineDash([7, 5]);
-      c.strokeStyle = CM.rgba(z.color, 0.95);
-      c.lineWidth = 1.8;
-      dPath(c, cx, cy, HW * 0.9, HD * 0.9);
-      c.stroke();
-      c.setLineDash([]);
-      c.font = '700 11px "Microsoft YaHei",sans-serif';
-      c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.lineWidth = 2.6;
-      c.strokeStyle = 'rgba(10,25,20,.45)';
-      c.strokeText(z.letter, cx, cy);
-      c.fillStyle = '#ffffff';
-      c.fillText(z.letter, cx, cy);
-    }
-
     if (t.road) {
       fillDiamond(c, cx, cy, HW * 0.96, HD * 0.96, '#565c64');
       const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -1175,8 +1157,6 @@
     c.save();
     if (g.kind === 'building') {
       drawBuilding(c, { x: t.x, y: t.y, building: { kind: g.def, active: true } }, { alpha: 0.62 });
-    } else if (g.kind === 'zone') {
-      fillDiamond(c, cx, cy, HW * 0.9, HD * 0.9, CM.rgba(CM.ZONES[g.def].color, 0.4));
     } else if (g.kind === 'road') {
       fillDiamond(c, cx, cy, HW * 0.94, HD * 0.94, 'rgba(90,96,104,.85)');
     } else if (g.kind === 'clear') {
@@ -1218,7 +1198,7 @@
     for (let i = 0; i < R.order.length; i++) {
       const t = st.tiles[R.order[i]];
       const cx = (t.x - t.y) * HW, cy = (t.x + t.y) * HD;
-      const developed = !!(t.cleared || t.building || t.road || t.zone);
+      const developed = !!(t.cleared || t.building || t.road);
       let col = null;
       if (mode === 'pollution') {
         if (t.terrain === 'sea') continue;
@@ -1515,14 +1495,7 @@
       baseDiamond('rgba(200,120,110,.25)');
       c.strokeStyle = '#e0675f'; c.lineWidth = 3.4;
       c.beginPath(); c.moveTo(-9, -9); c.lineTo(9, 9); c.moveTo(9, -9); c.lineTo(-9, 9); c.stroke();
-    } else if (CM.ZONES[key]) {
-      const z = CM.ZONES[key];
-      fillDiamond(c, 0, 0, HW, HD, CM.rgba(z.color, 0.35));
-      c.strokeStyle = CM.rgba(z.color, 0.9); c.lineWidth = 2;
-      dPath(c, 0, 0, HW * 0.92, HD * 0.92); c.stroke();
-      const map = { R: 'R1', C: 'C1', I: 'I1' };
-      drawBuilding(c, { x: 0, y: 0, building: { kind: map[key], active: true } }, { alpha: 0.95 });
-    } else if (CM.PUB[key]) {
+    } else if (CM.RES[key] || CM.PUB[key]) {
       baseDiamond('rgba(160,185,120,.28)');
       drawBuilding(c, { x: 0, y: 0, building: { kind: key, active: true } }, { alpha: 1 });
     }

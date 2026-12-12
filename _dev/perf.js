@@ -86,7 +86,7 @@ function httpJson(url) {
         for(let y=2;y<st.H-2;y++)for(let x=2;x<st.W-2;x++){const t=CM.tileAt(st,x,y);
           if(!t||t.terrain==='sea'||t.road||t.building)continue;
           if(Math.abs(x-cx)+Math.abs(y-cy)>14)continue;
-          t.cleared=true; t.zone=(y<cy?'R':'C');}
+          t.cleared=true; t.building={kind:y<cy?'R1':'C1',active:true,idle:0};}
         CM.sim.recompute(st); for(let i=0;i<200;i++)CM.sim.tick(st);
         CM.renderer.markTerrain(); CM.ui.refresh(st);})()`);
       await sleep(500);
@@ -95,7 +95,7 @@ function httpJson(url) {
         w:st.W,h:st.H,tiles:st.tiles.length,
         buildings:st.tiles.filter(t=>t.building).length,
         roads:st.tiles.filter(t=>t.road).length,
-        zones:st.tiles.filter(t=>t.zone).length,
+        privateB:st.tiles.filter(t=>t.building&&CM.RES[t.building.kind]).length,
         pop:Math.round(st.pop)};})()`);
 
       await js('CM.PROFILE = true; CM.renderer.stats = {};');

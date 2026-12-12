@@ -29,7 +29,15 @@ const roadAdj = (t) => DIRS.some(([dx, dy]) => { const o = T(t.x + dx, t.y + dy)
 
 function clear(t) { if (!land(t) || t.cleared) return false; t.cleared = true; spent += CM.TERRAIN[t.terrain].clearCost; return true; }
 function road(t) { if (!land(t) || t.road || t.building) return false; clear(t); t.road = true; t.zone = null; spent += CM.COST.road; return true; }
-function zone(t, z) { if (!land(t) || t.road || t.building) return false; clear(t); t.zone = z; spent += CM.COST.zone; return true; }
+function res(t, z) {
+  if (!land(t) || t.road || t.building) return false;
+  clear(t);
+  const kind = z === 'C' ? 'C1' : (z === 'I' ? 'I1' : 'R1');
+  t.zone = null;
+  t.building = { kind: kind, active: true, idle: 0 };
+  spent += CM.RES[kind].cost;
+  return true;
+}
 function build(t, k) { if (!land(t) || t.road || t.building) return false; clear(t); t.zone = null; t.building = { kind: k, active: true, idle: 0 }; spent += CM.PUB[k].cost; return true; }
 
 /* 在陆地中轴上铺两条横街 + 连接 */
@@ -64,22 +72,22 @@ placeNear(cx + 4, cy - 4, ['power', 'school'], 6);
 placeNear(cx - 6, cy + 3, ['police', 'park'], 6);
 placeNear(cx + 6, cy + 3, ['fire', 'clinic'], 6);
 
-/* 区划：沿街两侧 */
+/* 私营建筑：沿街两侧直接建成 */
 let zc = 0;
 for (const yy of [cy - 3, cy + 1, cy + 5]) {
   for (let x = cx - 9; x <= cx + 9; x++) {
     for (const dy of [-1, 1]) {
       const t = T(x, yy + dy);
-      if (!land(t) || t.road || t.building || t.zone) continue;
+      if (!land(t) || t.road || t.building) continue;
       if (!roadAdj(t)) continue;
       const z = (yy === cy + 1 && dy === 1) ? 'C' : (yy === cy + 5 ? 'I' : 'R');
-      zone(t, z); zc++;
+      res(t, z); zc++;
     }
   }
 }
 CM.sim.recompute(st);
 st.money -= spent;
-console.log('初始建设：花', spent, '元，剩', Math.round(st.money), '| 区划', zc, '格');
+console.log('初始建设：花', spent, '元，剩', Math.round(st.money), '| 私营建筑', zc, '栋');
 
 const rows = [];
 function expand(round) {
@@ -124,7 +132,6 @@ for (let y = 0; y < H; y++) {
     else ch = '.';
     if (t.cleared) ch = ',';
     if (t.road) ch = '#';
-    if (t.zone) ch = t.zone.toLowerCase();
     if (t.building) ch = t.building.kind === 'cityhall' ? 'H' : (CM.RES[t.building.kind] ? t.building.kind[0] : '*');
     line += ch;
   }

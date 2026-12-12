@@ -129,19 +129,19 @@ function httpJson(url) {
     await mouse('window', 'mouseup', outside.x, outside.y);
     check('松开后画笔拖拽状态已清理', await js('CM.game.drag===null'));
 
-    /* 2. 区划工具再来一轮，确认异常后刷地能力恢复、同样不报错 */
+    /* 2. 私营建筑工具再来一轮，确认异常后刷地能力恢复、同样不报错 */
     const tile2 = await js(`(()=>{
       const st=CM.game.state;
-      const t=st.tiles.find(x=>x.terrain!=='sea'&&!x.building&&!x.road&&!x.zone);
+      const t=st.tiles.find(x=>x.terrain!=='sea'&&!x.building&&!x.road);
       const s=CM.renderer.tileScreen(t.x,t.y);
       return {x:t.x,y:t.y,s};
     })()`);
-    await js("document.querySelector('[data-tool=\"R\"]').click()");
+    await js("document.querySelector('[data-tool=\"R1\"]').click()");
     await mouse('CM.renderer.canvas', 'mousedown', tile2.s.x, tile2.s.y);
     await mouse('window', 'mousemove', outside.x, outside.y);
     await mouse('window', 'mouseup', outside.x, outside.y);
-    check('区划拖出网格后无脚本异常', (await js('window.__errs.length')) === 0, await js('JSON.stringify(window.__errs)'));
-    check('第二块地刷地照常生效', await js('CM.tileAt(CM.game.state,' + tile2.x + ',' + tile2.y + ').zone==="R"'));
+    check('建筑拖出网格后无脚本异常', (await js('window.__errs.length')) === 0, await js('JSON.stringify(window.__errs)'));
+    check('第二块地刷地照常生效', await js('CM.tileAt(CM.game.state,' + tile2.x + ',' + tile2.y + ').building&&CM.tileAt(CM.game.state,' + tile2.x + ',' + tile2.y + ').building.kind==="R1"'));
 
     check('CDP 层面无 exceptionThrown / console error', errors.length === 0, errors.join(' | '));
 

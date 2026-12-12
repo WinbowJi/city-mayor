@@ -47,30 +47,37 @@
     I: { key: 'I', name: '工业区', color: '#f2b95c', letter: '工', desc: '工业区。按需求自建：小型工厂 → 物流仓库 → 重工业园区，污染随之上升。' }
   };
 
-  /* ---------- 私营建筑（玩家只划区，开发商自建） ---------- */
-  /* level: 1 低 2 中 3 高；cap=居住容量；jobs=岗位；pol=污染 */
+  /* ---------- 私营建筑（玩家直接选建筑、即时建成） ---------- */
+  /* level: 1 低 2 中 3 高；cost=建造造价（另收开荒费）；cap=居住容量；jobs=岗位；pol=污染 */
   CM.RES = {
-    R1: { key: 'R1', name: '低层住宅楼', zone: 'R', level: 1, h: 18, cap: 12, color: '#e6d2b4', roof: '#b4583f', style: 'house',
+    R1: { key: 'R1', name: '低层住宅楼', zone: 'R', level: 1, h: 18, cap: 12, cost: 800,  color: '#e6d2b4', roof: '#b4583f', style: 'house',
           desc: '3～4 层的砖混住宅，住 12 户。' },
-    R2: { key: 'R2', name: '多层公寓',   zone: 'R', level: 2, h: 34, cap: 36, color: '#e9e1cf', roof: '#8f8371', style: 'walkup',
+    R2: { key: 'R2', name: '多层公寓',   zone: 'R', level: 2, h: 34, cap: 36, cost: 2400, color: '#e9e1cf', roof: '#8f8371', style: 'walkup',
           desc: '7～9 层带电梯的公寓，住 36 户。' },
-    R3: { key: 'R3', name: '高层住宅',   zone: 'R', level: 3, h: 58, cap: 90, color: '#dfe6ea', roof: '#8aa0ae', style: 'tower',
+    R3: { key: 'R3', name: '高层住宅',   zone: 'R', level: 3, h: 58, cap: 90, cost: 6000, color: '#dfe6ea', roof: '#8aa0ae', style: 'tower',
           desc: '20 层以上的高层，住 90 户，需要好地段。' },
-    C1: { key: 'C1', name: '临街商铺',   zone: 'C', level: 1, h: 16, jobs: 7,  color: '#87c0d8', style: 'shop',
+    C1: { key: 'C1', name: '临街商铺',   zone: 'C', level: 1, h: 16, jobs: 7,  cost: 1000, color: '#87c0d8', style: 'shop',
           desc: '沿街两层小店面，提供 7 个岗位。' },
-    C2: { key: 'C2', name: '小型超市',   zone: 'C', level: 2, h: 22, jobs: 18, color: '#9ec9d8', style: 'supermarket',
+    C2: { key: 'C2', name: '小型超市',   zone: 'C', level: 2, h: 22, jobs: 18, cost: 3000, color: '#9ec9d8', style: 'supermarket',
           desc: '带停车位的社区超市，18 个岗位。' },
-    C3: { key: 'C3', name: '大型综合体', zone: 'C', level: 3, h: 50, jobs: 48, color: '#a9c8da', style: 'mall',
+    C3: { key: 'C3', name: '大型综合体', zone: 'C', level: 3, h: 50, jobs: 48, cost: 8000, color: '#a9c8da', style: 'mall',
           desc: '商场＋写字楼，48 个岗位，显著抬高周边地价。' },
-    I1: { key: 'I1', name: '小型工厂',   zone: 'I', level: 1, h: 16, jobs: 14, pol: 6,  color: '#b3a58e', style: 'factory',
+    I1: { key: 'I1', name: '小型工厂',   zone: 'I', level: 1, h: 16, jobs: 14, pol: 6,  cost: 1200, color: '#b3a58e', style: 'factory',
           desc: '机械加工小厂，14 个岗位，有烟尘。' },
-    I2: { key: 'I2', name: '物流仓库',   zone: 'I', level: 2, h: 14, jobs: 24, pol: 3,  color: '#b0a190', style: 'warehouse',
+    I2: { key: 'I2', name: '物流仓库',   zone: 'I', level: 2, h: 14, jobs: 24, pol: 3,  cost: 3500, color: '#b0a190', style: 'warehouse',
           desc: '仓储与分拣中心，24 个岗位，污染不大但货车多。' },
-    I3: { key: 'I3', name: '重工业园区', zone: 'I', level: 3, h: 24, jobs: 52, pol: 18, color: '#a4967f', style: 'factory2',
+    I3: { key: 'I3', name: '重工业园区', zone: 'I', level: 3, h: 24, jobs: 52, pol: 18, cost: 9000, color: '#a4967f', style: 'factory2',
           desc: '冶炼与化工，52 个岗位，污染很重。' }
   };
 
   CM.ZONE_LEVELS = { R: ['R1', 'R2', 'R3'], C: ['C1', 'C2', 'C3'], I: ['I1', 'I2', 'I3'] };
+
+  /* 工具栏分组（与 PUB_GROUPS 同一渲染方式） */
+  CM.RES_GROUPS = [
+    { name: '住宅建筑', items: ['R1', 'R2', 'R3'] },
+    { name: '商业建筑', items: ['C1', 'C2', 'C3'] },
+    { name: '工业建筑', items: ['I1', 'I2', 'I3'] }
+  ];
 
   /* ---------- 公共设施（玩家直接建造） ---------- */
   CM.PUB = {
@@ -151,9 +158,9 @@
   CM.TUTORIAL = [
     { key: 'clear', text: '用左栏「<em>开荒</em>」清出至少 3 块地' },
     { key: 'road',  text: '用「<em>道路</em>」把地块连到<em>市政厅</em>' },
-    { key: 'zone',  text: '划一片「<em>住宅区</em>」，开发商自己会盖楼' },
+    { key: 'build', text: '选「<em>低层住宅楼</em>」直接建 4 栋，建筑即时建成' },
     { key: 'util',  text: '建<em>小型水站</em>与<em>风力发电机</em>，没有水电房子不会有人住' },
-    { key: 'jobs',  text: '划一片「<em>商业区</em>」：居民要有工作，城市才有税收' },
+    { key: 'jobs',  text: '建 2 栋<em>临街商铺</em>：居民要有工作，城市才有税收' },
     { key: 'layer', text: '点底部「<em>服务覆盖</em>」图层，检查哪里还有缺口' }
   ];
 

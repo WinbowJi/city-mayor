@@ -92,15 +92,17 @@ check('市政厅邻格道路 roadConn=true', near.roadConn === true);
 G.tutCheck();
 check('道路连通后推进到第 2 步', st.tut.step === 2);
 
-/* ---------- 4. 第 2 步：至少 4 块区划 ---------- */
+/* ---------- 4. 第 2 步：至少 4 栋私营建筑 ---------- */
 const rTiles = freeLand(st).slice(0, 4);
-check('测试夹具能划出 4 块住宅用地', rTiles.length === 4);
-rTiles.slice(0, 3).forEach(function (t) { t.zone = 'R'; });
+check('测试夹具能找到 4 块可建住宅的陆地', rTiles.length === 4);
+rTiles.slice(0, 3).forEach(function (t) { t.building = { kind: 'R1', active: true, idle: 0 }; });
+CM.sim.recompute(st);
 G.tutCheck();
-check('只有 3 块区划时停在第 2 步', st.tut.step === 2);
-rTiles[3].zone = 'R';
+check('只有 3 栋建筑时停在第 2 步', st.tut.step === 2);
+rTiles[3].building = { kind: 'R2', active: true, idle: 0 };
+CM.sim.recompute(st);
 G.tutCheck();
-check('满 4 块区划推进到第 3 步', st.tut.step === 3);
+check('满 4 栋建筑推进到第 3 步', st.tut.step === 3);
 
 /* ---------- 5. 第 3 步：水、电公共服务缺一不可 ---------- */
 const wTile = freeLand(st)[0], pTile = freeLand(st)[1];
@@ -112,15 +114,17 @@ pTile.building = { kind: 'wind', active: true, idle: 0 };
 G.tutCheck();
 check('水电齐备推进到第 4 步', st.tut.step === 4);
 
-/* ---------- 6. 第 4 步：至少 2 块商业区 ---------- */
+/* ---------- 6. 第 4 步：至少 2 栋商业建筑 ---------- */
 const cTiles = freeLand(st).slice(0, 2);
-check('测试夹具能划出 2 块商业用地', cTiles.length === 2);
-cTiles[0].zone = 'C';
+check('测试夹具能找到 2 块可建商业的陆地', cTiles.length === 2);
+cTiles[0].building = { kind: 'C1', active: true, idle: 0 };
+CM.sim.recompute(st);
 G.tutCheck();
-check('只有 1 块商业区停在第 4 步', st.tut.step === 4);
-cTiles[1].zone = 'C';
+check('只有 1 栋商业建筑停在第 4 步', st.tut.step === 4);
+cTiles[1].building = { kind: 'C2', active: true, idle: 0 };
+CM.sim.recompute(st);
 G.tutCheck();
-check('满 2 块商业区推进到第 5 步', st.tut.step === 5);
+check('满 2 栋商业建筑推进到第 5 步', st.tut.step === 5);
 
 /* ---------- 7. 第 5 步：查看过服务图层即完成 ---------- */
 G.tutCheck();
@@ -147,8 +151,8 @@ G.start('sandbox', '31337');
 st = G.state;
 st.tut.cleared = 3;
 hallNeighbor(st).road = true;
-freeLand(st).slice(0, 4).forEach(function (t) { t.zone = 'R'; });
-freeLand(st).slice(0, 2).forEach(function (t) { t.zone = 'C'; });
+freeLand(st).slice(0, 4).forEach(function (t) { t.building = { kind: 'R1', active: true, idle: 0 }; });
+freeLand(st).slice(0, 2).forEach(function (t) { t.building = { kind: 'C1', active: true, idle: 0 }; });
 const b = freeLand(st);
 b[0].building = { kind: 'waterSmall', active: true, idle: 0 };
 b[1].building = { kind: 'wind', active: true, idle: 0 };
