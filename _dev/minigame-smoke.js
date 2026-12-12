@@ -464,6 +464,16 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   cleanupModal.success({ confirm: true });
   ok('确认清理后损坏条目消失', !G.listSaves().some(function (s) { return s.id === 'bad-1'; }));
 
+  /* 320px 极窄屏：两行底栏仍全部落在画布内 */
+  const stub = { mode: 'manage', day: 1, money: 1000, pop: 0, tool: 'select', speed: 1 };
+  ui.drawHud(makeCtx(), 320, 568, stub, null, {
+    speed: function () { }, tool: function () { }, saves: function () { }
+  });
+  const narrowBtns = ui.btns.filter(function (b) { return b.id.indexOf('tool-') === 0; });
+  ok('320px 极窄屏七种工具按钮全部在画布内',
+    narrowBtns.every(function (b) { return b.x >= 0 && b.x + b.w <= 320 && b.y >= 0 && b.y + b.h <= 568; }) &&
+    btn('tool-R1').y > btn('tool-select').y);
+
   env.destroy();
   console.log(failures ? '\n失败 ' + failures + ' / ' + total + ' 项' : '\n小游戏壳无头冒烟全部通过：' + total + ' 项断言');
   process.exit(failures ? 1 : 0);
