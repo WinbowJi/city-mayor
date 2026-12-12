@@ -103,7 +103,7 @@
     };
     U.els.speedInput.addEventListener('change', applyCustomSpeed);
     U.els.speedInput.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') { e.preventDefault(); applyCustomSpeed(); U.els.speedInput.blur(); }
+      if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); applyCustomSpeed(); U.els.speedInput.blur(); }
     });
     CM.$('#btnCustomSpeed').addEventListener('click', function () {
       U.els.speedInput.classList.remove('hidden');
@@ -427,7 +427,7 @@
     CM.$('#askOk', U.els.modalRoot).addEventListener('click', done);
     CM.$('#askCancel', U.els.modalRoot).addEventListener('click', function () { U.closeModal(); });
     inp.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') done();
+      if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) done();
       if (e.key === 'Escape') U.closeModal();
     });
   };

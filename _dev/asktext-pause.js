@@ -124,6 +124,8 @@ function httpJson(url) {
     await js('CM.ui.showSave(CM.game.state)');
     await js("CM.$('[data-rename]', CM.ui.els.modalRoot).click()");
     check('重命名唤起 askText 输入框', await js("!!CM.$('#askTextInput', CM.ui.els.modalRoot)"));
+    await js("var __ime = CM.$('#askTextInput', CM.ui.els.modalRoot); __ime.value = '不应提交'; __ime.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true }))");
+    check('输入法组合回车不提交重命名', await js("CM.ui.modalOpen === true && !!CM.$('#askTextInput', CM.ui.els.modalRoot)"));
     await js("CM.$('#askCancel', CM.ui.els.modalRoot).click()");
     check('重命名取消后弹窗关闭', await js('CM.ui.modalOpen === false'));
     check('重命名取消后对局自动恢复运行（回归点）', await js('CM.game.state.paused === false'),

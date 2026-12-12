@@ -154,6 +154,9 @@ function httpJson(url) {
     check('对局内回车交互不抛异常', okDecimal.threw === null, okDecimal.threw);
 
     const speedBeforeBad = await js('CM.game.state.speed');
+    await js("var __imeSpeed = document.querySelector('#customSpeedInput'); __imeSpeed.value = '5'; __imeSpeed.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true }))");
+    await sleep(60);
+    check('对局内输入法组合回车不改变速度', await js('CM.game.state.speed === ' + speedBeforeBad), await js('CM.game.state.speed'));
     const okBad = await fire('0', false);
     check('对局内非法值被拒绝且速度不变', await js('CM.game.state.speed === ' + speedBeforeBad));
     check('对局内非法值不抛异常', okBad.threw === null, okBad.threw);
