@@ -261,23 +261,39 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
         actions.tool(ids[self.resCycle[g.zone]]);
       } };
   }, this);
-  const tools = [
+  const toolsTop = [
     { id: 'select', name: '查看' }, { id: 'clear', name: '开荒' }, { id: 'road', name: '道路' },
-    resGroups[0], resGroups[1], resGroups[2], { id: 'reclaim', name: '填海' }
+    { id: 'reclaim', name: '填海' }
   ];
-  const tw = 64, th = 40, tgap = 6;
-  const totalTW = tools.length * tw + (tools.length - 1) * tgap;
-  let tx = Math.max(pad, (w - totalTW) / 2);
-  const ty = h - th - 56;
-  tools.forEach(t => {
+  const th = 40, tgap = 6;
+  const ty2 = h - th - 56;
+  const addTool = (t, x, y, width) => {
     if (t.onTap) {
-      this.add('tool-' + t.id, tx, ty, tw, th, t.name, () => t.onTap(this),
+      this.add('tool-' + t.id, x, y, width, th, t.name, () => t.onTap(this),
         { active: t.active, fontSize: 12, sub: CM.money(t.cost) });
     } else {
-      this.add('tool-' + t.id, tx, ty, tw, th, t.name, () => actions.tool(t.id), { active: st.tool === t.id, fontSize: 12 });
+      this.add('tool-' + t.id, x, y, width, th, t.name, () => actions.tool(t.id),
+        { active: st.tool === t.id, fontSize: 12 });
     }
-    tx += tw + tgap;
-  });
+  };
+
+  if (w >= 520) {
+    /* 宽屏单行 */
+    const tools = [toolsTop[0], toolsTop[1], toolsTop[2], resGroups[0], resGroups[1], resGroups[2], toolsTop[3]];
+    const tw = 64;
+    const totalTW = tools.length * tw + (tools.length - 1) * tgap;
+    let tx = Math.max(pad, (w - totalTW) / 2);
+    tools.forEach(t => { addTool(t, tx, ty2, tw); tx += tw + tgap; });
+  } else {
+    /* 窄屏两行：上排四个基础工具，下排三个建筑循环按钮 */
+    const row1Y = ty2 - th - tgap;
+    const tw = Math.floor((w - pad * 2 - 3 * tgap) / 4);
+    let tx = Math.max(pad, (w - (4 * tw + 3 * tgap)) / 2);
+    toolsTop.forEach(t => { addTool(t, tx, row1Y, tw); tx += tw + tgap; });
+    const row2Total = 3 * tw + 2 * tgap;
+    tx = Math.max(pad, (w - row2Total) / 2);
+    resGroups.forEach(t => { addTool(t, tx, ty2, tw); tx += tw + tgap; });
+  }
 
   // 右下：存档按钮
   this.add('saves', w - pad - 84, h - 48, 74, 36, '存档', actions.saves, { fontSize: 13 });

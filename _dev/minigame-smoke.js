@@ -132,6 +132,11 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('HUD 画出速度按钮（暂停/1×…16×）', [0, 1, 2, 4, 8, 16].every(function (v) { return !!btn('speed-' + v); }));
   ok('HUD 画出七种工具按钮',
     ['select', 'clear', 'road', 'R1', 'C1', 'I1', 'reclaim'].every(function (id) { return !!btn('tool-' + id); }));
+  ok('窄屏七种工具按钮全部落在画布内',
+    ui.btns.filter(function (b) { return b.id.indexOf('tool-') === 0; })
+      .every(function (b) { return b.x >= 0 && b.x + b.w <= 375 && b.y >= 0 && b.y + b.h <= 667; }));
+  ok('窄屏底栏分两行排布',
+    btn('tool-select').y !== btn('tool-R1').y && btn('tool-R1').y > btn('tool-select').y);
   const savesBtn = btn('saves');
   ok('HUD 画出存档按钮且命中盒可点', !!savesBtn && ui.hit(center(savesBtn).x, center(savesBtn).y) === savesBtn);
   const speed0 = btn('speed-0');
