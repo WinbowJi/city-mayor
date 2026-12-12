@@ -788,8 +788,13 @@
     if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
     return Math.floor(d / 86400000) + ' 天前';
   }
+  U.copyLabel = function (text, label) {
+    const shown = text.length > 60 ? text.slice(0, 60) + '…' : text;
+    return '已复制' + label + '：' + shown;
+  };
+
   U.copyText = function (text, label) {
-    const done = function () { U.toast('已复制' + label + '：' + text, 'good'); };
+    const done = function () { U.toast(U.copyLabel(text, label), 'good'); };
     function fallback(value, cb) {
       const ta = document.createElement('textarea');
       ta.value = value;

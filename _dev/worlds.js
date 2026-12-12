@@ -135,6 +135,9 @@ function httpJson(url) {
     check('菜单提供导出当前城市入口', await js("!!CM.$('#mExport')"));
     check('菜单提供复制种子入口', await js("!!CM.$('#mSeedCopy')"));
     check('菜单提供复制开图链接入口', await js("!!CM.$('#mShareLink')"));
+    check('复制长文本提示被截断',
+      await js("CM.ui.copyLabel('x'.repeat(200), '开图链接').length <= 70"),
+      await js("CM.ui.copyLabel('x'.repeat(200), '开图链接')"));
     check('导出文件名过滤非法字符',
       await js("(function () { var n = CM.ui.exportFileName('经营 · 12:34/测试*?'); return n.indexOf('city-mayor-') === 0 && n.indexOf(':') < 0 && n.indexOf('/') < 0 && n.indexOf('*') < 0 && n.slice(-5) === '.json'; })()"),
       await js("CM.ui.exportFileName('经营 · 12:34/测试*?')"));
