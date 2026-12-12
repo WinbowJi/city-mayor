@@ -138,6 +138,22 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   speed0.onTap();
   ok('速度按钮回调接到 G.setSpeed', G.state.speed === 0);
 
+  /* 住宅建筑按钮：重复点击在 R1→R2→R3→R1 间循环 */
+  btn('tool-R1').onTap();
+  R.frame(G.state, 16);
+  ok('住宅按钮第一次点击选中 R1', G.state.tool === 'R1' && !!btn('tool-R1'));
+  btn('tool-R1').onTap();
+  R.frame(G.state, 16);
+  ok('再次点击循环到 R2', G.state.tool === 'R2' && !!btn('tool-R2'));
+  btn('tool-R2').onTap();
+  R.frame(G.state, 16);
+  ok('第三次点击循环到 R3', G.state.tool === 'R3' && !!btn('tool-R3'));
+  btn('tool-R3').onTap();
+  R.frame(G.state, 16);
+  ok('第四次点击循环回 R1', G.state.tool === 'R1' && !!btn('tool-R1'));
+  G.setTool('select');
+  R.frame(G.state, 16);
+
   /* ---------- 7. 触摸手势：查看拖动 / 工具作画 / 双指捏合 ---------- */
   const camX0 = R.cam.x;
   env._emit('start', { touches: [{ clientX: 150, clientY: 350 }] });
