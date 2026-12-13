@@ -16,12 +16,14 @@ function Ui() {
   this.toastUntil = 0;
 }
 
-Ui.prototype.reset = function () { this.btns = []; };
+Ui.prototype.reset = function () { this.next = []; };
 
 Ui.prototype.add = function (id, x, y, w, h, label, onTap, opt) {
-  this.btns.push({ id, x, y, w, h, label, onTap, opt: opt || {} });
+  this.next.push({ id, x, y, w, h, label, onTap, opt: opt || {} });
   return this;
 };
+
+Ui.prototype.commit = function () { this.btns = this.next; };
 
 Ui.prototype.hit = function (x, y) {
   for (let i = this.btns.length - 1; i >= 0; i--) {
@@ -217,6 +219,7 @@ Ui.prototype.drawStart = function (ctx, w, h, worlds, actions, icon, page) {
   ctx.fillStyle = COLORS.muted;
   ctx.font = '11px sans-serif';
   ctx.fillText('创建即生成世界存档，下次从上面的世界列表进入', w / 2, by + bh + 18);
+  this.commit();
   this.btns.forEach(b => this._button(ctx, b));
   this._toastBadge(ctx, w, h, h - 86);
   ctx.restore();
@@ -250,7 +253,8 @@ function drawOverview(ctx, w, pad, top, st, emp, sat) {
     ['就业率', emp + '%', COLORS.text],
     ['满意度', String(sat), COLORS.text],
     ['陆地 / 海域', (st.landArea || 0) + ' / ' + (st.seaArea || 0), COLORS.muted],
-    ['已填海', (st.reclaimedCount || 0) + ' 格', COLORS.muted]
+    ['已填海', (st.reclaimedCount || 0) + ' 格', COLORS.muted],
+    ['种子', String(st.seed != null ? st.seed : '—'), COLORS.muted]
   ];
   ctx.font = '11px sans-serif';
   rows.forEach(function (r, i) {
@@ -317,6 +321,9 @@ function drawPreviewChip(ctx, w, pad, top, st) {
   else name = { clear: '开荒', road: '道路', reclaim: '填海造陆' }[p.kind] || '';
   if (!name) return;
   let text = name;
+  const d = p.def ? (CM.RES[p.def] || CM.PUB[p.def]) : null;
+  if (d && d.cap) text += ' · ' + d.cap + ' 户';
+  else if (d && d.jobs) text += ' · ' + d.jobs + ' 岗位';
   if (p.cost) text += ' · ' + CM.money(p.cost);
   if (!p.ok) text += ' · ' + (p.reason || '不可建');
   ctx.save();
@@ -340,7 +347,7 @@ Ui.prototype.drawSaves = function (ctx, w, h, topPad, safeBottom, actions) {
   const avail = h - py - safeBottom - 20;
   const want = 44 + 3 * 46 + 8 + 18 + Math.min(worlds.length, 5) * 46 + 10;
   const ph = Math.min(avail, want, 470);
-  const n0 = this.btns.length;
+  const n0 = this.next.length;
   this.add('sp-dim', 0, 0, w, h, '', () => { this.savesOpen = false; }, { bare: true });
   ctx.save();
   ctx.fillStyle = 'rgba(3,8,12,.66)';
@@ -385,7 +392,7 @@ Ui.prototype.drawSaves = function (ctx, w, h, topPad, safeBottom, actions) {
       { fontSize: 12.5, sub: shortWorldDesc(s2), right: broken ? '损坏' : (s2.isCurrent ? '当前' : '进入'), rightDanger: broken, active: s2.isCurrent });
     y += 46;
   }, this);
-  this.btns.slice(n0).forEach(b => this._button(ctx, b));
+  this.next.slice(n0).forEach(b => this._button(ctx, b));
   ctx.restore();
 };
 
@@ -537,7 +544,13 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
   this.add('saves', w - pad - 84, h - safeBottom - 48, 74, 36, '存档', actions.saves, { fontSize: 13 });
   if (this.savesOpen) {
     this.drawSaves(ctx, w, h, topPad, safeBottom, actions);
+    this.commit();
     return;
+  }
+
+  /* 工具激活且触屏没有悬停点时，沿用已选地块做预览，保证单指也能看到虚影 */
+  if (st.tool !== 'select' && st.tool !== 'demolish' && !st.hover && st.selected) {
+    st.hover = st.selected;
   }
 
   /* 预览条、地块详情、概况面板都画在按钮之下层（按钮最后绘制） */
@@ -545,6 +558,7 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
   else drawTileCard(ctx, w, pad, layerY + 34, st);
   drawPreviewChip(ctx, w, pad, topToolY - 30, st);
 
+  this.commit();
   this.btns.forEach(b => this._button(ctx, b));
 
   // toast

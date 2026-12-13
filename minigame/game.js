@@ -126,7 +126,7 @@ function startLoop() {
           manage: () => createWorld('manage'),
           sandbox: () => createWorld('sandbox'),
           world: (id) => {
-            if (G.loadGame(id)) afterStart('已进入世界');
+            if (G.loadGame(id)) afterStart('已进入世界', true);
             else ui.toast('世界读取失败：存档损坏或版本不符');
           },
           page: (d) => {
@@ -178,9 +178,9 @@ function createWorld(mode) {
     }
   });
 }
-function afterStart(msg) {
+function afterStart(msg, keepTool) {
   if (msg) ui.toast(msg);
-  G.setTool('select');
+  if (!keepTool) G.setTool('select');
 }
 
 /* ---------------- 触摸手势 ---------------- */
