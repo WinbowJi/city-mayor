@@ -478,6 +478,29 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
     narrowBtns.every(function (b) { return b.x >= 0 && b.x + b.w <= 320 && b.y >= 0 && b.y + b.h <= 568; }) &&
     btn('tool-R1').y > btn('tool-select').y);
 
+  /* 保存并退出应回到世界列表第一页，而不是留在进入前的页码 */
+  store.clear();
+  G.state = null;
+  G.worldId = null;
+  for (let i = 0; i < 7; i++) G.createWorld('分页重置' + i, 'manage', String(i + 1));
+  G.toStart();
+  GameGlobal.__mc.refreshWorlds();
+  await sleep(200);
+  btn('next-page').onTap();
+  await sleep(150);
+  ok('翻到第二页', GameGlobal.__mc.getWorldPage() === 1 && !!btn('prev-page'));
+  const pageWorldBtn = ui.btns.find(function (b) { return b.id.indexOf('world-') === 0; });
+  ok('第二页存在世界条目', !!pageWorldBtn);
+  pageWorldBtn.onTap();
+  await sleep(200);
+  R.frame(G.state, 16);
+  btn('saves').onTap();
+  const resetSheet = sheetCalls[sheetCalls.length - 1];
+  resetSheet.success({ tapIndex: 0 });
+  await sleep(250);
+  ok('保存并退出后回到第一页',
+    GameGlobal.__mc.getWorldPage() === 0 && !!btn('next-page') && !btn('prev-page'));
+
   env.destroy();
   console.log(failures ? '\n失败 ' + failures + ' / ' + total + ' 项' : '\n小游戏壳无头冒烟全部通过：' + total + ' 项断言');
   process.exit(failures ? 1 : 0);

@@ -286,6 +286,7 @@ function openSaves() {
           ui.toast('保存失败：存储已满');
           return;
         }
+        worldPage = 0;
         G.toStart();
         refreshWorlds();
         ui.toast('已保存并退出');
@@ -348,6 +349,7 @@ function deleteCurrent() {
     success: (res) => {
       if (!res.confirm) return;
       G.deleteSave(G.worldId);
+      worldPage = 0;
       G.toStart();
       refreshWorlds();
       ui.toast('已删除世界');
@@ -385,4 +387,4 @@ wx.onShow && wx.onShow(() => {
 /* 全局错误可见化（初始化阶段已在顶部注册，这里仅保留声明位） */
 
 /* 调试钩子：自动化/控制台可经 GameGlobal.__mc 观测运行时状态 */
-GameGlobal.__mc = { CM, G, R, env, ui, removeBrokenWorld };
+GameGlobal.__mc = { CM, G, R, env, ui, removeBrokenWorld, refreshWorlds, getWorldPage: () => worldPage };
