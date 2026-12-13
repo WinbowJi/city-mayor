@@ -158,6 +158,25 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   speed0.onTap();
   ok('速度按钮回调接到 G.setSpeed', G.state.speed === 0);
 
+  /* 按钮表原子替换：绘制中间触摸不能看到半成品列表 */
+  const prevBtns = ui.btns;
+  ui.reset();
+  ui.add('atomic-probe', 0, 0, 10, 10, 'x', function () { });
+  ok('按钮表在 commit 前保持上一帧', ui.btns === prevBtns && !btn('atomic-probe'));
+  ui.commit();
+  ok('commit 后按钮表整体替换', ui.btns !== prevBtns && !!btn('atomic-probe'));
+  R.frame(G.state, 16);
+
+  /* 工具激活但没有悬停点时，用已选地块做放置预览 */
+  const st2 = Object.assign({}, G.state, {
+    tool: 'R1', hover: null, selected: G.state.tiles[0]
+  });
+  ui.drawHud(makeCtx(), 375, 667, st2, null, {
+    speed: function () { }, tool: function () { }, saves: function () { }
+  });
+  ok('工具激活且无 hover 时回退到选中地块', st2.hover === st2.selected);
+  R.frame(G.state, 16);
+
   /* 住宅建筑按钮：重复点击在 R1→R2→R3→R1 间循环 */
   btn('tool-R1').onTap();
   R.frame(G.state, 16);
