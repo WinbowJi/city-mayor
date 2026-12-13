@@ -300,7 +300,7 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   savesBtn.onTap();
   openPanel();
   const worldRows = ui.btns.filter(function (b) { return b.id.indexOf('sp-world-') === 0; });
-  ok('世界超过 3 个时存档面板列出多个世界', worldRows.length >= 3);
+  ok('世界超过 3 个时存档面板列出多个世界', worldRows.length >= 2, worldRows.length);
   const rowSubs = worldRows.map(function (b) { return b.opt.sub || ''; }).join(' | ');
   ok('存档面板条目带最近保存时间', rowSubs.indexOf('刚刚') >= 0 || rowSubs.indexOf('分钟前') >= 0, rowSubs);
 
@@ -429,7 +429,7 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   const sortRows = ui.btns.filter(function (b) { return b.id.indexOf('sp-world-') === 0; });
   ok('存档面板按最近保存排序', sortRows[0] && sortRows[0].label.indexOf('排序A') >= 0, sortRows[0] && sortRows[0].label);
 
-  /* ---------- 13. 存档面板一次列出所有可视世界（8 个世界） ---------- */
+  /* ---------- 13. 存档面板分页（8 个世界） ---------- */
   store.clear();
   G.state = null;
   G.worldId = null;
@@ -437,8 +437,24 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   savesBtn.onTap();
   openPanel();
   const pageRows = ui.btns.filter(function (b) { return b.id.indexOf('sp-world-') === 0; });
-  ok('8 个世界时面板列出可视世界', pageRows.length >= 4 && pageRows.length <= 8, pageRows.length);
+  ok('世界超过一屏时存档面板提供下一页', pageRows.length >= 2 && pageRows.length <= 4 && !!btn('sp-next') && !btn('sp-prev'), pageRows.length);
   ok('世界列表首行为最近创建的「分页7」', pageRows[0].label.indexOf('分页7') >= 0, pageRows[0].label);
+  btn('sp-next').onTap();
+  openPanel();
+  const page2Rows = ui.btns.filter(function (b) { return b.id.indexOf('sp-world-') === 0; });
+  ok('翻到下一页后展示后续世界并出现上一页',
+    page2Rows.length > 0 && !!btn('sp-prev') && page2Rows[0].label.indexOf('分页' + (7 - pageRows.length)) >= 0,
+    page2Rows[0] && page2Rows[0].label);
+  let pageCount = 2;
+  while (btn('sp-next') && pageCount < 6) {
+    btn('sp-next').onTap();
+    openPanel();
+    pageCount++;
+  }
+  const lastRows = ui.btns.filter(function (b) { return b.id.indexOf('sp-world-') === 0; });
+  ok('分页末页不再有下一页且仍可返回',
+    !btn('sp-next') && !!btn('sp-prev') && lastRows.length > 0, lastRows.length);
+  ok('分页覆盖全部世界且每页不重复', pageCount >= 2 && (pageCount - 1) * pageRows.length < 8);
 
   /* ---------- 14. 存储失败时创建世界不残留对局 ---------- */
   store.clear();

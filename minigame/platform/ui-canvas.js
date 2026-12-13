@@ -379,8 +379,14 @@ Ui.prototype.drawSaves = function (ctx, w, h, topPad, safeBottom, actions) {
   ctx.fillText('共 ' + worlds.length + ' 个', px + pw - 14, y + 6);
   ctx.textAlign = 'left';
   y += 18;
-  const maxRows = Math.max(1, Math.floor((py + ph - y - 14) / 46));
-  worlds.slice(0, maxRows).forEach(function (s2) {
+  const rowsAvail = Math.max(1, Math.floor((py + ph - y - 14) / 46));
+  const needPages = worlds.length > rowsAvail;
+  const maxRows = Math.max(1, rowsAvail - (needPages ? 1 : 0));
+  const totalPages = Math.max(1, Math.ceil(worlds.length / maxRows));
+  const page = Math.min(Math.max(this.savesPage || 0, 0), totalPages - 1);
+  this.savesPage = page;
+  const start = page * maxRows;
+  worlds.slice(start, start + maxRows).forEach(function (s2) {
     const broken = !s2.exists || s2.desc === '存档损坏' || s2.desc === '空存档位';
     const rawName = String(s2.name || '');
     const name = rawName.length > 14 ? rawName.slice(0, 14) + '…' : rawName;
@@ -392,6 +398,17 @@ Ui.prototype.drawSaves = function (ctx, w, h, topPad, safeBottom, actions) {
       { fontSize: 12.5, sub: shortWorldDesc(s2), right: broken ? '损坏' : (s2.isCurrent ? '当前' : '进入'), rightDanger: broken, active: s2.isCurrent });
     y += 46;
   }, this);
+  if (totalPages > 1) {
+    const half = (pw - 24 - 8) / 2;
+    const full = pw - 24;
+    const btnW = (page > 0 && page < totalPages - 1) ? half : full;
+    if (page > 0) {
+      this.add('sp-prev', px + 12, y, page < totalPages - 1 ? half : full, 34, '上一页', () => { this.savesPage = page - 1; }, { fontSize: 11 });
+    }
+    if (page < totalPages - 1) {
+      this.add('sp-next', px + 12 + (page > 0 ? half + 8 : 0), y, btnW, 34, '下一页', () => { this.savesPage = page + 1; }, { fontSize: 11 });
+    }
+  }
   this.next.slice(n0).forEach(b => this._button(ctx, b));
   ctx.restore();
 };
