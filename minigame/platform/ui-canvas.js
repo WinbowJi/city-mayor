@@ -36,6 +36,9 @@ Ui.prototype.toast = function (msg) {
   this.toastUntil = CM.now() + 1800;
 };
 
+/* 数据图层短名 */
+const LAYER_SHORT = { none: '无', service: '服务', pollution: '污染', value: '地价', road: '道路' };
+
 /* 窄屏 HUD 金额缩写，避免 10 亿金库把日期/时钟挤出屏幕 */
 Ui.prototype.shortMoney = function (v, w) {
   if (w >= 360) return CM.money(v);
@@ -84,6 +87,7 @@ function shortWorldDesc(s) {
 
 Ui.prototype._button = function (ctx, b) {
   const o = b.opt;
+  if (o.bare) return;
   ctx.save();
   if (o.primary) {
     ctx.fillStyle = 'rgba(226,180,95,.92)';
@@ -219,16 +223,185 @@ Ui.prototype.drawStart = function (ctx, w, h, worlds, actions, icon, page) {
 };
 
 /* ---------- 游戏内 HUD + 工具栏 ---------- */
+Ui.prototype.setOverview = function (on) { this.panelOpen = !!on; };
+Ui.prototype.openSaves = function () {
+  this.savesOpen = true;
+  this.savesPage = 0;
+};
+
+/* 城市概况 / 财政面板（右侧） */
+function drawOverview(ctx, w, pad, top, st, emp, sat) {
+  const pw = 190, ph = 236;
+  const x = w - pad - pw;
+  ctx.save();
+  ctx.fillStyle = 'rgba(8,17,24,.9)';
+  roundRect(ctx, x, top, pw, ph, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(226,180,95,.38)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = COLORS.gold; ctx.font = 'bold 12px sans-serif';
+  ctx.fillText('城市概况 · 财政', x + 12, top + 18);
+  const rows = [
+    ['金库', CM.money(st.money), st.money < 0 ? COLORS.danger : COLORS.gold],
+    ['月收入', CM.money(st.revenue || 0), '#9fe6bc'],
+    ['月维护', CM.money(st.upkeep || 0), COLORS.text],
+    ['月净额', CM.money(st.net || 0), (st.net || 0) >= 0 ? '#9fe6bc' : COLORS.danger],
+    ['人口', Math.round(st.pop || 0) + ' / ' + Math.round(st.capacity || 0), COLORS.text],
+    ['岗位', Math.round(st.jobs || 0), COLORS.text],
+    ['就业率', emp + '%', COLORS.text],
+    ['满意度', String(sat), COLORS.text],
+    ['陆地 / 海域', (st.landArea || 0) + ' / ' + (st.seaArea || 0), COLORS.muted],
+    ['已填海', (st.reclaimedCount || 0) + ' 格', COLORS.muted]
+  ];
+  ctx.font = '11px sans-serif';
+  rows.forEach(function (r, i) {
+    const y = top + 40 + i * 19;
+    ctx.textAlign = 'left'; ctx.fillStyle = COLORS.muted; ctx.fillText(r[0], x + 12, y);
+    ctx.textAlign = 'right'; ctx.fillStyle = r[2]; ctx.fillText(r[1], x + pw - 12, y);
+  });
+  ctx.restore();
+}
+
+/* 选中地块详情卡（左侧） */
+function drawTileCard(ctx, w, pad, top, st) {
+  const t = st.selected;
+  if (!t) return;
+  const cw = w - pad * 2, ch = 104;
+  let title, sub = '';
+  const b = t.building;
+  if (b) {
+    const d = CM.RES[b.kind] || CM.PUB[b.kind];
+    title = d ? d.name : b.kind;
+    sub = b.active ? '运转中' : '停摆';
+  } else if (t.road) {
+    title = '道路'; sub = t.roadConn ? '已连通市政厅' : '未连通';
+  } else {
+    title = (CM.TERRAIN[t.terrain] && CM.TERRAIN[t.terrain].name) || t.terrain;
+    sub = t.reclaimed ? '填海地' : (t.cleared ? '已开荒' : '未开荒');
+  }
+  ctx.save();
+  ctx.fillStyle = 'rgba(8,17,24,.9)';
+  roundRect(ctx, pad, top, cw, ch, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(226,180,95,.38)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = COLORS.white; ctx.font = 'bold 13px sans-serif';
+  ctx.fillText(fitText(ctx, title, cw - 90), pad + 12, top + 19);
+  ctx.textAlign = 'right'; ctx.fillStyle = b && b.active === false ? COLORS.danger : COLORS.gold;
+  ctx.font = '11px sans-serif';
+  ctx.fillText(sub, pad + cw - 12, top + 19);
+  ctx.textAlign = 'left'; ctx.fillStyle = COLORS.muted; ctx.font = '11px sans-serif';
+  let line1 = '';
+  const d = b ? (CM.RES[b.kind] || CM.PUB[b.kind]) : null;
+  if (d) line1 = (d.cap ? '容量 ' + d.cap + ' 户' : (d.jobs ? '岗位 ' + d.jobs : '公共设施')) +
+    ' · 地价 ' + (t.value || 0) + ' · 污染 ' + Math.round(t.pollution || 0);
+  else line1 = '地价 ' + (t.value || 0) + ' · 污染 ' + Math.round(t.pollution || 0) +
+    (t.depth != null && t.terrain === 'sea' ? ' · 离岸 ' + t.depth : '');
+  ctx.fillText(fitText(ctx, line1, cw - 24), pad + 12, top + 45);
+  const cv = t.cov || {};
+  let badges = '道路 ' + (t.roadConn ? '✓' : '✗') + '   供水 ' + (cv.water ? '✓' : '✗') +
+    '   供电 ' + (cv.power ? '✓' : '✗');
+  const allOk = t.roadConn && cv.water && cv.power;
+  ctx.fillStyle = allOk ? '#9fe6bc' : COLORS.danger;
+  ctx.fillText(badges, pad + 12, top + 68);
+  ctx.fillStyle = COLORS.muted; ctx.font = '10px sans-serif';
+  ctx.fillText('点「查看」轻触地块可查看详情；拖动可平移镜头', pad + 12, top + 89);
+  ctx.restore();
+}
+
+/* 放置预览条：工具 + 造价 + 是否可建 */
+function drawPreviewChip(ctx, w, pad, top, st) {
+  if (!st.hover || st.tool === 'select' || st.tool === 'demolish') return;
+  const p = CM.game && CM.game.preview ? CM.game.preview(st) : null;
+  if (!p) return;
+  let name = '';
+  if (p.def) name = (CM.RES[p.def] || CM.PUB[p.def] || {}).name || p.def;
+  else name = { clear: '开荒', road: '道路', reclaim: '填海造陆' }[p.kind] || '';
+  if (!name) return;
+  let text = name;
+  if (p.cost) text += ' · ' + CM.money(p.cost);
+  if (!p.ok) text += ' · ' + (p.reason || '不可建');
+  ctx.save();
+  ctx.font = '11.5px sans-serif';
+  const tw = Math.min(w - pad * 2, ctx.measureText(text).width + 24);
+  ctx.fillStyle = p.ok ? 'rgba(24,52,38,.94)' : 'rgba(52,24,24,.94)';
+  roundRect(ctx, pad, top, tw, 28, 8); ctx.fill();
+  ctx.strokeStyle = p.ok ? 'rgba(120,230,150,.8)' : 'rgba(240,110,100,.8)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = p.ok ? '#9fe6bc' : COLORS.danger;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(fitText(ctx, text, tw - 20), pad + 10, top + 14);
+  ctx.restore();
+}
+
+/* 世界与存档面板（Canvas 版，替代原生 ActionSheet，截图可见） */
+Ui.prototype.drawSaves = function (ctx, w, h, topPad, safeBottom, actions) {
+  const sp = actions.savesPanel || {};
+  const G = CM.game;
+  const worlds = (G.listSaves ? G.listSaves() : []).slice().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+  const px = 16, py = Math.max(topPad + 54, h * 0.18), pw = w - 32;
+  const avail = h - py - safeBottom - 20;
+  const want = 44 + 3 * 46 + 8 + 18 + Math.min(worlds.length, 5) * 46 + 10;
+  const ph = Math.min(avail, want, 470);
+  const n0 = this.btns.length;
+  this.add('sp-dim', 0, 0, w, h, '', () => { this.savesOpen = false; }, { bare: true });
+  ctx.save();
+  ctx.fillStyle = 'rgba(3,8,12,.66)';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(9,19,27,.98)';
+  roundRect(ctx, px, py, pw, ph, 12); ctx.fill();
+  ctx.strokeStyle = 'rgba(226,180,95,.45)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = COLORS.gold; ctx.font = 'bold 14px sans-serif';
+  ctx.fillText('世界与存档', px + 14, py + 24);
+  ctx.fillStyle = COLORS.muted; ctx.font = '10px sans-serif';
+  ctx.fillText('当前：' + (G.worldId ? G.slotName(G.worldId) : '未进入世界'), px + 98, py + 25);
+  this.add('sp-close', px + pw - 38, py + 8, 30, 30, '×', () => { this.savesOpen = false; }, { fontSize: 16 });
+  const rowH = 40, gap = 6;
+  let y = py + 44;
+  const acts = [
+    ['sp-quit', '保存并退出到世界列表', () => { this.savesOpen = false; sp.quit && sp.quit(); }],
+    ['sp-rename', '重命名当前世界', () => { sp.rename && sp.rename(); }],
+    ['sp-del', '删除当前世界', () => { this.savesOpen = false; sp.del && sp.del(); }, true]
+  ];
+  acts.forEach(function (a) {
+    this.add(a[0], px + 12, y, pw - 24, rowH, a[1], a[2], { fontSize: 12.5, rightDanger: !!a[3] });
+    y += rowH + gap;
+  }, this);
+  y += 8;
+  ctx.fillStyle = COLORS.text; ctx.font = '11px sans-serif';
+  ctx.fillText('世界列表 · 最近保存优先', px + 14, y + 6);
+  ctx.textAlign = 'right'; ctx.fillStyle = COLORS.muted; ctx.font = '10px sans-serif';
+  ctx.fillText('共 ' + worlds.length + ' 个', px + pw - 14, y + 6);
+  ctx.textAlign = 'left';
+  y += 18;
+  const maxRows = Math.max(1, Math.floor((py + ph - y - 14) / 46));
+  worlds.slice(0, maxRows).forEach(function (s2) {
+    const broken = !s2.exists || s2.desc === '存档损坏' || s2.desc === '空存档位';
+    const rawName = String(s2.name || '');
+    const name = rawName.length > 14 ? rawName.slice(0, 14) + '…' : rawName;
+    this.add('sp-world-' + s2.id, px + 12, y, pw - 24, 40, (s2.isCurrent ? '● ' : '') + name,
+      () => {
+        this.savesOpen = false;
+        sp.world && sp.world(s2.id);
+      },
+      { fontSize: 12.5, sub: shortWorldDesc(s2), right: broken ? '损坏' : (s2.isCurrent ? '当前' : '进入'), rightDanger: broken, active: s2.isCurrent });
+    y += 46;
+  }, this);
+  this.btns.slice(n0).forEach(b => this._button(ctx, b));
+  ctx.restore();
+};
+
 Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
   this.reset();
   const pad = 10;
   const topPad = Math.max(pad, (CM.env.safeTop || 0) + 6);
   const safeBottom = Math.max(0, CM.env.safeBottom || 0);
-  // 顶部信息条
   const cal = CM.sim.calendar(st.day);
+  const emp = Math.round((1 - (st.unemployment || 0)) * 100);
+  const sat = Math.round(st.satisfaction || 0);
+
+  /* 第一行：金库 / 人口 / 就业率 / 满意度 */
   const chips = [
     this.shortMoney(st.money, w), '人口 ' + Math.round(st.pop || 0),
-    '第 ' + cal.year + ' 年 ' + cal.month + ' 月', CM.sim.clockText(st.tOfDay)
+    '就业 ' + emp + '%', '满意 ' + sat
   ];
   ctx.save();
   ctx.font = '11px sans-serif';
@@ -246,17 +419,61 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
     cx += cw + 6;
   });
 
-  // 速度按钮（右上）
+  /* 第二行：日期时钟在左，游戏名在右 */
+  const line2Y = topPad + chipH + 7;
+  const dateText = '第 ' + cal.year + ' 年 ' + cal.month + ' 月 ' + cal.day + ' 日';
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = COLORS.text; ctx.font = '11px sans-serif';
+  ctx.fillText(dateText, pad, line2Y + 12);
+  const dateW = ctx.measureText(dateText).width;
+  ctx.fillStyle = COLORS.muted;
+  ctx.fillText(CM.sim.clockText(st.tOfDay), pad + dateW + 12, line2Y + 12);
+  ctx.textAlign = 'right'; ctx.fillStyle = COLORS.gold; ctx.font = 'bold 12px sans-serif';
+  ctx.fillText('我的城市', w - pad, line2Y + 12);
+
+  /* 第三行：速度按钮（右上） */
   const speeds = [{ v: 0, l: '暂停' }, { v: 1, l: '1×' }, { v: 2, l: '2×' }, { v: 4, l: '4×' }, { v: 8, l: '8×' }, { v: 16, l: '16×' }];
   const sw = 42, sh = 28, sgap = 5;
   let sx = w - pad - speeds.length * (sw + sgap) + sgap;
-  const sy = topPad + chipH + 8;
+  const sy = line2Y + 34;
   speeds.forEach(sp => {
     this.add('speed-' + sp.v, sx, sy, sw, sh, sp.l, () => actions.speed(sp.v), { active: st.speed === sp.v, fontSize: 11 });
     sx += sw + sgap;
   });
 
-  // 底部工具栏（横向）：住宅/商业/工业各一个按钮，重复点击在低/中/高三档间循环
+  /* 第四行：图层切换 + 概况面板 */
+  const layerY = sy + sh + 6;
+  const layerKey = st.overlay || 'none';
+  const order = ['none', 'service', 'pollution', 'value', 'road'];
+  this.add('layer', pad, layerY, 76, sh, '图层·' + (LAYER_SHORT[layerKey] || '无'), () => {
+    const cur = order.indexOf(CM.game.state ? CM.game.state.overlay : 'none');
+    CM.game.setLayer(order[(cur + 1) % order.length]);
+  }, { fontSize: 11, active: layerKey !== 'none' });
+  this.add('overview', pad + 82, layerY, 62, sh, '概况', () => {
+    this.panelOpen = !this.panelOpen;
+  }, { fontSize: 11, active: !!this.panelOpen });
+  this.resCycle = this.resCycle || { R: 0, C: 0, I: 0 };
+  /* 顶部快捷住宅档位：小屏底栏偶尔被系统手势区吞掉触摸时仍可切换 */
+  const rIds = CM.ZONE_LEVELS.R;
+  const rKind = rIds[this.resCycle.R];
+  this.add('build-res', pad + 164, layerY, 76, sh, '住宅·' + (rKind === 'R1' ? '低层' : rKind === 'R2' ? '多层' : '高层'),
+    () => {
+      const cur = this.resCycle.R;
+      CM.game.setTool(rIds[cur]);
+      this.resCycle.R = (cur + 1) % rIds.length;
+    }, { fontSize: 11, active: rIds.indexOf(st.tool) >= 0 });
+  if (w >= 390) {
+    this.add('saves-top', w - pad - 124, layerY, 54, sh, '存档', actions.saves, { fontSize: 11 });
+  }
+  /* 缩放按钮：小屏没有双指时也能拉远/拉近 */
+  this.add('zoom-in', w - pad - 62, layerY, 28, sh, '＋', () => {
+    CM.renderer.cam.zoom *= 1.18; CM.renderer.clampCam();
+  }, { fontSize: 13 });
+  this.add('zoom-out', w - pad - 30, layerY, 28, sh, '－', () => {
+    CM.renderer.cam.zoom *= 0.85; CM.renderer.clampCam();
+  }, { fontSize: 13 });
+
+  /* 底部工具栏（横向）：住宅/商业/工业各一个按钮，重复点击在低/中/高三档间循环 */
   this.resCycle = this.resCycle || { R: 0, C: 0, I: 0 };
   const RES_SHORT = {
     R1: '低层宅', R2: '多层宅', R3: '高层宅',
@@ -285,6 +502,7 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
   ];
   const th = 40, tgap = 6;
   const ty2 = h - safeBottom - th - 56;
+  let topToolY = ty2;
   const addTool = (t, x, y, width) => {
     const label = t.short && width < 76 ? t.short : t.name;
     if (t.onTap) {
@@ -306,6 +524,7 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
   } else {
     /* 窄屏两行：上排四个基础工具，下排三个建筑循环按钮 */
     const row1Y = ty2 - th - tgap;
+    topToolY = row1Y;
     const tw = Math.floor((w - pad * 2 - 3 * tgap) / 4);
     let tx = Math.max(pad, (w - (4 * tw + 3 * tgap)) / 2);
     toolsTop.forEach(t => { addTool(t, tx, row1Y, tw); tx += tw + tgap; });
@@ -316,6 +535,15 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
 
   // 右下：存档按钮
   this.add('saves', w - pad - 84, h - safeBottom - 48, 74, 36, '存档', actions.saves, { fontSize: 13 });
+  if (this.savesOpen) {
+    this.drawSaves(ctx, w, h, topPad, safeBottom, actions);
+    return;
+  }
+
+  /* 预览条、地块详情、概况面板都画在按钮之下层（按钮最后绘制） */
+  if (this.panelOpen) drawOverview(ctx, w, pad, layerY + 34, st, emp, sat);
+  else drawTileCard(ctx, w, pad, layerY + 34, st);
+  drawPreviewChip(ctx, w, pad, topToolY - 30, st);
 
   this.btns.forEach(b => this._button(ctx, b));
 

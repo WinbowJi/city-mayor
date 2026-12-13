@@ -185,7 +185,7 @@
     else if (CM.RES[tool] || CM.PUB[tool]) { kind = 'building'; def = tool; }
     else return null;
     const chk = canPlace(st, st.hover, tool);
-    return { tile: st.hover, kind: kind, def: def, ok: chk.ok };
+    return { tile: st.hover, kind: kind, def: def, ok: chk.ok, cost: chk.cost || 0, reason: chk.reason || '' };
   };
 
   function applyTool(t, tool) {

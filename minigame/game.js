@@ -66,13 +66,27 @@ try {
 /* 城市每帧渲染后叠加 HUD（hook 保证 UI 在游戏画面之上） */
 const origFrame = R.frame;
 R.frame = function (st, dt) {
-  origFrame.call(R, st, dt);
-  ctx.setTransform(env.dpr, 0, 0, env.dpr, 0, 0);
-  ui.drawHud(ctx, W, H, st, null, {
-    speed: (v) => G.setSpeed(v),
-    tool: (id) => G.setTool(id),
-    saves: () => openSaves()
-  });
+  try {
+    origFrame.call(R, st, dt);
+    ctx.setTransform(env.dpr, 0, 0, env.dpr, 0, 0);
+    ui.drawHud(ctx, W, H, st, null, {
+      speed: (v) => G.setSpeed(v),
+      tool: (id) => G.setTool(id),
+      saves: () => { G.listSaves(); takeReadError(); ui.openSaves(); },
+      savesPanel: {
+        quit: saveAndQuit,
+        rename: renameCurrent,
+        del: deleteCurrent,
+        world: (id) => {
+          const w = G.listSaves().find(function (x) { return x.id === id; });
+          if (w) enterWorld(w);
+        }
+      }
+    });
+  } catch (e) {
+    console.error('MC_FRAME', e && (e.stack || e.message || e));
+    fatal(e);
+  }
 };
 
 /* 开始界面世界列表缓存 + 脏标记：按最近保存排序，变化/图标加载/提示时重绘 */
@@ -198,6 +212,7 @@ env.onTouch('start', (e) => {
   const p = point(touches[0]);
   const st = G.state;
   const t = R.pick(p.x, p.y);
+  st.hover = t;
   if (st.tool === 'select') {
     drag = { tool: 'select', x: p.x, y: p.y, camx: R.cam.x, camy: R.cam.y, moved: false, tile: t };
   } else {
@@ -222,6 +237,8 @@ env.onTouch('move', (e) => {
   if (touches.length !== 1 || !drag) return;
   const p = point(touches[0]);
   const st = G.state;
+  const hit = R.pick(p.x, p.y);
+  st.hover = hit;
   if (drag.tool === 'select') {
     const dx = p.x - drag.x, dy = p.y - drag.y;
     if (Math.abs(dx) > 4 || Math.abs(dy) > 4) drag.moved = true;
@@ -268,56 +285,16 @@ function worldLabel(w) {
   return (w.isCurrent ? '● ' : '') + name + (w.at ? ' · ' + relTime(w.at) : '');
 }
 
-/* ---------------- 世界存档（wx 系统弹窗） ---------------- */
-function openSaves() {
-  const worlds = sortedWorlds();
-  takeReadError();
-  /* ActionSheet 最多 6 项：固定 3 项 + 2 个世界，余下走「更多世界」分页 */
-  const slice = worlds.slice(0, 2);
-  const items = ['保存并退出到世界列表', '重命名当前世界', '删除当前世界']
-    .concat(slice.map(worldLabel));
-  if (worlds.length > slice.length) items.push('更多世界（还有 ' + (worlds.length - slice.length) + ' 个）');
-  wx.showActionSheet({
-    itemList: items,
-    success: (res) => {
-      const i = res.tapIndex;
-      if (i === 0) {
-        if (G.state && G.worldId && !G.saveCurrent()) {
-          ui.toast('保存失败：存储已满');
-          return;
-        }
-        worldPage = 0;
-        G.toStart();
-        refreshWorlds();
-        ui.toast('已保存并退出');
-        return;
-      }
-      if (i === 1) { renameCurrent(); return; }
-      if (i === 2) { deleteCurrent(); return; }
-      const w = slice[i - 3];
-      if (w) { enterWorld(w); return; }
-      if (i === 3 + slice.length) pickWorlds(slice.length);
-    },
-    fail: () => {}
-  });
-}
-
-function pickWorlds(offset) {
-  const worlds = sortedWorlds();
-  takeReadError();
-  const slice = worlds.slice(offset, offset + 5);
-  const items = slice.map(worldLabel);
-  if (worlds.length > offset + slice.length) items.push('更多世界（还有 ' + (worlds.length - offset - slice.length) + ' 个）');
-  if (!items.length) { ui.toast('没有更多世界'); return; }
-  wx.showActionSheet({
-    itemList: items,
-    success: (res) => {
-      const i = res.tapIndex;
-      if (i < slice.length) { enterWorld(slice[i]); return; }
-      pickWorlds(offset + slice.length);
-    },
-    fail: () => {}
-  });
+/* ---------------- 世界存档（Canvas 面板） ---------------- */
+function saveAndQuit() {
+  if (G.state && G.worldId && !G.saveCurrent()) {
+    ui.toast('保存失败：存储已满');
+    return;
+  }
+  worldPage = 0;
+  G.toStart();
+  refreshWorlds();
+  ui.toast('已保存并退出');
 }
 
 function enterWorld(w) {
@@ -387,4 +364,18 @@ wx.onShow && wx.onShow(() => {
 /* 全局错误可见化（初始化阶段已在顶部注册，这里仅保留声明位） */
 
 /* 调试钩子：自动化/控制台可经 GameGlobal.__mc 观测运行时状态 */
-GameGlobal.__mc = { CM, G, R, env, ui, removeBrokenWorld, refreshWorlds, getWorldPage: () => worldPage };
+GameGlobal.__mc = {
+  CM, G, R, env, ui, removeBrokenWorld, refreshWorlds,
+  getWorldPage: () => worldPage, saveAndQuit,
+  panelActions: {
+    quit: saveAndQuit,
+    rename: renameCurrent,
+    del: deleteCurrent,
+    world: (id) => {
+      const w = G.listSaves().find(function (x) { return x.id === id; });
+      if (w) enterWorld(w);
+    }
+  }
+};
+/* 自动化工具的求值上下文与游戏上下文不同，经 wx 桥接一份 */
+try { wx.__mc = GameGlobal.__mc; } catch (e) { /* 只读环境忽略 */ }

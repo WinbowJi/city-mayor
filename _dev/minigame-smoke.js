@@ -215,26 +215,38 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   env._emit('end', { touches: [] });
   ok('双指捏合手势走完缩放/平移分支', R.cam.zoom > 0 && zoom0 > 0);
 
-  /* ---------- 8. 世界存档：ActionSheet + 可编辑 Modal ---------- */
+  /* ---------- 8. 世界存档：Canvas 面板 + 可编辑 Modal ---------- */
+  function openPanel() {
+    ui.savesOpen = true;
+    if (G.state) R.frame(G.state, 16);
+    else ui.drawSaves(makeCtx(), 375, 667, 50, 34, { savesPanel: GameGlobal.__mc.panelActions });
+  }
+  function panelWorld(name) {
+    return ui.btns.find(function (b) {
+      return b.id.indexOf('sp-world-') === 0 && b.label.indexOf(name) >= 0;
+    });
+  }
   savesBtn.onTap();
-  ok('存档按钮调起 ActionSheet 且含保存并退出/当前世界',
-    sheetCalls.length === 1 && sheetCalls[0].itemList[0].indexOf('保存并退出') >= 0 &&
-    sheetCalls[0].itemList.some(function (t) { return t.indexOf('冒烟世界') >= 0; }));
-  const sheet1 = sheetCalls[0];
-  const worldIdx = sheet1.itemList.findIndex(function (t) { return t.indexOf('冒烟世界') >= 0; });
-  sheet1.success({ tapIndex: worldIdx });
+  openPanel();
+  ok('存档按钮打开 Canvas 世界面板',
+    ui.savesOpen && !!btn('sp-quit') && !!btn('sp-rename') && !!btn('sp-del'));
+  const worldRow = panelWorld('冒烟世界');
+  ok('面板列出当前世界', !!worldRow);
+  worldRow.onTap();
   ok('从世界列表进入世界不抛错', !!G.state && !!G.worldId && G.slotName(G.worldId) === '冒烟世界');
 
   savesBtn.onTap();
-  ok('存档面板含重命名入口', sheetCalls[1].itemList[1].indexOf('重命名') >= 0);
-  sheetCalls[1].success({ tapIndex: 1 });
+  openPanel();
+  ok('存档面板含重命名入口', !!btn('sp-rename'));
+  btn('sp-rename').onTap();
   const renameModal = modalCalls[modalCalls.length - 1];
   ok('重命名调起可编辑 wx.showModal', renameModal.editable === true);
   renameModal.success({ confirm: true, content: '冒烟世界·改名' });
   ok('重命名生效', G.listSaves().some(function (s) { return s.name === '冒烟世界·改名'; }));
 
   savesBtn.onTap();
-  sheetCalls[2].success({ tapIndex: 1 });
+  openPanel();
+  btn('sp-rename').onTap();
   modalCalls[modalCalls.length - 1].success({ confirm: false });
   ok('Modal 取消路径安全（不改名）', G.listSaves().filter(function (s) { return s.name === '冒烟世界·改名'; }).length === 1);
   ok('存档实际写入 wx 存储', store.size > 0);
@@ -256,48 +268,46 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
 
   const wid = G.worldId;
   savesBtn.onTap();
-  ok('存档面板含保存并退出入口', sheetCalls[3].itemList[0].indexOf('保存并退出') >= 0);
-  sheetCalls[3].success({ tapIndex: 0 });
+  openPanel();
+  ok('存档面板含保存并退出入口', !!btn('sp-quit'));
+  btn('sp-quit').onTap();
   ok('保存并退出回到世界列表并写回当前世界',
     G.state === null && G.worldId === null && !!wid && store.has('cm_save_' + wid));
 
-  /* ---------- 10. 世界数量超过 3 个：ActionSheet 分页 + 开始界面更多入口 ---------- */
+  /* ---------- 10. 世界数量超过 3 个：Canvas 面板列出多个世界 + 开始界面入口 ---------- */
   G.createWorld('世界二', 'manage', '2');
   G.createWorld('世界三', 'manage', '3');
   G.createWorld('世界四', 'manage', '4');
-  const beforeSheet = sheetCalls.length;
   savesBtn.onTap();
-  const manySheet = sheetCalls[beforeSheet];
-  ok('世界超过 3 个时 ActionSheet 不超过 6 项', manySheet.itemList.length <= 6);
-  ok('存档面板提供「更多世界」入口', manySheet.itemList.some(function (t) { return t.indexOf('更多世界') >= 0; }));
-  ok('存档面板条目带最近保存时间', manySheet.itemList.some(function (t) { return t.indexOf('刚刚') >= 0 || t.indexOf('分钟前') >= 0; }), manySheet.itemList.join(' | '));
+  openPanel();
+  const worldRows = ui.btns.filter(function (b) { return b.id.indexOf('sp-world-') === 0; });
+  ok('世界超过 3 个时存档面板列出多个世界', worldRows.length >= 3);
+  const rowSubs = worldRows.map(function (b) { return b.opt.sub || ''; }).join(' | ');
+  ok('存档面板条目带最近保存时间', rowSubs.indexOf('刚刚') >= 0 || rowSubs.indexOf('分钟前') >= 0, rowSubs);
 
   /* 损坏世界读取失败要有提示，且不能把当前对局弄丢 */
   const badWorld = G.listSaves().find(function (s) { return s.name === '世界三'; });
   store.set('cm_save_' + badWorld.id, '{bad');
-  const beforeBad = sheetCalls.length;
   savesBtn.onTap();
-  const badSheet = sheetCalls[beforeBad];
-  const badIdx = badSheet.itemList.findIndex(function (t) { return t.indexOf('世界三') >= 0; });
-  ok('损坏世界出现在存档面板', badIdx >= 0);
-  badSheet.success({ tapIndex: badIdx });
+  openPanel();
+  ok('损坏世界出现在存档面板', !!panelWorld('世界三'));
+  panelWorld('世界三').onTap();
   ok('损坏世界读取失败有提示', ui.toastMsg.indexOf('读取失败') >= 0, ui.toastMsg);
   ok('读取失败后仍停留在原世界', !!G.state && G.worldId !== badWorld.id);
 
   /* 重命名空名被拒绝 */
   const curId = G.worldId;
   const nameBefore = G.slotName(curId);
-  const beforeRename = sheetCalls.length;
   savesBtn.onTap();
-  sheetCalls[beforeRename].success({ tapIndex: 1 });
+  openPanel();
+  btn('sp-rename').onTap();
   modalCalls[modalCalls.length - 1].success({ confirm: true, content: '   ' });
   ok('重命名空名被拒且有提示', G.slotName(curId) === nameBefore && ui.toastMsg.indexOf('名字不能为空') >= 0);
 
   /* 删除确认文案 + 取消路径 */
-  const beforeDel = sheetCalls.length;
   savesBtn.onTap();
-  const delSheet = sheetCalls[beforeDel];
-  delSheet.success({ tapIndex: 2 });
+  openPanel();
+  btn('sp-del').onTap();
   const delModal = modalCalls[modalCalls.length - 1];
   ok('删除确认文案包含世界名与不可恢复提示',
     delModal.content.indexOf(nameBefore) >= 0 && delModal.content.indexOf('不可恢复') >= 0, delModal.content);
@@ -305,9 +315,9 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('取消删除后仍停留在当前世界', !!G.state && G.worldId === curId);
 
   /* 确认删除当前世界 */
-  const beforeDel2 = sheetCalls.length;
   savesBtn.onTap();
-  sheetCalls[beforeDel2].success({ tapIndex: 2 });
+  openPanel();
+  btn('sp-del').onTap();
   modalCalls[modalCalls.length - 1].success({ confirm: true });
   ok('删除当前世界后回到列表且世界消失', G.state === null && !G.listSaves().some(function (s) { return s.id === curId; }));
 
@@ -364,9 +374,9 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   G.worldId = null;
   G.createWorld('唯一世界', 'manage', '9');
   ok('仅剩一个世界', G.listSaves().length === 1 && G.listSaves()[0].name === '唯一世界');
-  const beforeLast = sheetCalls.length;
   savesBtn.onTap();
-  sheetCalls[beforeLast].success({ tapIndex: 2 });
+  openPanel();
+  btn('sp-del').onTap();
   modalCalls[modalCalls.length - 1].success({ confirm: true });
   ok('删除最后一个世界后列表为空', G.listSaves().length === 0 && G.state === null && G.worldId === null);
   ui.drawStart(makeCtx(), 375, 667, G.listSaves(), {
@@ -395,31 +405,21 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   const sortA = G.listSaves().find(function (s) { return s.name === '排序A'; });
   G.loadGame(sortA.id);
   G.saveCurrent();
-  const beforeSortSheet = sheetCalls.length;
   savesBtn.onTap();
-  const sortSheet = sheetCalls[beforeSortSheet];
-  ok('存档面板按最近保存排序', sortSheet.itemList[3].indexOf('排序A') >= 0, sortSheet.itemList[3]);
+  openPanel();
+  const sortRows = ui.btns.filter(function (b) { return b.id.indexOf('sp-world-') === 0; });
+  ok('存档面板按最近保存排序', sortRows[0] && sortRows[0].label.indexOf('排序A') >= 0, sortRows[0] && sortRows[0].label);
 
-  /* ---------- 13. 存档面板分页完整路径（8 个世界） ---------- */
+  /* ---------- 13. 存档面板一次列出所有可视世界（8 个世界） ---------- */
   store.clear();
   G.state = null;
   G.worldId = null;
   for (let i = 0; i < 8; i++) G.createWorld('分页' + i, 'manage', String(i + 1));
-  const beforePage = sheetCalls.length;
   savesBtn.onTap();
-  const page1 = sheetCalls[beforePage];
-  ok('分页第一页最多 6 项且含更多入口',
-    page1.itemList.length === 6 && page1.itemList[5].indexOf('更多世界') >= 0, page1.itemList.join(' | '));
-  ok('第一页更多入口标明剩余数量', page1.itemList[5].indexOf('还有 6 个') >= 0, page1.itemList[5]);
-  page1.success({ tapIndex: 5 });
-  const page2 = sheetCalls[beforePage + 1];
-  ok('分页第二页展示后续世界且不超过 6 项',
-    page2.itemList.length === 6 && page2.itemList.some(function (t) { return t.indexOf('分页4') >= 0; }), page2.itemList.join(' | '));
-  ok('第二页更多入口标明剩余数量', page2.itemList[5].indexOf('还有 1 个') >= 0, page2.itemList[5]);
-  page2.success({ tapIndex: 5 });
-  const page3 = sheetCalls[beforePage + 2];
-  ok('分页末页展示剩余世界且无更多入口',
-    page3.itemList.length === 1 && page3.itemList[0].indexOf('分页0') >= 0, page3.itemList.join(' | '));
+  openPanel();
+  const pageRows = ui.btns.filter(function (b) { return b.id.indexOf('sp-world-') === 0; });
+  ok('8 个世界时面板列出可视世界', pageRows.length >= 4 && pageRows.length <= 8, pageRows.length);
+  ok('世界列表首行为最近创建的「分页7」', pageRows[0].label.indexOf('分页7') >= 0, pageRows[0].label);
 
   /* ---------- 14. 存储失败时创建世界不残留对局 ---------- */
   store.clear();
@@ -437,18 +437,17 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
 
   /* 长世界名在面板里主动截断，保留最近保存时间 */
   G.createWorld('这是一个非常非常长的世界名字用来测试截断显示效果', 'manage', '9');
-  const beforeLongName = sheetCalls.length;
   savesBtn.onTap();
-  const longSheet = sheetCalls[beforeLongName];
-  const longLabel = longSheet.itemList[3];
-  ok('长世界名截断且保留时间', longLabel.indexOf('…') >= 0 && longLabel.indexOf('刚刚') >= 0 && longLabel.length <= 26, longLabel);
+  openPanel();
+  const longRow = ui.btns.filter(function (b) { return b.id.indexOf('sp-world-') === 0; })[0];
+  ok('长世界名截断且保留时间', longRow.label.indexOf('…') >= 0 && longRow.opt.sub.indexOf('刚刚') >= 0 && longRow.label.length <= 20, longRow.label);
 
   /* 保存失败时不要退出世界，避免丢档 */
   const origSet2 = wx.setStorageSync;
   wx.setStorageSync = function () { throw new Error('quota'); };
-  const beforeFailedQuit = sheetCalls.length;
   savesBtn.onTap();
-  sheetCalls[beforeFailedQuit].success({ tapIndex: 0 });
+  openPanel();
+  btn('sp-quit').onTap();
   ok('保存失败时不退出世界', !!G.state && !!G.worldId);
   ok('保存失败有提示', ui.toastMsg.indexOf('保存失败') >= 0, ui.toastMsg);
   wx.setStorageSync = origSet2;
@@ -512,8 +511,8 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   await sleep(200);
   R.frame(G.state, 16);
   btn('saves').onTap();
-  const resetSheet = sheetCalls[sheetCalls.length - 1];
-  resetSheet.success({ tapIndex: 0 });
+  openPanel();
+  btn('sp-quit').onTap();
   await sleep(250);
   ok('保存并退出后回到第一页',
     GameGlobal.__mc.getWorldPage() === 0 && !!btn('next-page') && !btn('prev-page'));
