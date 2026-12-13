@@ -77,6 +77,18 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
       !/\bdocument\b/.test(src) && !/localStorage/.test(src) && !/\bwindow\b/.test(src));
   });
 
+  /* ---------- 2b. 单机备案前提：壳与引擎不得出现联网/登录/广告 API ---------- */
+  const NET_APIS = /\bwx\.(request|connectSocket|cloud|login|getUserProfile|getUserInfo|createRewardedVideoAd|createInterstitialAd|createBannerAd|getAccountInfoSync)\b/;
+  const shellSrcs = ['game.js', 'platform/env.js', 'platform/ui-canvas.js'].map(function (rel) {
+    return fs.readFileSync(path.join(MG, rel), 'utf8');
+  });
+  const engineDir = path.join(MG, 'engine');
+  const engineSrcs = fs.readdirSync(engineDir).filter(function (f) { return f.endsWith('.js'); }).map(function (f) {
+    return fs.readFileSync(path.join(engineDir, f), 'utf8');
+  });
+  ok('小游戏壳与引擎不含联网/登录/广告 API（单机备案前提）',
+    shellSrcs.concat(engineSrcs).every(function (src) { return !NET_APIS.test(src); }));
+
   /* ---------- 3. engine 已构建世界存档模型 ---------- */
   const mgEngine = path.join(MG, 'engine');
   const files = fs.readdirSync(mgEngine).filter(function (f) { return f.endsWith('.js'); });
