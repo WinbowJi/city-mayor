@@ -438,6 +438,8 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   openPanel();
   const pageRows = ui.btns.filter(function (b) { return b.id.indexOf('sp-world-') === 0; });
   ok('世界超过一屏时存档面板提供下一页', pageRows.length >= 2 && pageRows.length <= 4 && !!btn('sp-next') && !btn('sp-prev'), pageRows.length);
+  ok('分页面板显示页码信息', !!ui.savesPageInfo && ui.savesPageInfo.page === 1 && ui.savesPageInfo.total >= 2,
+    ui.savesPageInfo && ('第 ' + ui.savesPageInfo.page + '/' + ui.savesPageInfo.total + ' 页'));
   ok('世界列表首行为最近创建的「分页7」', pageRows[0].label.indexOf('分页7') >= 0, pageRows[0].label);
   btn('sp-next').onTap();
   openPanel();
@@ -445,6 +447,7 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('翻到下一页后展示后续世界并出现上一页',
     page2Rows.length > 0 && !!btn('sp-prev') && page2Rows[0].label.indexOf('分页' + (7 - pageRows.length)) >= 0,
     page2Rows[0] && page2Rows[0].label);
+  ok('翻页后页码同步更新', !!ui.savesPageInfo && ui.savesPageInfo.page === 2);
   let pageCount = 2;
   while (btn('sp-next') && pageCount < 6) {
     btn('sp-next').onTap();

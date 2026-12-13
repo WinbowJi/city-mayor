@@ -373,18 +373,20 @@ Ui.prototype.drawSaves = function (ctx, w, h, topPad, safeBottom, actions) {
     y += rowH + gap;
   }, this);
   y += 8;
-  ctx.fillStyle = COLORS.text; ctx.font = '11px sans-serif';
-  ctx.fillText('世界列表 · 最近保存优先', px + 14, y + 6);
-  ctx.textAlign = 'right'; ctx.fillStyle = COLORS.muted; ctx.font = '10px sans-serif';
-  ctx.fillText('共 ' + worlds.length + ' 个', px + pw - 14, y + 6);
-  ctx.textAlign = 'left';
-  y += 18;
-  const rowsAvail = Math.max(1, Math.floor((py + ph - y - 14) / 46));
+  const listStartY = y + 18;
+  const rowsAvail = Math.max(1, Math.floor((py + ph - listStartY - 14) / 46));
   const needPages = worlds.length > rowsAvail;
   const maxRows = Math.max(1, rowsAvail - (needPages ? 1 : 0));
   const totalPages = Math.max(1, Math.ceil(worlds.length / maxRows));
   const page = Math.min(Math.max(this.savesPage || 0, 0), totalPages - 1);
   this.savesPage = page;
+  this.savesPageInfo = totalPages > 1 ? { page: page + 1, total: totalPages } : null;
+  ctx.fillStyle = COLORS.text; ctx.font = '11px sans-serif';
+  ctx.fillText('世界列表 · 最近保存优先', px + 14, y + 6);
+  ctx.textAlign = 'right'; ctx.fillStyle = COLORS.muted; ctx.font = '10px sans-serif';
+  ctx.fillText('共 ' + worlds.length + ' 个' + (this.savesPageInfo ? ' · 第 ' + (page + 1) + ' / ' + totalPages + ' 页' : ''), px + pw - 14, y + 6);
+  ctx.textAlign = 'left';
+  y = listStartY;
   const start = page * maxRows;
   worlds.slice(start, start + maxRows).forEach(function (s2) {
     const broken = !s2.exists || s2.desc === '存档损坏' || s2.desc === '空存档位';
