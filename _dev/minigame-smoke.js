@@ -31,8 +31,8 @@ function makeCanvas() {
 
 global.GameGlobal = global;
 global.wx = {
-  getWindowInfo: function () { return { pixelRatio: 2, windowWidth: 375, windowHeight: 667 }; },
-  getSystemInfoSync: function () { return { pixelRatio: 2, windowWidth: 375, windowHeight: 667 }; },
+  getWindowInfo: function () { return { pixelRatio: 2, windowWidth: 375, windowHeight: 667, safeArea: { top: 44, bottom: 633, left: 0, right: 375, width: 375, height: 589 } }; },
+  getSystemInfoSync: function () { return { pixelRatio: 2, windowWidth: 375, windowHeight: 667, safeArea: { top: 44, bottom: 633, left: 0, right: 375, width: 375, height: 589 } }; },
   getStorageSync: function (k) { return store.has(k) ? store.get(k) : ''; },
   setStorageSync: function (k, v) { store.set(k, String(v)); },
   removeStorageSync: function (k) { store.delete(k); },
@@ -68,6 +68,7 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('UI 垫片含 askText（引擎嵌套弹窗的兜底 noop）', typeof CM.ui.askText === 'function');
   ok('触摸三事件均已订阅', ['start', 'move', 'end'].every(function (k) { return env.touchCbs[k].length > 0; }));
   ok('主画布已按 dpr 设置像素尺寸', env.mainCanvas.width === 750 && env.mainCanvas.height === 1334);
+  ok('env 读取顶部/底部安全区', env.safeTop === 44 && env.safeBottom === 34);
   ok('wx.onHide / onShow / onError 回调均已注册', typeof hideCb === 'function' && typeof showCb === 'function' && typeof errorCb === 'function');
 
   /* ---------- 2. 壳源码无浏览器 API 残留 ---------- */
@@ -159,12 +160,14 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   btn('tool-R1').onTap();
   R.frame(G.state, 16);
   ok('住宅按钮第一次点击选中 R1', G.state.tool === 'R1' && !!btn('tool-R1'));
+  ok('住宅按钮标签显示具体建筑名', btn('tool-R1').label === CM.RES.R1.name, btn('tool-R1').label);
   ok('住宅按钮显示当前档造价', btn('tool-R1').opt.sub === CM.money(CM.RES.R1.cost), btn('tool-R1').opt.sub);
   ok('切换 R1 时提示建筑名称与容量',
     ui.toastMsg.indexOf(CM.RES.R1.name) >= 0 && ui.toastMsg.indexOf('12 户') >= 0, ui.toastMsg);
   btn('tool-R1').onTap();
   R.frame(G.state, 16);
   ok('再次点击循环到 R2', G.state.tool === 'R2' && !!btn('tool-R2'));
+  ok('循环后标签显示 R2 建筑名', btn('tool-R2').label === CM.RES.R2.name, btn('tool-R2').label);
   ok('循环后造价同步为 R2', btn('tool-R2').opt.sub === CM.money(CM.RES.R2.cost), btn('tool-R2').opt.sub);
   ok('循环后提示同步 R2 信息',
     ui.toastMsg.indexOf(CM.RES.R2.name) >= 0 && ui.toastMsg.indexOf('36 户') >= 0, ui.toastMsg);

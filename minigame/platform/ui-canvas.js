@@ -214,6 +214,8 @@ Ui.prototype.drawStart = function (ctx, w, h, worlds, actions, icon, page) {
 Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
   this.reset();
   const pad = 10;
+  const topPad = Math.max(pad, (CM.env.safeTop || 0) + 6);
+  const safeBottom = Math.max(0, CM.env.safeBottom || 0);
   // 顶部信息条
   const cal = CM.sim.calendar(st.day);
   const chips = [
@@ -227,12 +229,12 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
   chips.forEach((text, i) => {
     ctx.fillStyle = i === 0 ? 'rgba(226,180,95,.18)' : COLORS.panel;
     const cw = ctx.measureText(text).width + 20;
-    roundRect(ctx, cx, pad, cw, chipH, 12); ctx.fill();
+    roundRect(ctx, cx, topPad, cw, chipH, 12); ctx.fill();
     ctx.strokeStyle = i === 0 ? 'rgba(226,180,95,.5)' : COLORS.line;
     ctx.lineWidth = 1; ctx.stroke();
     ctx.fillStyle = i === 0 ? COLORS.gold : COLORS.text;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(text, cx + cw / 2, pad + chipH / 2 + 1);
+    ctx.fillText(text, cx + cw / 2, topPad + chipH / 2 + 1);
     cx += cw + 6;
   });
 
@@ -240,7 +242,7 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
   const speeds = [{ v: 0, l: '暂停' }, { v: 1, l: '1×' }, { v: 2, l: '2×' }, { v: 4, l: '4×' }, { v: 8, l: '8×' }, { v: 16, l: '16×' }];
   const sw = 42, sh = 28, sgap = 5;
   let sx = w - pad - speeds.length * (sw + sgap) + sgap;
-  const sy = pad + chipH + 8;
+  const sy = topPad + chipH + 8;
   speeds.forEach(sp => {
     this.add('speed-' + sp.v, sx, sy, sw, sh, sp.l, () => actions.speed(sp.v), { active: st.speed === sp.v, fontSize: 11 });
     sx += sw + sgap;
@@ -248,12 +250,17 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
 
   // 底部工具栏（横向）：住宅/商业/工业各一个按钮，重复点击在低/中/高三档间循环
   this.resCycle = this.resCycle || { R: 0, C: 0, I: 0 };
+  const RES_SHORT = {
+    R1: '低层宅', R2: '多层宅', R3: '高层宅',
+    C1: '商铺', C2: '超市', C3: '综合体',
+    I1: '小厂', I2: '仓库', I3: '园区'
+  };
   const resGroups = [
     { zone: 'R', label: '住宅' }, { zone: 'C', label: '商业' }, { zone: 'I', label: '工业' }
   ].map(function (g) {
     const ids = CM.ZONE_LEVELS[g.zone];
     const kind = ids[this.resCycle[g.zone]];
-    return { id: kind, name: g.label + (this.resCycle[g.zone] + 1), cost: CM.RES[kind].cost,
+    return { id: kind, name: CM.RES[kind].name, short: RES_SHORT[kind], cost: CM.RES[kind].cost,
       active: ids.indexOf(st.tool) >= 0,
       onTap: function (self) {
         const cur = ids.indexOf(st.tool);
@@ -269,13 +276,14 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
     { id: 'reclaim', name: '填海' }
   ];
   const th = 40, tgap = 6;
-  const ty2 = h - th - 56;
+  const ty2 = h - safeBottom - th - 56;
   const addTool = (t, x, y, width) => {
+    const label = t.short && width < 76 ? t.short : t.name;
     if (t.onTap) {
-      this.add('tool-' + t.id, x, y, width, th, t.name, () => t.onTap(this),
+      this.add('tool-' + t.id, x, y, width, th, label, () => t.onTap(this),
         { active: t.active, fontSize: 12, sub: CM.money(t.cost) });
     } else {
-      this.add('tool-' + t.id, x, y, width, th, t.name, () => actions.tool(t.id),
+      this.add('tool-' + t.id, x, y, width, th, label, () => actions.tool(t.id),
         { active: st.tool === t.id, fontSize: 12 });
     }
   };
@@ -299,7 +307,7 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
   }
 
   // 右下：存档按钮
-  this.add('saves', w - pad - 84, h - 48, 74, 36, '存档', actions.saves, { fontSize: 13 });
+  this.add('saves', w - pad - 84, h - safeBottom - 48, 74, 36, '存档', actions.saves, { fontSize: 13 });
 
   this.btns.forEach(b => this._button(ctx, b));
 

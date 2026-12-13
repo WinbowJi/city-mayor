@@ -14,6 +14,9 @@ const env = {
   dpr: Math.min(info.pixelRatio || 1, 2),
   width: info.windowWidth || 375,
   height: info.windowHeight || 667,
+  safeTop: info.safeArea && typeof info.safeArea.top === 'number' ? info.safeArea.top : 0,
+  safeBottom: info.safeArea && typeof info.safeArea.bottom === 'number'
+    ? Math.max(0, (info.windowHeight || 667) - info.safeArea.bottom) : 0,
   hidden: false,
   destroyed: false,
   resizeCbs: [],
