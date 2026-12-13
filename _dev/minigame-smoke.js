@@ -69,6 +69,8 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('触摸三事件均已订阅', ['start', 'move', 'end'].every(function (k) { return env.touchCbs[k].length > 0; }));
   ok('主画布已按 dpr 设置像素尺寸', env.mainCanvas.width === 750 && env.mainCanvas.height === 1334);
   ok('env 读取顶部/底部安全区', env.safeTop === 44 && env.safeBottom === 34);
+  ok('320px 金库金额缩写、375px 保留完整金额',
+    ui.shortMoney(1000000000, 320) === '¥10.0亿' && ui.shortMoney(1000000000, 375) === CM.money(1000000000));
   ok('wx.onHide / onShow / onError 回调均已注册', typeof hideCb === 'function' && typeof showCb === 'function' && typeof errorCb === 'function');
 
   /* ---------- 2. 壳源码无浏览器 API 残留 ---------- */

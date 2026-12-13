@@ -36,6 +36,14 @@ Ui.prototype.toast = function (msg) {
   this.toastUntil = CM.now() + 1800;
 };
 
+/* 窄屏 HUD 金额缩写，避免 10 亿金库把日期/时钟挤出屏幕 */
+Ui.prototype.shortMoney = function (v, w) {
+  if (w >= 360) return CM.money(v);
+  if (Math.abs(v) >= 1e8) return '¥' + (v / 1e8).toFixed(1) + '亿';
+  if (Math.abs(v) >= 1e4) return '¥' + (v / 1e4).toFixed(1) + '万';
+  return CM.money(v);
+};
+
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -219,7 +227,7 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
   // 顶部信息条
   const cal = CM.sim.calendar(st.day);
   const chips = [
-    CM.money(st.money), '人口 ' + Math.round(st.pop || 0),
+    this.shortMoney(st.money, w), '人口 ' + Math.round(st.pop || 0),
     '第 ' + cal.year + ' 年 ' + cal.month + ' 月', CM.sim.clockText(st.tOfDay)
   ];
   ctx.save();
