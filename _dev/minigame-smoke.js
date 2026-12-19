@@ -249,6 +249,12 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
     ok('R1 直接建造 applyTool 成功', okApply === true);
     ok('地块即时落成 R1 建筑且无区划标记',
       !!buildTile.building && buildTile.building.kind === 'R1' && !buildTile.zone);
+    const td = textCtx();
+    ui.drawHud(td.ctx, 375, 667, Object.assign({}, G.state, { selected: buildTile, hover: null, tool: 'demolish' }),
+      null, { speed: function () { }, tool: function () { }, saves: function () { } });
+    const djoined = td.texts.join(' | ');
+    ok('拆除工具预览条显示建筑名与返还金额',
+      djoined.indexOf('拆除') >= 0 && djoined.indexOf('返还') >= 0, djoined);
   }
 
   const zoom0 = R.cam.zoom;

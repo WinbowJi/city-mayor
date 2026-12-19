@@ -317,28 +317,53 @@ function drawTileCard(ctx, w, pad, top, st) {
   ctx.restore();
 }
 
-/* 放置预览条：工具 + 造价 + 是否可建 */
+/* 放置预览条：工具 + 造价 + 是否可建（拆除工具显示返还金额） */
 function drawPreviewChip(ctx, w, pad, top, st) {
-  if (!st.hover || st.tool === 'select' || st.tool === 'demolish') return;
-  const p = CM.game && CM.game.preview ? CM.game.preview(st) : null;
-  if (!p) return;
-  let name = '';
-  if (p.def) name = (CM.RES[p.def] || CM.PUB[p.def] || {}).name || p.def;
-  else name = { clear: '开荒', road: '道路', reclaim: '填海造陆' }[p.kind] || '';
-  if (!name) return;
-  let text = name;
-  const d = p.def ? (CM.RES[p.def] || CM.PUB[p.def]) : null;
-  if (d && d.cap) text += ' · ' + d.cap + ' 户';
-  else if (d && d.jobs) text += ' · ' + d.jobs + ' 岗位';
-  if (p.cost) text += ' · ' + CM.money(p.cost);
-  if (!p.ok) text += ' · ' + (p.reason || '不可建');
+  if (st.tool === 'select') return;
+  let text = '', ok = false;
+  if (st.tool === 'demolish') {
+    const t = st.hover || st.selected;
+    if (!t) return;
+    const b = t.building;
+    if (b) {
+      const d = CM.RES[b.kind] || CM.PUB[b.kind];
+      if (b.kind === 'cityhall') {
+        text = '拆除 · 市政厅不可拆除';
+      } else {
+        const refund = st.mode === 'sandbox' ? 0 : Math.round(((d && d.cost) || 0) * CM.COST.refund);
+        text = '拆除 ' + ((d && d.name) || b.kind) + (st.mode === 'sandbox' ? ' · 沙盒不返还' : ' · 返还 ' + CM.money(refund));
+        ok = true;
+      }
+    } else if (t.road) {
+      const refund = st.mode === 'sandbox' ? 0 : Math.round(CM.COST.road * CM.COST.refund);
+      text = '拆除 道路' + (st.mode === 'sandbox' ? ' · 沙盒不返还' : ' · 返还 ' + CM.money(refund));
+      ok = true;
+    } else {
+      text = '拆除 · 这里没有可拆除的东西';
+    }
+  } else {
+    if (!st.hover) return;
+    const p = CM.game && CM.game.preview ? CM.game.preview(st) : null;
+    if (!p) return;
+    let name = '';
+    if (p.def) name = (CM.RES[p.def] || CM.PUB[p.def] || {}).name || p.def;
+    else name = { clear: '开荒', road: '道路', reclaim: '填海造陆' }[p.kind] || '';
+    if (!name) return;
+    text = name;
+    const d = p.def ? (CM.RES[p.def] || CM.PUB[p.def]) : null;
+    if (d && d.cap) text += ' · ' + d.cap + ' 户';
+    else if (d && d.jobs) text += ' · ' + d.jobs + ' 岗位';
+    if (p.cost) text += ' · ' + CM.money(p.cost);
+    if (!p.ok) text += ' · ' + (p.reason || '不可建');
+    ok = !!p.ok;
+  }
   ctx.save();
   ctx.font = '11.5px sans-serif';
   const tw = Math.min(w - pad * 2, ctx.measureText(text).width + 24);
-  ctx.fillStyle = p.ok ? 'rgba(24,52,38,.94)' : 'rgba(52,24,24,.94)';
+  ctx.fillStyle = ok ? 'rgba(24,52,38,.94)' : 'rgba(52,24,24,.94)';
   roundRect(ctx, pad, top, tw, 28, 8); ctx.fill();
-  ctx.strokeStyle = p.ok ? 'rgba(120,230,150,.8)' : 'rgba(240,110,100,.8)'; ctx.lineWidth = 1; ctx.stroke();
-  ctx.fillStyle = p.ok ? '#9fe6bc' : COLORS.danger;
+  ctx.strokeStyle = ok ? 'rgba(120,230,150,.8)' : 'rgba(240,110,100,.8)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = ok ? '#9fe6bc' : COLORS.danger;
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText(fitText(ctx, text, tw - 20), pad + 10, top + 14);
   ctx.restore();
