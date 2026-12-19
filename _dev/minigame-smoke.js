@@ -255,6 +255,12 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
     const djoined = td.texts.join(' | ');
     ok('拆除工具预览条显示建筑名与返还金额',
       djoined.indexOf('拆除') >= 0 && djoined.indexOf('返还') >= 0, djoined);
+    const ts = textCtx();
+    ui.drawHud(ts.ctx, 375, 667, Object.assign({}, G.state, { selected: buildTile, hover: null, tool: 'select' }),
+      null, { speed: function () { }, tool: function () { }, saves: function () { } });
+    const sjoined = ts.texts.join(' | ');
+    ok('选中建筑时详情卡提示可拆除与返还金额',
+      sjoined.indexOf('可拆除') >= 0 && sjoined.indexOf('返还') >= 0, sjoined);
   }
 
   const zoom0 = R.cam.zoom;

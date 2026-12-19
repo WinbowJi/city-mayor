@@ -313,7 +313,20 @@ function drawTileCard(ctx, w, pad, top, st) {
       pad + 12, top + 68);
   }
   ctx.fillStyle = COLORS.muted; ctx.font = '10px sans-serif';
-  ctx.fillText('点「查看」轻触地块可查看详情；拖动可平移镜头', pad + 12, top + 89);
+  let hint = '点「查看」轻触地块可查看详情；拖动可平移镜头';
+  if (b) {
+    if (b.kind === 'cityhall') hint = '市政厅不可拆除';
+    else {
+      const bd = CM.RES[b.kind] || CM.PUB[b.kind];
+      const refund = Math.round(((bd && bd.cost) || 0) * CM.COST.refund);
+      hint = st.mode === 'sandbox' ? '选「拆除」后点击可拆除（沙盒不返还）'
+        : '选「拆除」后点击可拆除 · 返还 ' + CM.money(refund);
+    }
+  } else if (t.road) {
+    hint = st.mode === 'sandbox' ? '选「拆除」后点击可拆路（沙盒不返还）'
+      : '选「拆除」后点击可拆路 · 返还 ' + CM.money(Math.round(CM.COST.road * CM.COST.refund));
+  }
+  ctx.fillText(fitText(ctx, hint, cw - 24), pad + 12, top + 89);
   ctx.restore();
 }
 
