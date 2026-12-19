@@ -145,9 +145,9 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   /* ---------- 6. HUD 渲染与按钮命中 ---------- */
   R.frame(G.state, 16);
   ok('HUD 画出速度按钮（暂停/1×…16×）', [0, 1, 2, 4, 8, 16].every(function (v) { return !!btn('speed-' + v); }));
-  ok('HUD 画出七种工具按钮',
-    ['select', 'clear', 'road', 'R1', 'C1', 'I1', 'reclaim'].every(function (id) { return !!btn('tool-' + id); }));
-  ok('窄屏七种工具按钮全部落在画布内',
+  ok('HUD 画出八种工具按钮（含拆除）',
+    ['select', 'clear', 'road', 'R1', 'C1', 'I1', 'reclaim', 'demolish'].every(function (id) { return !!btn('tool-' + id); }));
+  ok('窄屏八种工具按钮全部落在画布内',
     ui.btns.filter(function (b) { return b.id.indexOf('tool-') === 0; })
       .every(function (b) { return b.x >= 0 && b.x + b.w <= 375 && b.y >= 0 && b.y + b.h <= 667; }));
   ok('窄屏底栏分两行排布',
@@ -551,7 +551,7 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
     speed: function () { }, tool: function () { }, saves: function () { }
   });
   const narrowBtns = ui.btns.filter(function (b) { return b.id.indexOf('tool-') === 0; });
-  ok('320px 极窄屏七种工具按钮全部在画布内',
+  ok('320px 极窄屏八种工具按钮全部在画布内',
     narrowBtns.every(function (b) { return b.x >= 0 && b.x + b.w <= 320 && b.y >= 0 && b.y + b.h <= 568; }) &&
     btn('tool-R1').y > btn('tool-select').y);
 

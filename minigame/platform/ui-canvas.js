@@ -530,7 +530,7 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
   }, this);
   const toolsTop = [
     { id: 'select', name: '查看' }, { id: 'clear', name: '开荒' }, { id: 'road', name: '道路' },
-    { id: 'reclaim', name: '填海' }
+    { id: 'reclaim', name: '填海' }, { id: 'demolish', name: '拆除' }
   ];
   const th = 40, tgap = 6;
   const ty2 = h - safeBottom - th - 56;
@@ -548,21 +548,22 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
 
   if (w >= 520) {
     /* 宽屏单行 */
-    const tools = [toolsTop[0], toolsTop[1], toolsTop[2], resGroups[0], resGroups[1], resGroups[2], toolsTop[3]];
-    const tw = 64;
+    const tools = [toolsTop[0], toolsTop[1], toolsTop[2], resGroups[0], resGroups[1], resGroups[2], toolsTop[3], toolsTop[4]];
+    const tw = Math.min(64, Math.floor((w - pad * 2 - (tools.length - 1) * tgap) / tools.length));
     const totalTW = tools.length * tw + (tools.length - 1) * tgap;
     let tx = Math.max(pad, (w - totalTW) / 2);
     tools.forEach(t => { addTool(t, tx, ty2, tw); tx += tw + tgap; });
   } else {
-    /* 窄屏两行：上排四个基础工具，下排三个建筑循环按钮 */
+    /* 窄屏两行：上排五个基础工具，下排三个建筑循环按钮 */
     const row1Y = ty2 - th - tgap;
     topToolY = row1Y;
-    const tw = Math.floor((w - pad * 2 - 3 * tgap) / 4);
-    let tx = Math.max(pad, (w - (4 * tw + 3 * tgap)) / 2);
-    toolsTop.forEach(t => { addTool(t, tx, row1Y, tw); tx += tw + tgap; });
-    const row2Total = 3 * tw + 2 * tgap;
-    tx = Math.max(pad, (w - row2Total) / 2);
-    resGroups.forEach(t => { addTool(t, tx, ty2, tw); tx += tw + tgap; });
+    const n = toolsTop.length;
+    const tw1 = Math.floor((w - pad * 2 - (n - 1) * tgap) / n);
+    let tx = Math.max(pad, (w - (n * tw1 + (n - 1) * tgap)) / 2);
+    toolsTop.forEach(t => { addTool(t, tx, row1Y, tw1); tx += tw1 + tgap; });
+    const tw2 = Math.floor((w - pad * 2 - 2 * tgap) / 3);
+    tx = Math.max(pad, (w - (3 * tw2 + 2 * tgap)) / 2);
+    resGroups.forEach(t => { addTool(t, tx, ty2, tw2); tx += tw2 + tgap; });
   }
 
   // 右下：存档按钮
