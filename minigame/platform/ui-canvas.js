@@ -300,12 +300,18 @@ function drawTileCard(ctx, w, pad, top, st) {
   else line1 = '地价 ' + (t.value || 0) + ' · 污染 ' + Math.round(t.pollution || 0) +
     (t.depth != null && t.terrain === 'sea' ? ' · 离岸 ' + t.depth : '');
   ctx.fillText(fitText(ctx, line1, cw - 24), pad + 12, top + 45);
-  const cv = t.cov || {};
-  let badges = '道路 ' + (t.roadConn ? '✓' : '✗') + '   供水 ' + (cv.water ? '✓' : '✗') +
-    '   供电 ' + (cv.power ? '✓' : '✗');
-  const allOk = t.roadConn && cv.water && cv.power;
-  ctx.fillStyle = allOk ? '#9fe6bc' : COLORS.danger;
-  ctx.fillText(badges, pad + 12, top + 68);
+  if (b || t.road) {
+    const cv = t.cov || {};
+    const badges = '道路 ' + (t.roadConn ? '✓' : '✗') + '   供水 ' + (cv.water ? '✓' : '✗') +
+      '   供电 ' + (cv.power ? '✓' : '✗');
+    const allOk = t.roadConn && cv.water && cv.power;
+    ctx.fillStyle = allOk ? '#9fe6bc' : COLORS.danger;
+    ctx.fillText(badges, pad + 12, top + 68);
+  } else {
+    ctx.fillStyle = COLORS.muted;
+    ctx.fillText(t.terrain === 'sea' ? '海面不可建造，需先用「填海造陆」' : '未开发地块 · 开荒后可直接建造',
+      pad + 12, top + 68);
+  }
   ctx.fillStyle = COLORS.muted; ctx.font = '10px sans-serif';
   ctx.fillText('点「查看」轻触地块可查看详情；拖动可平移镜头', pad + 12, top + 89);
   ctx.restore();

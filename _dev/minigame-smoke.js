@@ -175,6 +175,29 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
     speed: function () { }, tool: function () { }, saves: function () { }
   });
   ok('工具激活且无 hover 时回退到选中地块', st2.hover === st2.selected);
+
+  /* 地块详情卡：未开发海面/空地不显示水电徽章，改成对应提示 */
+  function textCtx() {
+    const texts = [];
+    const base = makeCtx();
+    return {
+      texts: texts,
+      ctx: new Proxy(base, {
+        get: function (t, p) {
+          if (p === 'fillText') return function (s) { texts.push(String(s)); };
+          const v = base[p];
+          return typeof v === 'function' ? v.bind(base) : v;
+        }
+      })
+    };
+  }
+  const seaTile = G.state.tiles.find(function (t) { return t.terrain === 'sea'; });
+  const tc = textCtx();
+  ui.drawHud(tc.ctx, 375, 667, Object.assign({}, G.state, { selected: seaTile, hover: null, tool: 'select' }),
+    null, { speed: function () { }, tool: function () { }, saves: function () { } });
+  const joined = tc.texts.join(' | ');
+  ok('未开发海面详情卡不显示水电徽章而提示填海',
+    joined.indexOf('供水') < 0 && joined.indexOf('填海造陆') >= 0, joined);
   R.frame(G.state, 16);
 
   /* 住宅建筑按钮：重复点击在 R1→R2→R3→R1 间循环 */
