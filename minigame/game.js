@@ -270,21 +270,6 @@ function touchMid(a, b) {
   return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 };
 }
 
-/* 最近保存时间的简短文案 */
-function relTime(at) {
-  if (!at) return '';
-  const d = Date.now() - at;
-  if (d < 60000) return '刚刚';
-  if (d < 3600000) return Math.floor(d / 60000) + ' 分钟前';
-  if (d < 86400000) return Math.floor(d / 3600000) + ' 小时前';
-  return Math.floor(d / 86400000) + ' 天前';
-}
-function worldLabel(w) {
-  const raw = String(w.name || '');
-  const name = raw.length > 14 ? raw.slice(0, 14) + '…' : raw;
-  return (w.isCurrent ? '● ' : '') + name + (w.at ? ' · ' + relTime(w.at) : '');
-}
-
 /* ---------------- 世界存档（Canvas 面板） ---------------- */
 function saveAndQuit() {
   if (G.state && G.worldId && !G.saveCurrent()) {
