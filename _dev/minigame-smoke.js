@@ -238,15 +238,21 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   env._emit('end', { touches: [] });
   ok('工具触摸全链路不抛错（海面落点走 blocked 分支）', true);
 
-  /* 直接建造：沙盒里选 R1 落到陆地，即时成楼且无 zone 标记 */
+  /* 直接建造：沙盒里先把陆地开荒、再选 R1 落到陆地，即时成楼且无 zone 标记 */
   G.setTool('R1');
   const buildTile = G.state.tiles.find(function (t) {
     return t.terrain !== 'sea' && !t.road && !t.building;
   });
   ok('找到可建 R1 的陆地格', !!buildTile);
   if (buildTile) {
+    const preBlocked = G.preview(Object.assign({}, G.state, { tool: 'R1', hover: buildTile }));
+    ok('未开荒地块直接建 R1 被拒并提示先开荒',
+      G.applyTool(buildTile, 'R1') === false && !buildTile.building &&
+      !!preBlocked && preBlocked.ok === false && preBlocked.reason.indexOf('开荒') >= 0,
+      preBlocked && preBlocked.reason);
+    const okClear = G.applyTool(buildTile, 'clear');
     const okApply = G.applyTool(buildTile, 'R1');
-    ok('R1 直接建造 applyTool 成功', okApply === true);
+    ok('开荒后 R1 直接建造 applyTool 成功', okClear === true && okApply === true);
     ok('地块即时落成 R1 建筑且无区划标记',
       !!buildTile.building && buildTile.building.kind === 'R1' && !buildTile.zone);
     const td = textCtx();

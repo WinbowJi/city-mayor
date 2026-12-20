@@ -162,6 +162,7 @@
       return { ok: true, cost: CM.TERRAIN[t.terrain].clearCost };
     }
     if (t.building) return { ok: false, reason: '这里已有建筑，先拆除。' };
+    if (!t.cleared) return { ok: false, reason: '这块地还没开荒，先用「开荒」清出来。' };
 
     if (tool === 'road') {
       if (t.road) return { ok: false, reason: '这里已经是道路。' };

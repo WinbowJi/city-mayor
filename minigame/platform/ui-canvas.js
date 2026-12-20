@@ -91,31 +91,36 @@ Ui.prototype._button = function (ctx, b) {
   const o = b.opt;
   if (o.bare) return;
   ctx.save();
+  const paper = !!o.paper;
   if (o.primary) {
-    ctx.fillStyle = 'rgba(226,180,95,.92)';
+    ctx.fillStyle = paper ? '#b58a3a' : 'rgba(226,180,95,.92)';
   } else if (o.active) {
-    ctx.fillStyle = 'rgba(226,180,95,.22)';
+    ctx.fillStyle = paper ? 'rgba(167,122,46,.16)' : 'rgba(226,180,95,.22)';
   } else {
-    ctx.fillStyle = 'rgba(255,255,255,.08)';
+    ctx.fillStyle = paper ? 'rgba(30,44,42,.04)' : 'rgba(255,255,255,.08)';
   }
-  roundRect(ctx, b.x, b.y, b.w, b.h, 9);
+  roundRect(ctx, b.x, b.y, b.w, b.h, paper ? 2 : 9);
   ctx.fill();
   ctx.lineWidth = 1;
-  ctx.strokeStyle = o.primary ? 'rgba(226,180,95,.95)' : (o.active ? 'rgba(226,180,95,.7)' : COLORS.line);
+  if (paper) {
+    ctx.strokeStyle = o.primary ? 'rgba(30,44,42,.6)' : (o.active ? 'rgba(167,122,46,.65)' : 'rgba(30,44,42,.22)');
+  } else {
+    ctx.strokeStyle = o.primary ? 'rgba(226,180,95,.95)' : (o.active ? 'rgba(226,180,95,.7)' : COLORS.line);
+  }
   ctx.stroke();
-  ctx.fillStyle = o.primary ? '#1c1405' : COLORS.text;
+  ctx.fillStyle = o.primary ? (paper ? '#111a18' : '#1c1405') : (paper ? '#1e2c2a' : COLORS.text);
   ctx.textBaseline = 'middle';
   if (o.sub) {
     const maxW = b.w - (o.right ? 78 : 24);
     ctx.textAlign = 'left';
     ctx.font = (o.fontSize || 13) + 'px sans-serif';
     ctx.fillText(fitText(ctx, b.label, maxW), b.x + 12, b.y + 15);
-    ctx.fillStyle = COLORS.muted;
+    ctx.fillStyle = paper ? '#6b6252' : COLORS.muted;
     ctx.font = '10px sans-serif';
     ctx.fillText(fitText(ctx, o.sub, maxW), b.x + 12, b.y + b.h - 13);
     if (o.right) {
       ctx.textAlign = 'right';
-      ctx.fillStyle = o.rightDanger ? COLORS.danger : COLORS.gold;
+      ctx.fillStyle = o.rightDanger ? (paper ? '#8f2f2a' : COLORS.danger) : (paper ? '#a9741f' : COLORS.gold);
       ctx.font = '11px sans-serif';
       ctx.fillText(o.right, b.x + b.w - 12, b.y + b.h / 2);
     }
@@ -141,84 +146,129 @@ Ui.prototype._toastBadge = function (ctx, w, h, top) {
   ctx.fillText(this.toastMsg, w / 2, top + 19);
 };
 
-/* ---------- 开始界面 ---------- */
+/* ---------- 开始界面：海图纸卡风格 ---------- */
 Ui.prototype.drawStart = function (ctx, w, h, worlds, actions, icon, page) {
   this.reset();
+  const PAPER = '#f3eee2', INK = '#1e2c2a', INK2 = '#4a4338', MUTED2 = '#7d7462', BRASS = '#a9741f';
   ctx.save();
-  ctx.fillStyle = '#081118';
+  /* 深海底 */
+  const bg = ctx.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, '#0a1a24');
+  bg.addColorStop(1, '#081118');
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
+  /* 海图网格（淡淡的经纬线） */
+  ctx.strokeStyle = 'rgba(226,180,95,.07)';
+  ctx.lineWidth = 1;
+  for (let gx = 24; gx < w; gx += 34) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+  for (let gy = 24; gy < h; gy += 34) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
 
-  let y = h * 0.09;
+  /* 纸卡 */
+  const sx = 14, sy = Math.max(24, Math.round(h * 0.055));
+  const sw = w - 28, sh = h - sy * 2;
+  ctx.fillStyle = 'rgba(0,0,0,.35)';
+  roundRect(ctx, sx + 4, sy + 5, sw, sh, 4); ctx.fill();
+  ctx.fillStyle = PAPER;
+  roundRect(ctx, sx, sy, sw, sh, 4); ctx.fill();
+  ctx.strokeStyle = 'rgba(30,44,42,.45)'; ctx.lineWidth = 1;
+  roundRect(ctx, sx, sy, sw, sh, 4); ctx.stroke();
+  /* 纸面横格 */
+  ctx.strokeStyle = 'rgba(30,44,42,.05)';
+  for (let ly = sy + 22; ly < sy + sh - 10; ly += 24) {
+    ctx.beginPath(); ctx.moveTo(sx + 10, ly); ctx.lineTo(sx + sw - 10, ly); ctx.stroke();
+  }
+
+  /* 右上角红章（市规划局） */
+  ctx.save();
+  ctx.translate(sx + sw - 44, sy + 46);
+  ctx.rotate(-0.22);
+  ctx.strokeStyle = 'rgba(166,54,48,.55)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = 'rgba(166,54,48,.62)';
+  ctx.font = 'bold 10px serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('市规划', 0, -6);
+  ctx.fillText('局', 0, 7);
+  ctx.restore();
+
+  let y = sy + 16;
   if (icon && icon.width) {
-    const s = Math.min(92, w * 0.24);
+    const s = Math.min(76, w * 0.22);
     ctx.drawImage(icon, (w - s) / 2, y, s, s);
-    y += s + 10;
+    y += s + 2;
   }
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = COLORS.gold;
-  ctx.font = 'bold 32px sans-serif';
-  ctx.fillText('我的城市', w / 2, y + 20);
-  y += 44;
-  ctx.fillStyle = COLORS.muted;
-  ctx.font = '13px sans-serif';
+  ctx.fillStyle = INK;
+  ctx.font = 'bold 34px serif';
+  ctx.fillText('我的城市', w / 2, y + 22);
+  y += 48;
+  ctx.fillStyle = MUTED2;
+  ctx.font = '12px sans-serif';
   ctx.fillText('海中央的一座小岛，大小形状由种子决定', w / 2, y);
-  y += 24;
+  y += 22;
+  ctx.fillStyle = BRASS;
+  ctx.fillRect(w / 2 - 22, y, 44, 3);
+  y += 14;
 
+  const lx = sx + 16, lw = sw - 32;
   const list = worlds || [];
   const PER = 3;
   const totalPages = Math.max(1, Math.ceil(list.length / PER));
   const pg = Math.min(Math.max(Math.floor(page || 0), 0), totalPages - 1);
   ctx.textAlign = 'left';
-  ctx.fillStyle = COLORS.text;
-  ctx.font = '12px sans-serif';
-  ctx.fillText('世界列表', 24, y + 8);
-  if (totalPages > 1) {
-    ctx.textAlign = 'right';
-    ctx.fillStyle = COLORS.muted;
-    ctx.font = '10px sans-serif';
-    ctx.fillText('第 ' + (pg + 1) + ' / ' + totalPages + ' 页', w - 24, y + 8);
-    ctx.textAlign = 'left';
-  }
-  y += 20;
+  ctx.fillStyle = INK;
+  ctx.font = 'bold 13px serif';
+  ctx.fillText('世界列表', lx, y + 8);
+  ctx.fillStyle = MUTED2;
+  ctx.font = '10px sans-serif';
+  const headRight = (totalPages > 1 ? '第 ' + (pg + 1) + ' / ' + totalPages + ' 页 · ' : '') + '共 ' + list.length + ' 个';
+  ctx.textAlign = 'right';
+  ctx.fillText(headRight, sx + sw - 16, y + 8);
+  ctx.strokeStyle = 'rgba(30,44,42,.3)';
+  ctx.beginPath(); ctx.moveTo(lx, y + 18); ctx.lineTo(sx + sw - 16, y + 18); ctx.stroke();
+  y += 24;
   if (list.length) {
     const start = pg * PER;
     const end = Math.min(start + PER, list.length);
     for (let i = start; i < end; i++) {
       const s = list[i];
       const broken = !s.exists || s.desc === '存档损坏' || s.desc === '空存档位';
-      this.add('world-' + s.id, 24, y, w - 48, 44, (s.isCurrent ? '● ' : '') + s.name,
+      this.add('world-' + s.id, lx, y, lw, 44, (s.isCurrent ? '● ' : '') + s.name,
         broken ? () => actions.removeBroken(s.id) : () => actions.world(s.id),
-        { active: s.isCurrent, fontSize: 13, sub: shortWorldDesc(s),
+        { paper: true, active: s.isCurrent, fontSize: 13, sub: shortWorldDesc(s),
           right: broken ? '损坏' : '进入', rightDanger: broken });
       y += 50;
     }
     if (totalPages > 1) {
-      const pw = (w - 48 - 10) / 2;
+      const pw = (lw - 10) / 2;
       const hasPrev = pg > 0;
       const hasNext = pg < totalPages - 1;
       const singleX = (w - pw) / 2;
-      if (hasPrev) this.add('prev-page', hasNext ? 24 : singleX, y, pw, 40, '上一页', () => actions.page(-1), { fontSize: 12 });
-      if (hasNext) this.add('next-page', hasPrev ? 24 + pw + 10 : singleX, y, pw, 40, '下一页', () => actions.page(1), { fontSize: 12 });
-      y += 48;
+      if (hasPrev) this.add('prev-page', hasNext ? lx : singleX, y, pw, 40, '上一页', () => actions.page(-1), { paper: true, fontSize: 12 });
+      if (hasNext) this.add('next-page', hasPrev ? lx + pw + 10 : singleX, y, pw, 40, '下一页', () => actions.page(1), { paper: true, fontSize: 12 });
+      y += 46;
     }
   } else {
-    ctx.fillStyle = COLORS.muted;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = MUTED2;
     ctx.font = '12px sans-serif';
-    ctx.fillText('还没有世界，创建第一个吧', 24, y + 8);
-    y += 28;
+    ctx.fillText('还没有世界，给下面起个名字，点一个模式开始。', lx, y + 10);
+    y += 30;
   }
 
-  const bw = 150, bh = 46, gap = 14;
+  const bw = Math.min(150, (lw - 12) / 2), bh = 46, gap = 12;
   const totalW = bw * 2 + gap;
   const x0 = (w - totalW) / 2;
-  const by = Math.max(y + 14, h * 0.64);
-  this.add('mode-manage', x0, by, bw, bh, '经营模式', actions.manage, { primary: true, fontSize: 15 });
-  this.add('mode-sandbox', x0 + bw + gap, by, bw, bh, '沙盒模式', actions.sandbox, { fontSize: 15 });
+  const by = Math.min(sy + sh - bh - 42, Math.max(y + 16, sy + sh * 0.66));
+  this.add('mode-manage', x0, by, bw, bh, '经营模式', actions.manage, { paper: true, primary: true, fontSize: 15 });
+  this.add('mode-sandbox', x0 + bw + gap, by, bw, bh, '沙盒模式', actions.sandbox, { paper: true, fontSize: 15 });
   ctx.textAlign = 'center';
-  ctx.fillStyle = COLORS.muted;
-  ctx.font = '11px sans-serif';
-  ctx.fillText('创建即生成世界存档，下次从上面的世界列表进入', w / 2, by + bh + 18);
+  ctx.fillStyle = MUTED2;
+  ctx.font = '10.5px sans-serif';
+  ctx.fillText('创建即生成世界存档，下次从上面的世界列表进入', w / 2, by + bh + 16);
   this.commit();
   this.btns.forEach(b => this._button(ctx, b));
   this._toastBadge(ctx, w, h, h - 86);

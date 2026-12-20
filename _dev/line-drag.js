@@ -155,6 +155,7 @@ check('岛上存在至少 5 格连续陆地走廊', corridor.length >= 5, 'len='
 if (corridor.length >= 2) {
   const a = corridor[0], b = corridor[corridor.length - 1];
   const painted = line(a, b);
+  painted.forEach(function (tt) { G.applyTool(tt, 'clear'); });
   let allApplied = true;
   painted.forEach(function (tt) { if (!G.applyTool(tt, 'road')) allApplied = false; });
   check('沙盒沿走廊拖刷道路 applyTool 全部成功', allApplied);
@@ -180,6 +181,7 @@ const vrun = longestVerticalLandRun();
 check('岛上存在至少 4 格连续纵向陆地（非道路）', vrun.length >= 4, 'len=' + vrun.length);
 if (vrun.length >= 2) {
   const seq = line(vrun[0], vrun[vrun.length - 1]);
+  seq.forEach(function (tt) { G.applyTool(tt, 'clear'); });
   let ok = true;
   seq.forEach(function (tt) { if (!G.applyTool(tt, 'R1')) ok = false; });
   check('沙盒纵向拖刷 R1 建筑全部成功', ok);

@@ -72,15 +72,18 @@ check('公共设施预览 kind=building/def=wind',
   preview('wind', grass).kind === 'building' && preview('wind', grass).def === 'wind');
 
 /* ---------- 2. 陆地放置矩阵 ---------- */
-check('未开垦草地：开垦/修路/私营建筑/公共设施均可放置',
-  placeOk('clear', grass) === true && placeOk('road', grass) === true &&
-  placeOk('R1', grass) === true && placeOk('C2', grass) === true &&
-  placeOk('I3', grass) === true && placeOk('wind', grass) === true);
+check('未开垦草地：只有开荒可放置，修路/私营建筑/公共设施均被拒',
+  placeOk('clear', grass) === true && placeOk('road', grass) === false &&
+  placeOk('R1', grass) === false && placeOk('C2', grass) === false &&
+  placeOk('I3', grass) === false && placeOk('wind', grass) === false);
+check('未开垦草地被拒时给出开荒提示', preview('R1', grass).reason.indexOf('开荒') >= 0, preview('R1', grass).reason);
 check('陆地上填海造陆被拒绝', placeOk('reclaim', grass) === false);
 
 grass.cleared = true;
 check('已开垦草地不能重复开垦', placeOk('clear', grass) === false);
-check('已开垦草地仍可修路', placeOk('road', grass) === true);
+check('已开垦草地可修路/私营建筑/公共设施',
+  placeOk('road', grass) === true && placeOk('R1', grass) === true &&
+  placeOk('C2', grass) === true && placeOk('wind', grass) === true);
 
 grass.road = true;
 check('已是道路：修路/私营建筑/公共设施全部被拒',

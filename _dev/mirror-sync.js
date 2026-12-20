@@ -1,11 +1,11 @@
-/* 线上镜像同步回归：主仓库 js/ 与 telson-dev 镜像 play/js/ 必须保持一致，
+/* 线上镜像同步回归：主仓库 js/ 与 telson-games 镜像 play/js/ 必须保持一致，
  * 唯一例外是镜像 game.js 额外携带云存档钩子（主仓库保持纯本地）。
  * 无头运行：node _dev/mirror-sync.js [镜像 play 目录]，失败退出码 1。 */
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const MIRROR = process.argv[2] || path.join(ROOT, '..', 'telson-dev', 'games', 'my-city', 'play');
+const MIRROR = process.argv[2] || path.join(ROOT, '..', 'telson-games', 'my-city', 'play');
 const SRC = path.join(ROOT, 'js');
 const DST = path.join(MIRROR, 'js');
 

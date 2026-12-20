@@ -862,8 +862,14 @@
       }
       listBox.innerHTML = list.map(function (s) {
         const broken = !s.exists;
-        return '<button class="world-item' + (s.isCurrent ? ' current' : '') + '" data-world="' + CM.esc(s.id) + '"' + (broken ? ' data-broken="1"' : '') + '>' +
+        const main = '<button class="world-item' + (s.isCurrent ? ' current' : '') + '" data-world="' + CM.esc(s.id) + '"' + (broken ? ' data-broken="1"' : '') + '>' +
           '<b>' + CM.esc(s.name) + '</b><span>' + CM.esc(shortWorldDesc(s)) + '</span><em>' + (broken ? '清理损坏存档' : '进入世界') + '</em></button>';
+        if (broken) return '<div class="world-row">' + main + '</div>';
+        return '<div class="world-row">' + main +
+          '<div class="world-acts">' +
+          '<button type="button" class="world-act" data-rename="' + CM.esc(s.id) + '">重命名</button>' +
+          '<button type="button" class="world-act world-act--danger" data-del="' + CM.esc(s.id) + '">删除</button>' +
+          '</div></div>';
       }).join('');
       CM.$$('.world-item', listBox).forEach(function (b) {
         b.onclick = function () {
@@ -875,6 +881,24 @@
           } else {
             U.toast('世界读取失败：存档损坏或版本不符', 'bad');
           }
+        };
+      });
+      CM.$$('[data-rename]', listBox).forEach(function (b) {
+        b.onclick = function () {
+          const id = b.dataset.rename;
+          U.askText('重命名世界', CM.game.slotName(id), function (name) {
+            if (CM.game.renameSave(id, name)) {
+              U.toast('已重命名', 'good');
+              renderWorlds();
+            } else {
+              U.toast('名字不能为空', 'bad');
+            }
+          });
+        };
+      });
+      CM.$$('[data-del]', listBox).forEach(function (b) {
+        b.onclick = function () {
+          U.confirmDeleteWorld(b.dataset.del, function () { renderWorlds(); });
         };
       });
     }
