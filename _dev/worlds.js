@@ -236,6 +236,16 @@ function httpJson(url) {
       await js("CM.game.state && CM.game.state.seed"));
     await js('CM.game.toStart()');
 
+    /* toast 按纯文本显示：世界名中的标签/事件处理器不得执行 */
+    await js("window.__toastXss = 0; CM.$('#worldNameInput').value = '<img src=x onerror=window.__toastXss=1>'; CM.$('#seedInput').value = '8'; CM.$('#btnCreateWorld').click()");
+    await sleep(200);
+    check('创建世界成功提示不解析世界名中的 HTML',
+      await js("window.__toastXss === 0 && !document.querySelector('#toasts img')"));
+    check('创建世界成功提示保留世界名原文',
+      await js("document.querySelector('#toasts').textContent.indexOf('<img src=x onerror=window.__toastXss=1>') >= 0"));
+    const xssWorldId = await js('CM.game.worldId');
+    await js("CM.game.toStart(); CM.game.deleteSave('" + xssWorldId + "'); window.__toastXss = undefined; CM.$('#toasts').textContent = ''");
+    await sleep(100);
     /* 世界列表与存档面板按最近保存排序 */
     await js("CM.game.createWorld('排序早', 'manage', '5')");
     await js('CM.game.toStart()');

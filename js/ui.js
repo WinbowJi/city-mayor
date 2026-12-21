@@ -342,7 +342,8 @@
   /* ---------- 提示 ---------- */
   U.toast = function (msg, kind) {
     const d = CM.el('div', 'toast' + (kind ? ' ' + kind : ''));
-    d.innerHTML = msg;
+    /* 提示可能拼接世界名等用户输入，统一按纯文本渲染，避免 HTML 注入 */
+    d.textContent = msg;
     U.els.toasts.appendChild(d);
     setTimeout(function () {
       d.classList.add('out');
