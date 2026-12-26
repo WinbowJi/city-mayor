@@ -80,5 +80,23 @@ refs.forEach(function (ref) {
   }
 });
 
+const runtimeDiskFiles = [
+  ...walk(path.join(root, 'js'), '.js'),
+  ...walk(path.join(root, 'css'), '.css')
+].map(function (file) {
+  return path.relative(root, file).replace(/\\/g, '/');
+}).sort();
+
+const runtimeHtmlFiles = refs
+  .map(function (ref) { return ref.split(/[?#]/)[0].replace(/^\.\//, '').replace(/\\/g, '/'); })
+  .filter(function (ref) { return /^(?:js|css)\//i.test(ref); })
+  .sort();
+
+check(
+  'index.html 完整引用 js/css 运行时文件且无多余引用',
+  runtimeDiskFiles.length === runtimeHtmlFiles.length &&
+    runtimeDiskFiles.every(function (file, index) { return file === runtimeHtmlFiles[index]; }),
+  '磁盘文件=' + runtimeDiskFiles.join('、') + '；HTML 引用=' + runtimeHtmlFiles.join('、')
+);
 console.log('共 ' + checks + ' 项断言，失败 ' + failures + ' 项');
 process.exit(failures ? 1 : 0);
