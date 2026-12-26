@@ -68,7 +68,7 @@ python ../miniprogram/build.py minigame
 node ../_dev/minigame-smoke.js
 ```
 
-引擎层的纯函数回归（日历/时钟/评分/地图生成/模拟重算等 107 项断言）在仓库根目录运行：
+引擎层的纯函数回归（日历/时钟/评分/地图生成/模拟重算等 111 项断言）在仓库根目录运行：
 
 ```
 node ../_dev/purefunc.js
