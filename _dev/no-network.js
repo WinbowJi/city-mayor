@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 静态守护：网页版与微信小游戏运行时保持纯本地，不引入网络请求或第三方资源。 */
+/* 静态守护：网页版、微信小游戏与微信小程序运行时保持纯本地，不引入网络请求或第三方资源。 */
 'use strict';
 
 const fs = require('fs');
@@ -32,7 +32,12 @@ const files = [
   path.join(root, 'index.html'),
   ...walk(path.join(root, 'js'), '.js'),
   ...walk(path.join(root, 'css'), '.css'),
-  ...walk(path.join(root, 'minigame'), '.js')
+  ...walk(path.join(root, 'minigame'), '.js'),
+  ...walk(path.join(root, 'minigame'), '.json'),
+  ...walk(path.join(root, 'miniprogram'), '.js'),
+  ...walk(path.join(root, 'miniprogram'), '.json'),
+  ...walk(path.join(root, 'miniprogram'), '.wxml'),
+  ...walk(path.join(root, 'miniprogram'), '.wxss')
 ].filter(function (file, index, all) {
   return all.indexOf(file) === index;
 });
