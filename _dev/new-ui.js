@@ -163,6 +163,15 @@ function httpJson(url) {
     await shot('new-gameplay-loan.png');
     await js("CM.ui.closeModal()");
 
+    await js("document.querySelector('#btnMenu').click()");
+    await sleep(200);
+    check('菜单提供完整账单入口', await js("!!document.querySelector('#mBill')"));
+    await js("document.querySelector('#mBill').click()");
+    await sleep(200);
+    check('从菜单可打开完整账单', await js("(document.querySelector('.modal') || {}).textContent.indexOf('完整账单') >= 0"));
+    await js("document.querySelector('#billClose').click()");
+    await sleep(150);
+
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
     const failed = checks.filter(c => !c.ok);
     console.log(JSON.stringify({ checks, errors }, null, 2));
