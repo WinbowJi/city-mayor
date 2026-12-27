@@ -852,6 +852,23 @@ Ui.prototype.drawBill = function (ctx, w, h, topPad, safeBottom, state) {
   let debt = 0;
   (st.loans || []).forEach(function (l) { debt += l.remaining || 0; });
 
+  /* 运营中建筑维护构成与停摆数量 */
+  const upMap = {};
+  let stoppedN = 0;
+  (st.tiles || []).forEach(function (t) {
+    const b = t.building;
+    if (!b || b.kind === 'cityhall') return;
+    if (!b.active) { stoppedN++; return; }
+    const d = CM.bdef(b.kind);
+    if (!d || !d.upkeep) return;
+    if (!upMap[b.kind]) upMap[b.kind] = { name: d.name, count: 0, sum: 0 };
+    upMap[b.kind].count++;
+    upMap[b.kind].sum += d.upkeep;
+  });
+  const upParts = Object.keys(upMap).map(function (k) {
+    return upMap[k].name + '×' + upMap[k].count + ' ' + CM.money(upMap[k].sum);
+  });
+
   function flows(obj, dict) {
     const parts = [];
     for (const k in obj) {
@@ -875,6 +892,7 @@ Ui.prototype.drawBill = function (ctx, w, h, topPad, safeBottom, state) {
     ['收入合计', '+' + CM.money(revenue), COLORS.gold],
     ['支出 · 道路维护', '-' + CM.money(roadUp), COLORS.danger],
     ['支出 · 建筑维护', '-' + CM.money(bldUp), COLORS.danger],
+    ['　维护构成', upParts.length ? upParts.join(' · ') : '—', COLORS.muted],
     ['支出 · 贷款月供', '-' + CM.money(loanMonthly), COLORS.danger],
     ['支出合计', '-' + CM.money(upkeep + loanMonthly), COLORS.gold],
     ['月净额', sg(net), net >= 0 ? '#9fe6bc' : COLORS.danger],
@@ -883,8 +901,9 @@ Ui.prototype.drawBill = function (ctx, w, h, topPad, safeBottom, state) {
     ['今日加工', flows(st.dailyMade || {}, CM.GOODS), COLORS.text],
     ['景观分 / 游客 / 接待', Math.round(st.scenic || 0) + ' / ' + Math.round(st.tourVisitors || 0) + ' / ' + Math.round(st.tourCap || 0), COLORS.text]
   ];
+  if (stoppedN > 0) rows.push(['停摆建筑（不计维护）', stoppedN + ' 座', COLORS.muted]);
   let y = py + 64;
-  const rowH = Math.max(15, Math.min(19, Math.floor((py + ph - 14 - y) / rows.length)));
+  const rowH = Math.max(13, Math.min(18, Math.floor((py + ph - 50 - y) / rows.length)));
   rows.forEach(function (r) {
     ctx.textAlign = 'left';
     ctx.fillStyle = COLORS.muted;
@@ -900,6 +919,7 @@ Ui.prototype.drawBill = function (ctx, w, h, topPad, safeBottom, state) {
     y += rowH;
   });
   ctx.restore();
+  this.add('bl-ok', px + 14, py + ph - 38, pw - 28, 28, '关闭', () => { this.billOpen = false; }, { fontSize: 12 });
   this.next.slice(n0).forEach(b => this._button(ctx, b));
 };
 

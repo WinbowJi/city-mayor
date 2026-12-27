@@ -590,7 +590,7 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ui.loansOpen = false;
   ui.billOpen = true;
   ui.drawHud(makeCtx(), 375, 667, stub2, null, { speed: function () { }, tool: function () { }, saves: function () { } });
-  ok('完整账单面板画出并有关闭按钮', !!btn('bl-close') && !!btn('bl-dim'));
+  ok('完整账单面板画出并有关闭按钮', !!btn('bl-close') && !!btn('bl-dim') && !!btn('bl-ok'));
   ui.billOpen = false;
 
   /* 保存并退出应回到世界列表第一页，而不是留在进入前的页码 */
