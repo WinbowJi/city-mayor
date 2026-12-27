@@ -673,7 +673,8 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
     resGroups.forEach(t => { addTool(t, tx, ty2, tw2); tx += tw2 + tgap; });
   }
 
-  // 右下：存档按钮
+  // 右下：账单 + 存档按钮
+  this.add('bill', w - pad - 84 - 68, h - safeBottom - 48, 62, 36, '账单', () => { this.billOpen = true; this.drawerOpen = false; this.loansOpen = false; }, { fontSize: 13 });
   this.add('saves', w - pad - 84, h - safeBottom - 48, 74, 36, '存档', actions.saves, { fontSize: 13 });
   if (this.savesOpen) {
     this.drawSaves(ctx, w, h, topPad, safeBottom, actions);

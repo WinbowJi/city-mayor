@@ -588,7 +588,8 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('贷款面板画出 3 条借款报价', !!btn('ln-offer-L0_0') && !!btn('ln-offer-L0_2') && !!btn('ln-close'),
     ui.btns.map(function (b) { return b.id; }).join(','));
   ui.loansOpen = false;
-  ui.billOpen = true;
+  ok('HUD 直接提供账单按钮', !!btn('bill'));
+  btn('bill').onTap();
   ui.drawHud(makeCtx(), 375, 667, stub2, null, { speed: function () { }, tool: function () { }, saves: function () { } });
   ok('完整账单面板画出并有关闭按钮', !!btn('bl-close') && !!btn('bl-dim') && !!btn('bl-ok'));
   ui.billOpen = false;
