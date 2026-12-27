@@ -22,6 +22,6 @@ python -m http.server 8123 --directory D:\Projects\city-mayor
 node _dev/mgpreview/smoke.js
 ```
 
-脚本仅使用 Node 标准库和本机 Headless Chrome，会启动临时静态服务、实际打开预览页、检查小游戏装配与开始界面按钮、收集 Runtime/console 错误，并输出截图到 `_shots/mgpreview-smoke.png`。
+脚本仅使用 Node 标准库和本机 Headless Chrome，会启动临时静态服务、实际打开预览页、检查小游戏装配与开始界面按钮，再用真实鼠标事件点击「经营模式」，守护鼠标到触摸事件的预览桥接和创建世界流程；同时收集 Runtime/console 错误，并输出开始界面与游戏内两张截图到 `_shots/mgpreview-smoke.png`、`_shots/mgpreview-game.png`。
 
 `shots/` 是人工预览时生成的高清截图目录，属于可再生证据，已在根目录 `.gitignore` 中忽略。

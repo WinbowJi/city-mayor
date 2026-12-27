@@ -14,6 +14,7 @@ const CDP_PORT = 9363;
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const PROFILE = path.join(os.tmpdir(), 'cm-mgpreview-chrome-profile');
 const SHOT = path.join(ROOT, '_shots', 'mgpreview-smoke.png');
+const GAME_SHOT = path.join(ROOT, '_shots', 'mgpreview-game.png');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.css': 'text/css; charset=utf-8' };
 
@@ -110,8 +111,50 @@ function httpJson(url) {
     check('小游戏装配对象存在', state.hasMc === true);
     check('开始界面按钮已上架', state.buttons >= 2, `buttons=${state.buttons}`);
     check('主画布已设置像素尺寸', Array.isArray(state.canvas) && state.canvas[0] > 0 && state.canvas[1] > 0, JSON.stringify(state.canvas));
+    console.log('开始界面截图：' + SHOT);
+    const manageTarget = await js(`(() => {
+      const mc = window.GameGlobal && GameGlobal.__mc;
+      const b = mc && mc.ui && mc.ui.btns.find(x => x.id === 'mode-manage');
+      if (!b) return null;
+      window.prompt = function (title) {
+        return String(title || '').indexOf('种子') >= 0 ? '20261227' : '预览冒烟城市';
+      };
+      return { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+    })()`);
+    check('经营模式按钮提供可点击中心点', !!manageTarget && Number.isFinite(manageTarget.x) && Number.isFinite(manageTarget.y),
+      JSON.stringify(manageTarget));
+    let playState = null;
+    if (manageTarget) {
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: manageTarget.x, y: manageTarget.y });
+      await send('Input.dispatchMouseEvent', {
+        type: 'mousePressed', x: manageTarget.x, y: manageTarget.y,
+        button: 'left', buttons: 1, clickCount: 1
+      });
+      await send('Input.dispatchMouseEvent', {
+        type: 'mouseReleased', x: manageTarget.x, y: manageTarget.y,
+        button: 'left', buttons: 0, clickCount: 1
+      });
+      await sleep(1200);
+      playState = await js(`(() => {
+        const mc = window.GameGlobal && GameGlobal.__mc;
+        const st = mc && mc.G && mc.G.state;
+        return {
+          inGame: !!st,
+          worldId: (mc && mc.G.worldId) || '',
+          mode: (st && st.mode) || '',
+          day: (st && st.day) || 0
+        };
+      })()`);
+      check('鼠标经预览壳触摸桥接创建并进入经营世界',
+        !!playState && playState.inGame === true && !!playState.worldId &&
+        playState.mode === 'manage' && playState.day >= 1,
+        JSON.stringify(playState));
+
+      const gameShot = await send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(GAME_SHOT, Buffer.from(gameShot.data, 'base64'));
+      console.log('游戏内截图：' + GAME_SHOT);
+    }
     check('无 Runtime/console 错误', errors.length === 0, errors.join(' | '));
-    console.log('截图：' + SHOT);
   } finally {
     if (ws) { try { ws.close(); } catch (_) {} }
     killChromeTree(chrome, PROFILE);
