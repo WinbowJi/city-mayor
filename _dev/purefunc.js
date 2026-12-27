@@ -210,7 +210,11 @@ const canonicalMap = JSON.stringify(CM.mapgen(canonicalSeed));
 check('同一种子重复地图生成逐字节一致', canonicalMap === JSON.stringify(CM.mapgen(canonicalSeed)));
 check('数字种子与等价字符串种子生成一致', canonicalMap === JSON.stringify(CM.mapgen(Number(canonicalSeed))));
 check('相邻种子生成不同地图', canonicalMap !== JSON.stringify(CM.mapgen('20261116')));
-check('非法种子回退为默认种子', canonicalMap === JSON.stringify(CM.mapgen('not-a-number')));
+check('任意字符串种子可生成且与数字种子不同', canonicalMap !== JSON.stringify(CM.mapgen('not-a-number')));
+const emptySeedMap = CM.mapgen('');
+check('空种子自动随机并写回 seed 字段', typeof emptySeedMap.seed === 'string' && emptySeedMap.seed.length > 0 && emptySeedMap.seed.length <= 32, emptySeedMap.seed);
+const longSeedMap = CM.mapgen('abcdefghijklmnopqrstuvwxyz0123456789');
+check('超长种子按 32 字符截断', longSeedMap.seed.length === 32, longSeedMap.seed);
 
 /* ---------- 10. 地图查询辅助：tileAt/isLand/landNeighbor/seaNeighbor 与深度重算 ---------- */
 

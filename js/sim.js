@@ -3,7 +3,7 @@
   'use strict';
 
   const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  function bdef(b) { return CM.RES[b.kind] || CM.PUB[b.kind]; }
+  function bdef(b) { return CM.bdef(b.kind); }
 
   /* ---------- 覆盖与连通 ---------- */
   function recompute(st) {
@@ -58,7 +58,15 @@
       const b = t.building;
       if (!b) continue;
       const d = bdef(b);
-      if (!d || !d.svc) continue;
+      if (!d) continue;
+      /* 公共设施（或挖到地下水的矿井）提供覆盖；需要挨着连通道路 */
+      let svcKey = d.svc || null;
+      let radius = d.radius || 0;
+      let rr = d.svc ? CM.roadRangeOf(d) : 0;
+      if (b.kind === 'mine' && t.deposit && t.deposit.type === 'groundwater') {
+        svcKey = 'water'; radius = 5; rr = 8;
+      }
+      if (!svcKey || !radius) continue;
       if (CM.PUB[b.kind] && d.svc === 'park') parks++;
 
       let acc = false;
@@ -68,21 +76,20 @@
       }
       t.access = acc;
       b.active = acc;
-      if (!acc || !d.radius) continue;
+      if (!acc) continue;
 
       /* 基础圆形覆盖 */
-      const R2 = d.radius * d.radius;
-      for (let dy = -d.radius; dy <= d.radius; dy++) {
-        for (let dx = -d.radius; dx <= d.radius; dx++) {
+      const R2 = radius * radius;
+      for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
           if (dx * dx + dy * dy > R2) continue;
           const o = CM.tileAt(st, t.x + dx, t.y + dy);
-          if (o) o.cov[d.svc] = true;
+          if (o) o.cov[svcKey] = true;
         }
       }
 
       /* 沿连通道路延伸：从设施旁的路上车，逐格沿路扩散。
        * 每走到一个路口，把该格与紧邻四格都纳入覆盖——这样沿街住宅也能享受服务。 */
-      const rr = CM.roadRangeOf(d);
       if (rr > 0) {
         const q2 = [];
         const seen2 = {};
@@ -99,10 +106,10 @@
         let qi = 0;
         while (qi < q2.length) {
           const cur = q2[qi++];
-          cur.t.cov[d.svc] = true;
+          cur.t.cov[svcKey] = true;
           for (let k = 0; k < 4; k++) {
             const o = CM.tileAt(st, cur.t.x + DIRS[k][0], cur.t.y + DIRS[k][1]);
-            if (o && o.terrain !== 'sea') o.cov[d.svc] = true;
+            if (o && o.terrain !== 'sea') o.cov[svcKey] = true;
           }
           if (cur.dist >= rr) continue;
           for (let k = 0; k < 4; k++) {
@@ -112,8 +119,8 @@
       }
     }
 
-    /* 3. 私人建筑运转状态与统计 */
-    let cap = 0, jobs = 0, resN = 0, ciN = 0, polSources = 0, units = 0;
+    /* 3. 私人建筑（住宅/商业/工厂/矿井/旅游）运转状态与统计 */
+    let cap = 0, jobs = 0, resN = 0, ciN = 0, polSources = 0, units = 0, tourCap = 0;
     const rateUnit = { water: 0, power: 0, police: 0, fire: 0, school: 0, health: 0, culture: 0, park: 0, waste: 0 };
 
     for (i = 0; i < tiles.length; i++) {
@@ -123,7 +130,7 @@
       const d = bdef(b);
       if (!d) continue;
       if (b.kind === 'cityhall') { b.active = true; continue; }
-      if (!CM.RES[b.kind]) continue;   // 公共设施已在上一轮处理
+      if (!CM.isPrivate(b.kind)) continue;   // 公共设施已在上一轮处理
 
       let acc = false;
       for (let k = 0; k < 4; k++) {
@@ -132,11 +139,13 @@
       }
       t.access = acc;
       b.active = acc && !!t.cov.power && !!t.cov.water;
+      if (b.kind === 'mine' && t.deposit && t.deposit.reserve <= 0) b.active = false;
 
       if (b.active) {
         if (d.cap) { cap += d.cap; resN++; units++; }
         if (d.jobs) { jobs += d.jobs; ciN++; units++; }
-        const w = (d.cap || d.jobs || 1);
+        if (d.tcap) tourCap += d.tcap;
+        const w = (d.cap || d.jobs || d.tcap || 1);
         for (const k in rateUnit) if (t.cov[k]) rateUnit[k] += w;
         if (d.pol) polSources += d.pol;
       }
@@ -150,16 +159,19 @@
     for (i = 0; i < tiles.length; i++) {
       t = tiles[i];
       const b = t.building;
-      if (b && b.active && CM.RES[b.kind] && CM.RES[b.kind].pol) {
-        const pol = CM.RES[b.kind].pol;
-        const rad = 3;
-        for (let dy = -rad; dy <= rad; dy++) {
-          for (let dx = -rad; dx <= rad; dx++) {
-            const dd = Math.sqrt(dx * dx + dy * dy);
-            if (dd > rad) continue;
-            const o = CM.tileAt(st, t.x + dx, t.y + dy);
-            /* 污染会飘过海面，但海面不计入地价 */
-            if (o && o.terrain !== 'sea') o.pollution += pol * 2 * (1 - dd / rad);
+      if (b && b.active && CM.isPrivate(b.kind)) {
+        const bd = CM.bdef(b.kind);
+        if (bd && bd.pol) {
+          const pol = bd.pol;
+          const rad = 3;
+          for (let dy = -rad; dy <= rad; dy++) {
+            for (let dx = -rad; dx <= rad; dx++) {
+              const dd = Math.sqrt(dx * dx + dy * dy);
+              if (dd > rad) continue;
+              const o = CM.tileAt(st, t.x + dx, t.y + dy);
+              /* 污染会飘过海面，但海面不计入地价 */
+              if (o && o.terrain !== 'sea') o.pollution += pol * 2 * (1 - dd / rad);
+            }
           }
         }
       }
@@ -197,11 +209,39 @@
     }
     st.pollution = polN ? Math.round(CM.clamp(polSum / polN, 0, 100)) : 0;
 
+    /* 5. 旅游景观分：旅游区地块的自然/配套条件 + 运营中的旅游建筑加成 */
+    let scenicSum = 0;
+    for (i = 0; i < tiles.length; i++) {
+      t = tiles[i];
+      t.scenic = 0;
+      if (t.terrain === 'sea' || !t.tzone) continue;
+      let sc = 1;
+      if (t.coast) sc += 3;
+      if (t.terrain === 'beach') sc += 2;
+      if (t.terrain === 'forest' && !t.cleared && !t.building) sc += 2;
+      if (t.terrain === 'hill' && !t.cleared && !t.building) sc += 2;
+      if (t.cov.park) sc += 1;
+      if (t.cov.culture) sc += 2;
+      sc -= t.pollution * 0.15;
+      sc = CM.clamp(sc, 0, 10);
+      t.scenic = Math.round(sc * 10);
+      scenicSum += sc;
+    }
+    for (i = 0; i < tiles.length; i++) {
+      t = tiles[i];
+      const b = t.building;
+      if (!b || !b.active || !CM.TOUR[b.kind]) continue;
+      scenicSum += CM.TOUR[b.kind].scenic || 0;
+    }
+    st.scenic = Math.round(scenicSum);
+    st.tourCap = tourCap;
+
     st.summary = {
       cap: cap, jobs: jobs, resN: resN, ciN: ciN, roads: roads,
       trees: trees, parks: parks, sea: sea, land: land, reclaimed: reclaimed,
       coastLand: st.coastLand || 0,
-      polSources: polSources, svcRates: svcRates
+      polSources: polSources, svcRates: svcRates,
+      tourCap: tourCap, scenic: st.scenic
     };
     st.capacity = cap;
     st.jobs = jobs;
@@ -209,6 +249,149 @@
     st.landArea = land;
     st.seaArea = sea;
     st.reclaimedCount = reclaimed;
+  }
+
+  /* ---------- 生产：矿井开采 → 工厂加工（库存优先，不足市价外购）→ 当日卖出 ---------- */
+  function production(st) {
+    const stock = {};
+    const daily = { mined: {}, made: {}, revenue: 0, cost: 0 };
+    const warehouses = [];
+    let i, t, b;
+    for (i = 0; i < st.tiles.length; i++) {
+      t = st.tiles[i];
+      if (t.building && t.building.kind === 'warehouse' && t.building.active) warehouses.push(t);
+    }
+    function discount(tile) {
+      for (let k = 0; k < warehouses.length; k++) {
+        if (Math.abs(warehouses[k].x - tile.x) + Math.abs(warehouses[k].y - tile.y) <= 4) return 0.9;
+      }
+      return 1;
+    }
+    const sn = st.seedNum != null ? st.seedNum : CM.seedToNum(st.seed);
+
+    /* 1) 矿井开采：产量有 ±10% 的确定性随机波动；地下水不计入库存（作为供水源） */
+    for (i = 0; i < st.tiles.length; i++) {
+      t = st.tiles[i];
+      b = t.building;
+      if (!b || b.kind !== 'mine' || !b.active) continue;
+      if (!t.deposit) CM.ensureDeposit(st, t);
+      const dep = t.deposit;
+      if (!dep || dep.reserve <= 0) continue;
+      const od = CM.ORE[dep.type];
+      if (!od || !od.rate) continue;
+      const variance = 0.9 + 0.2 * CM.hash2(t.x, t.y, ((sn + st.day * 17 + 3) >>> 0));
+      const qty = Math.min(dep.reserve, od.rate * variance);
+      dep.reserve = Math.max(0, dep.reserve - qty);
+      stock[dep.type] = (stock[dep.type] || 0) + qty;
+      daily.mined[dep.type] = (daily.mined[dep.type] || 0) + qty;
+    }
+
+    /* 2) 工厂加工：先扣当日库存原料，缺的按市价外购（物流仓库 4 格内 9 折） */
+    for (i = 0; i < st.tiles.length; i++) {
+      t = st.tiles[i];
+      b = t.building;
+      if (!b || !b.active || !CM.IND[b.kind]) continue;
+      const d = CM.IND[b.kind];
+      const disc = discount(t);
+      for (const k in d.inputs) {
+        const need = d.inputs[k];
+        const have = Math.min(stock[k] || 0, need);
+        if (have > 0) stock[k] -= have;
+        const short = need - have;
+        if (short > 0) {
+          const od = CM.ORE[k] || CM.GOODS[k];
+          if (od) daily.cost += short * (od.buy || od.price) * disc;
+        }
+      }
+      for (const k in d.outputs) {
+        stock[k] = (stock[k] || 0) + d.outputs[k];
+        daily.made[k] = (daily.made[k] || 0) + d.outputs[k];
+      }
+    }
+
+    /* 3) 当日剩余原料与全部加工品按市价卖出 */
+    for (const k in stock) {
+      const qty = stock[k];
+      if (qty <= 0) continue;
+      const od = CM.ORE[k] || CM.GOODS[k];
+      if (od && od.price) daily.revenue += qty * od.price;
+    }
+    st.tradeRevenue = Math.round(daily.revenue);
+    st.tradeCost = Math.round(daily.cost);
+    st.tradeNet = st.tradeRevenue - st.tradeCost;
+    st.tradeIncome = st.tradeNet * 30;
+    st.dailyMined = daily.mined;
+    st.dailyMade = daily.made;
+    st.stock = {};
+  }
+
+  /* ---------- 市政贷款 ---------- */
+  function loanLimit(st) {
+    if (!st || st.mode === 'sandbox') return 0;
+    const base = 50000 + (st.pop || 0) * 1500 + (st.satisfaction || 0) * 800 + Math.max(0, st.net || 0) * 10;
+    let out = 0;
+    (st.loans || []).forEach(function (l) { out += l.remaining || 0; });
+    return Math.max(0, Math.round(Math.min(5000000, base) - out * 0.5));
+  }
+  function loanMonthly(st) {
+    let m = 0;
+    (st.loans || []).forEach(function (l) { m += l.principal / l.term + l.remaining * l.rate; });
+    return m;
+  }
+  function ensureOffers(st) {
+    if (!Array.isArray(st.loans)) st.loans = [];
+    if (st.mode === 'sandbox') { st.loanOffers = []; st.loanPeriod = -1; st.creditLimit = 0; return; }
+    st.creditLimit = loanLimit(st);
+    const period = Math.floor((Math.max(1, st.day) - 1) / CM.LOAN.periodDays);
+    if (st.loanPeriod === period && Array.isArray(st.loanOffers)) return;
+    st.loanPeriod = period;
+    if (st.creditLimit < 1000) { st.loanOffers = []; return; }
+    const sn = st.seedNum != null ? st.seedNum : CM.seedToNum(st.seed);
+    const rnd = CM.rng((sn + period * 131 + 7) >>> 0);
+    const terms = [12, 24, 36];
+    const fracs = [0.5, 0.75, 1];
+    const offers = [];
+    for (let i = 0; i < CM.LOAN.offerCount; i++) {
+      const amount = Math.max(1000, Math.round(st.creditLimit * fracs[i] / 100) * 100);
+      const term = terms[Math.floor(rnd() * terms.length)];
+      const rate = Math.round((CM.LOAN.minRate + rnd() * (CM.LOAN.maxRate - CM.LOAN.minRate)) * 10000) / 10000;
+      offers.push({ id: 'L' + period + '_' + i, amount: amount, term: term, rate: rate });
+    }
+    st.loanOffers = offers;
+  }
+  function takeLoan(st, offerId) {
+    if (!st || st.mode === 'sandbox') return false;
+    ensureOffers(st);
+    if ((st.loans || []).length >= CM.LOAN.maxLoans) return false;
+    const idx = (st.loanOffers || []).findIndex(function (o) { return o.id === offerId; });
+    if (idx < 0) return false;
+    const o = st.loanOffers[idx];
+    st.loanOffers.splice(idx, 1);
+    st.loans.push({ id: o.id, principal: o.amount, remaining: o.amount, rate: o.rate, term: o.term, monthsLeft: o.term });
+    st.money += o.amount;
+    return true;
+  }
+  function repayLoan(st, loanId) {
+    if (!st || !Array.isArray(st.loans)) return false;
+    const idx = st.loans.findIndex(function (l) { return l.id === loanId; });
+    if (idx < 0) return false;
+    const l = st.loans[idx];
+    if (st.mode !== 'sandbox' && st.money < l.remaining) return false;
+    if (st.mode !== 'sandbox') st.money -= l.remaining;
+    st.loans.splice(idx, 1);
+    return true;
+  }
+  function processLoans(st) {
+    if (!Array.isArray(st.loans) || !st.loans.length) return;
+    const missed = st.mode !== 'sandbox' && st.money < 0;
+    if (missed) st.satisfaction = Math.max(0, st.satisfaction - CM.LOAN.defaultPenalty);
+    for (let i = st.loans.length - 1; i >= 0; i--) {
+      const l = st.loans[i];
+      l.remaining = Math.max(0, l.remaining - l.principal / l.term);
+      l.monthsLeft -= 1;
+      if (l.monthsLeft <= 0 || l.remaining <= 0.5) st.loans.splice(i, 1);
+    }
+    if (missed) st.loanDefaults = (st.loanDefaults || 0) + 1;
   }
 
   /* ---------- 财政 ---------- */
@@ -226,9 +409,18 @@
     const revRes = st.pop * 90 * tax * (0.72 + 0.28 * st.satisfaction / 100);
     const revBiz = s.jobs * 130 * tax;
 
-    st.revenue = revRes + revBiz;
+    /* 旅游收入（月）：游客量受接待容量、景观分、满意度约束 */
+    const tourCap = st.tourCap || 0;
+    const satF = CM.clamp((st.satisfaction - 20) / 60, 0, 1);
+    const visitors = (tourCap > 0 && st.scenic > 0)
+      ? Math.min(tourCap, Math.floor(st.scenic * 1.5 * (0.4 + 0.6 * satF))) : 0;
+    st.tourVisitors = visitors;
+    st.tourismIncome = visitors * 12 * 30;
+
+    st.loanMonthly = Math.round(loanMonthly(st));
+    st.revenue = revRes + revBiz + (st.tradeIncome || 0) + st.tourismIncome;
     st.upkeep = upkeep;
-    st.net = st.revenue - upkeep;
+    st.net = st.revenue - upkeep - st.loanMonthly;
 
     /* 按月结算，摊到每一天 */
     if (st.mode !== 'sandbox') st.money += st.net / CM.DAYS_PER_MONTH;
@@ -300,6 +492,7 @@
     sat -= un * 30 * laborW * (st.pop < 40 ? 0.6 : 1);
     sat -= st.pollution * 0.3;
     sat -= Math.max(0, st.taxRate - 0.1) * 190;
+    sat += Math.min(5, (st.scenic || 0) * 0.04);
 
     if (st.pop < 1) sat = Math.max(sat, 55);
     sat = CM.clamp(sat, 3, 97);
@@ -313,7 +506,10 @@
   function tick(st) {
     st.day += 1;
     recompute(st);
+    production(st);
     economy(st);
+    if (st.day % CM.DAYS_PER_MONTH === 0) processLoans(st);
+    ensureOffers(st);
     population(st);
     development(st);
     recompute(st);
@@ -348,6 +544,12 @@
   CM.sim = {
     recompute: recompute,
     tick: tick,
+    production: production,
+    loanLimit: loanLimit,
+    loanMonthly: loanMonthly,
+    ensureOffers: ensureOffers,
+    takeLoan: takeLoan,
+    repayLoan: repayLoan,
     calendar: calendar,
     clockText: clockText,
     score: score

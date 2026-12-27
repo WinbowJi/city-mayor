@@ -11,7 +11,7 @@
   CM.MAX_SPEED = 100000;   // 自定义倍速上限（超过会导致单帧补算过多天）
 
   CM.MAP_MIN = 24;
-  CM.MAP_MAX = 64;
+  CM.MAP_MAX = 80;
 
   /* ---------- 地形 ---------- */
   /* sea=海洋，不可开垦、不可建造，只能填海造陆；
@@ -61,23 +61,104 @@
     C2: { key: 'C2', name: '小型超市',   zone: 'C', level: 2, h: 22, jobs: 18, cost: 3000, color: '#9ec9d8', style: 'supermarket',
           desc: '带停车位的社区超市，18 个岗位。' },
     C3: { key: 'C3', name: '大型综合体', zone: 'C', level: 3, h: 50, jobs: 48, cost: 8000, color: '#a9c8da', style: 'mall',
-          desc: '商场＋写字楼，48 个岗位，显著抬高周边地价。' },
-    I1: { key: 'I1', name: '小型工厂',   zone: 'I', level: 1, h: 16, jobs: 14, pol: 6,  cost: 1200, color: '#b3a58e', style: 'factory',
-          desc: '机械加工小厂，14 个岗位，有烟尘。' },
-    I2: { key: 'I2', name: '物流仓库',   zone: 'I', level: 2, h: 14, jobs: 24, pol: 3,  cost: 3500, color: '#b0a190', style: 'warehouse',
-          desc: '仓储与分拣中心，24 个岗位，污染不大但货车多。' },
-    I3: { key: 'I3', name: '重工业园区', zone: 'I', level: 3, h: 24, jobs: 52, pol: 18, cost: 9000, color: '#a4967f', style: 'factory2',
-          desc: '冶炼与化工，52 个岗位，污染很重。' }
+          desc: '商场＋写字楼，48 个岗位，显著抬高周边地价。' }
   };
 
-  CM.ZONE_LEVELS = { R: ['R1', 'R2', 'R3'], C: ['C1', 'C2', 'C3'], I: ['I1', 'I2', 'I3'] };
+  CM.ZONE_LEVELS = { R: ['R1', 'R2', 'R3'], C: ['C1', 'C2', 'C3'], I: ['food', 'steel', 'chemical'] };
 
   /* 工具栏分组（与 PUB_GROUPS 同一渲染方式） */
   CM.RES_GROUPS = [
     { name: '住宅建筑', items: ['R1', 'R2', 'R3'] },
-    { name: '商业建筑', items: ['C1', 'C2', 'C3'] },
-    { name: '工业建筑', items: ['I1', 'I2', 'I3'] }
+    { name: '商业建筑', items: ['C1', 'C2', 'C3'] }
   ];
+
+  /* ---------- 地下资源（任意陆地地块都有；种类与储量由种子决定，储量不显示） ---------- */
+  /* weight=出现权重；price=卖出价；buy=市价外购价；reserve=[最少,最多] 单位；rate=矿井每天基准产量 */
+  CM.ORE = {
+    stone:       { key: 'stone',       name: '石矿',   price: 60,   buy: 80,   weight: 26, reserve: [120, 320], rate: 1.6, color: '#9c9a90' },
+    groundwater: { key: 'groundwater', name: '地下水', price: 0,    buy: 0,    weight: 18, reserve: [200, 600], rate: 0,   color: '#5f97bb', special: 'water' },
+    coal:        { key: 'coal',        name: '煤矿',   price: 90,   buy: 120,  weight: 16, reserve: [100, 280], rate: 1.2, color: '#4d4a46' },
+    iron:        { key: 'iron',        name: '铁矿',   price: 140,  buy: 180,  weight: 14, reserve: [90, 240],  rate: 1.0, color: '#8f6d5a' },
+    copper:      { key: 'copper',      name: '铜矿',   price: 170,  buy: 220,  weight: 10, reserve: [80, 200],  rate: 0.9, color: '#b0764a' },
+    oil:         { key: 'oil',         name: '石油',   price: 180,  buy: 240,  weight: 10, reserve: [70, 180],  rate: 0.8, color: '#3d3a36' },
+    gold:        { key: 'gold',        name: '金矿',   price: 1200, buy: 1500, weight: 6,  reserve: [40, 110],  rate: 0.35, color: '#d8b24a' }
+  };
+
+  /* ---------- 采矿：统一矿井（盲建，建好后才知道挖到什么；储量永远未知） ---------- */
+  CM.MINE = {
+    mine: { key: 'mine', name: '矿井', cost: 4500, upkeep: 120, jobs: 16, pol: 8, h: 24, color: '#8c7f68', style: 'mine',
+            desc: '建在开荒后的任意陆地上，开采地下矿藏（种类与储量未知，挖完枯竭）；挖到地下水时作为供水源。' }
+  };
+
+  /* ---------- 工业：分类工厂 + 炼矿 ---------- */
+  /* inputs 不足时按市价外购；outputs 每日产出后按市价卖出；cap=居住容量，tcap=旅游接待容量 */
+  CM.IND = {
+    steel:     { key: 'steel',     name: '炼钢厂',   cost: 12000, upkeep: 260, jobs: 40, pol: 18, h: 24, color: '#9a8f7c', style: 'factory2',
+                 inputs: { iron: 2, coal: 1 }, outputs: { steel: 1.5 }, desc: '铁 + 煤 → 钢材。污染重。' },
+    copper:    { key: 'copper',    name: '炼铜厂',   cost: 9000,  upkeep: 180, jobs: 28, pol: 12, h: 20, color: '#a08d7a', style: 'factory',
+                 inputs: { copper: 1.5 }, outputs: { copperGoods: 1.2 }, desc: '铜矿 → 铜材。' },
+    refinery:  { key: 'refinery',  name: '炼油厂',   cost: 14000, upkeep: 300, jobs: 36, pol: 20, h: 26, color: '#8e8a80', style: 'factory2',
+                 inputs: { oil: 2 }, outputs: { fuel: 1.6 }, desc: '石油 → 燃油。污染重。' },
+    materials: { key: 'materials', name: '建材厂',   cost: 6000,  upkeep: 110, jobs: 18, pol: 8,  h: 16, color: '#b0a48c', style: 'factory',
+                 inputs: { stone: 2 }, outputs: { materials: 1.8 }, desc: '石矿 → 建材。' },
+    machinery: { key: 'machinery', name: '机械厂',   cost: 16000, upkeep: 340, jobs: 48, pol: 14, h: 24, color: '#9c9a8e', style: 'factory2',
+                 inputs: { steel: 1.5 }, outputs: { machinery: 1 }, desc: '钢材 → 机械。' },
+    food:      { key: 'food',      name: '食品厂',   cost: 5000,  upkeep: 90,  jobs: 16, pol: 4,  h: 16, color: '#c8b89a', style: 'factory',
+                 inputs: {}, outputs: { food: 2 }, desc: '加工食品，需要供水。' },
+    textile:   { key: 'textile',   name: '纺织厂',   cost: 6000,  upkeep: 110, jobs: 22, pol: 5,  h: 16, color: '#c2b6a0', style: 'factory',
+                 inputs: {}, outputs: { textile: 1.6 }, desc: '轻纺产品，需要供水。' },
+    chemical:  { key: 'chemical',  name: '化工厂',   cost: 11000, upkeep: 220, jobs: 30, pol: 24, h: 22, color: '#8f8f7c', style: 'factory2',
+                 inputs: { oil: 1 }, outputs: { chemical: 1.4 }, desc: '石油 → 化工品，污染重，需要供水。' },
+    warehouse: { key: 'warehouse', name: '物流仓库', cost: 3500,  upkeep: 70,  jobs: 24, pol: 3,  h: 14, color: '#b0a190', style: 'warehouse',
+                 inputs: {}, outputs: {}, boost: true, desc: '不生产货物；给半径 4 格内工厂的外购原料打 9 折。' }
+  };
+
+  /* 加工品（工厂产出，按市价自动卖出） */
+  CM.GOODS = {
+    steel:       { name: '钢材',   price: 420,  buy: 520 },
+    copperGoods: { name: '铜材',   price: 380,  buy: 460 },
+    fuel:        { name: '燃油',   price: 420,  buy: 520 },
+    materials:   { name: '建材',   price: 150,  buy: 190 },
+    machinery:   { name: '机械',   price: 900,  buy: 1100 },
+    food:        { name: '食品',   price: 130,  buy: 160 },
+    textile:     { name: '纺织品', price: 150,  buy: 180 },
+    chemical:    { name: '化工品', price: 360,  buy: 440 }
+  };
+
+  CM.IND_GROUPS = [
+    { name: '冶炼与重工', items: ['steel', 'copper', 'refinery', 'materials', 'machinery'] },
+    { name: '轻工制造', items: ['food', 'textile', 'chemical'] },
+    { name: '物流', items: ['warehouse'] }
+  ];
+
+  /* 旧工业档迁移：I1/I2/I3 → 新工厂 */
+  CM.LEGACY_IND = { I1: 'food', I2: 'warehouse', I3: 'steel' };
+
+  /* ---------- 旅游：画旅游区 + 玩家自建旅游建筑 ---------- */
+  CM.TOUR = {
+    lookout:   { key: 'lookout',   name: '观景台',   cost: 4000,  upkeep: 60,  jobs: 6,  pol: 0, h: 18, color: '#d8c8a0', style: 'lookout', scenic: 8,
+                 desc: '旅游区内的观景平台，提供景观分（+8）。' },
+    beach:     { key: 'beach',     name: '海滨浴场', cost: 8000,  upkeep: 120, jobs: 14, pol: 0, h: 6,  color: '#e3d3a2', style: 'beachResort', scenic: 6, tcap: 40, coastal: true,
+                 desc: '临海旅游设施，接待 40 名游客，景观分 +6。' },
+    homestay:  { key: 'homestay',  name: '民宿',     cost: 6000,  upkeep: 80,  jobs: 8,  pol: 1, h: 16, color: '#e6d2b4', style: 'house', scenic: 2, tcap: 25,
+                 desc: '小型住宿，接待 25 名游客，景观分 +2。' },
+    hotel:     { key: 'hotel',     name: '度假酒店', cost: 18000, upkeep: 320, jobs: 40, pol: 3, h: 38, color: '#e9e1cf', style: 'walkup', scenic: 3, tcap: 120,
+                 desc: '大型度假酒店，接待 120 名游客，景观分 +3。' },
+    lighthouse:{ key: 'lighthouse',name: '灯塔',     cost: 5000,  upkeep: 50,  jobs: 4,  pol: 0, h: 40, color: '#f0ebe0', style: 'lighthouse', scenic: 5, coastal: true,
+                 desc: '临海地标，景观分 +5。' }
+  };
+
+  CM.TOUR_GROUPS = [
+    { name: '旅游设施（需旅游区）', items: ['lookout', 'beach', 'homestay', 'hotel', 'lighthouse'] }
+  ];
+
+  /* 统一建筑定义查询 */
+  CM.bdef = function (kind) {
+    return CM.RES[kind] || CM.PUB[kind] || CM.IND[kind] || CM.TOUR[kind] || CM.MINE[kind] || null;
+  };
+  CM.isPrivate = function (kind) {
+    return !!(CM.RES[kind] || CM.IND[kind] || CM.TOUR[kind] || CM.MINE[kind]);
+  };
 
   /* ---------- 公共设施（玩家直接建造） ---------- */
   CM.PUB = {
@@ -151,8 +232,19 @@
     { key: 'service',   name: '服务覆盖' },
     { key: 'pollution', name: '污染' },
     { key: 'value',     name: '地价' },
-    { key: 'road',      name: '道路连通' }
+    { key: 'road',      name: '道路连通' },
+    { key: 'tourism',   name: '旅游' }
   ];
+
+  /* ---------- 市政贷款 ---------- */
+  CM.LOAN = {
+    periodDays: 60,       // 每 60 个游戏日刷新一批随机报价
+    offerCount: 3,
+    minRate: 0.012,       // 月利率下限
+    maxRate: 0.028,       // 月利率上限
+    maxLoans: 3,
+    defaultPenalty: 8     // 违约一次扣满意度
+  };
 
   /* ---------- 教程 ---------- */
   CM.TUTORIAL = [

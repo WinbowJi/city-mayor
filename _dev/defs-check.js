@@ -98,7 +98,7 @@ function runSuite(CM, tag) {
 
   let levelShape = true, resShape = true, resCount = 0;
   const referenced = {};
-  ZONE_KEYS.forEach(function (z) {
+  ['R', 'C'].forEach(function (z) {
     const ids = CM.ZONE_LEVELS[z];
     if (!ids || ids.length !== 3) { levelShape = false; return; }
     ids.forEach(function (id, i) {
@@ -107,7 +107,10 @@ function runSuite(CM, tag) {
       if (!d || d.key !== id || d.zone !== z || d.level !== i + 1) levelShape = false;
     });
   });
-  check(p('ZONE_LEVELS 每区三类且在 RES 中键/区划/等级自洽'), levelShape);
+  const indLevels = CM.ZONE_LEVELS.I;
+  check(p('ZONE_LEVELS 住宅/商业每区三类且在 RES 中键/区划/等级自洽'), levelShape);
+  check(p('ZONE_LEVELS 工业三档指向 IND 工厂'), Array.isArray(indLevels) && indLevels.length === 3 &&
+    indLevels.every(function (id) { return CM.IND[id] && CM.IND[id].key === id; }), String(indLevels));
 
   Object.keys(CM.RES).forEach(function (k) {
     resCount++;
@@ -119,15 +122,63 @@ function runSuite(CM, tag) {
     } else {
       if (!isPosInt(d.jobs) || d.cap != null) resShape = false;
     }
-    if (d.zone === 'I') { if (!isPosInt(d.pol)) resShape = false; }
-    else if (d.pol != null) resShape = false;
+    if (d.pol != null) resShape = false;
   });
-  check(p('RES 共 9 栋且字段契约正确（正整数 cost/住宅 cap/工商业 jobs/仅工业 pol）'), resShape && resCount === 9, String(resCount));
+  check(p('RES 共 6 栋且字段契约正确（正整数 cost/住宅 cap/商业 jobs）'), resShape && resCount === 6, String(resCount));
   check(p('RES 无孤儿：每栋都被 ZONE_LEVELS 引用'), eq(Object.keys(CM.RES).sort(), Object.keys(referenced).sort()));
-  check(p('RES 同组造价随档次单调递增'), ['R', 'C', 'I'].every(function (z) {
+  check(p('RES 同组造价随档次单调递增'), ['R', 'C'].every(function (z) {
     const ids = CM.ZONE_LEVELS[z];
     return CM.RES[ids[0]].cost < CM.RES[ids[1]].cost && CM.RES[ids[1]].cost < CM.RES[ids[2]].cost;
   }));
+
+  /* ---------- 4b. 产业新表：矿藏/矿井/分类工厂/旅游/贷款 ---------- */
+  const oreKeys = Object.keys(CM.ORE || {});
+  check(p('ORE 矿藏表含石矿/地下水/煤/铁/铜/石油/金矿且字段完整'), oreKeys.length === 7 &&
+    ['stone', 'groundwater', 'coal', 'iron', 'copper', 'oil', 'gold'].every(function (k) { return oreKeys.indexOf(k) >= 0; }) &&
+    oreKeys.every(function (k) {
+      const d = CM.ORE[k];
+      if (!nonEmpty(d.name) || !Array.isArray(d.reserve) || !(d.reserve[0] > 0) || !HEX.test(d.color)) return false;
+      if (d.special === 'water') return d.price === 0 && d.buy === 0 && d.rate === 0;
+      return d.price > 0 && d.buy >= d.price && d.rate > 0;
+    }));
+  check(p('MINE 仅一种统一矿井且可建造'), CM.MINE && CM.MINE.mine && CM.MINE.mine.key === 'mine' &&
+    isPosInt(CM.MINE.mine.cost) && isPosInt(CM.MINE.mine.jobs) && CM.MINE.mine.svc == null);
+  const indKeys = Object.keys(CM.IND || {});
+  let indShape = indKeys.length >= 9;
+  indKeys.forEach(function (k) {
+    const d = CM.IND[k];
+    if (!d || d.key !== k || !nonEmpty(d.name) || !HEX.test(d.color) || !isPosInt(d.cost) || !isPosInt(d.jobs)) indShape = false;
+    const known = function (g) { return (CM.GOODS && CM.GOODS[g]) || (CM.ORE && CM.ORE[g]); };
+    if (d.inputs) {
+      Object.keys(d.inputs).forEach(function (g) { if (!known(g)) indShape = false; });
+    }
+    if (d.outputs) {
+      Object.keys(d.outputs).forEach(function (g) { if (!CM.GOODS || !CM.GOODS[g]) indShape = false; });
+    }
+  });
+  check(p('IND 分类工厂表字段完整且原料/产出均能在 GOODS 查到'), indShape, String(indKeys.length));
+  const goodsKeys = Object.keys(CM.GOODS || {});
+  check(p('GOODS 商品表含矿藏与工业品且价格为正'), goodsKeys.length > 0 && goodsKeys.every(function (k) {
+    const g = CM.GOODS[k];
+    return nonEmpty(g.name) && g.price > 0;
+  }));
+  const indGrouped = [];
+  (CM.IND_GROUPS || []).forEach(function (g) { g.items.forEach(function (id) { indGrouped.push(id); }); });
+  check(p('IND_GROUPS 覆盖全部工厂且无重复'), eq(indGrouped.slice().sort(), indKeys.slice().sort()));
+  const tourKeys = Object.keys(CM.TOUR || {});
+  check(p('TOUR 旅游建筑字段完整（scenic 为正）'), tourKeys.length >= 4 && tourKeys.every(function (k) {
+    const d = CM.TOUR[k];
+    return d.key === k && nonEmpty(d.name) && isPosInt(d.cost) && isPosInt(d.scenic) &&
+      (d.tcap == null || isPosInt(d.tcap));
+  }));
+  const tourGrouped = [];
+  (CM.TOUR_GROUPS || []).forEach(function (g) { g.items.forEach(function (id) { tourGrouped.push(id); }); });
+  check(p('TOUR_GROUPS 覆盖全部旅游建筑且无重复'), eq(tourGrouped.slice().sort(), tourKeys.slice().sort()));
+  check(p('LOAN 贷款常量合法'), CM.LOAN && CM.LOAN.periodDays > 0 && CM.LOAN.offerCount > 0 &&
+    CM.LOAN.minRate > 0 && CM.LOAN.maxRate >= CM.LOAN.minRate && CM.LOAN.maxLoans > 0);
+  check(p('bdef/isPrivate 可解析私营建筑与新分类'), CM.bdef('R1') === CM.RES.R1 && CM.bdef('steel') === CM.IND.steel &&
+    CM.bdef('mine') === CM.MINE.mine && CM.bdef('hotel') === CM.TOUR.hotel &&
+    CM.isPrivate('R1') === true && CM.isPrivate('steel') === true && CM.isPrivate('wind') === false);
 
   /* ---------- 5. 公共设施与分组工具栏 ---------- */
   const pubKeys = Object.keys(CM.PUB);

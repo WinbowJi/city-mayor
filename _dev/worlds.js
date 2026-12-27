@@ -108,7 +108,7 @@ function httpJson(url) {
 
     await js("CM.$('#worldNameInput').value = '回归测试世界'; CM.$('#seedInput').value = '8888'; CM.$('#btnCreateWorld').click()");
     await sleep(300);
-    check('创建世界后立即开局', await js('!!CM.game.state && CM.game.state.seed === 8888'));
+    check('创建世界后立即开局', await js("!!CM.game.state && CM.game.state.seed === '8888'"));
     check('创建世界后 worldId 已设置且名称正确', await js("!!CM.game.worldId && CM.game.slotName(CM.game.worldId) === '回归测试世界'"));
     check('创建的世界已写入列表', await js("CM.game.listSaves().some(function (s) { return s.name === '回归测试世界' && s.isCurrent; })"));
     check('开始界面已隐藏', await js("CM.$('#startScreen').classList.contains('hidden')"));
@@ -227,7 +227,7 @@ function httpJson(url) {
     await js("CM.$('#worldNameInput').value = '种子回车'; CM.$('#seedInput').value = '7'; CM.$('#seedInput').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))");
     await sleep(200);
     check('种子输入框回车创建世界',
-      await js("!!CM.game.state && CM.game.slotName(CM.game.worldId) === '种子回车' && CM.game.state.seed === 7"));
+      await js("!!CM.game.state && CM.game.slotName(CM.game.worldId) === '种子回车' && CM.game.state.seed === '7'"));
     await js('CM.game.toStart()');
     await js("CM.$('#worldNameInput').value = '随机种子'; CM.$('#seedInput').value = ''; CM.$('#seedInput').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))");
     await sleep(200);
@@ -291,6 +291,9 @@ function httpJson(url) {
       await js("(function () { var t = document.querySelector('#topbar'); return t.scrollWidth + ' / ' + innerWidth; })()"));
     check('800px 顶栏收起品牌文字、低频速度与后台运行按钮',
       await js("getComputedStyle(document.querySelector('.brand-text')).display === 'none' && getComputedStyle(document.querySelector('#btnBgRun')).display === 'none' && getComputedStyle(document.querySelector('.sp[data-speed=\"64\"]')).display === 'none'"));
+
+    /* 地图变大后单档体积上升，清理前面创建的测试世界，避免触及 localStorage 配额 */
+    await js("(function () { CM.game.listSaves().forEach(function (s) { if (['排序早','排序晚','回车世界','种子回车','随机种子'].indexOf(s.name) >= 0) CM.game.deleteSave(s.id); }); })()");
 
     /* 直接导入应创建正式世界并载入，而不是落到旧自动档 */
     await js("CM.ui.hideStart(); CM.ui.confirmImport(CM.game.state, CM.game.validateImport(CM.game.exportGame()).st)");

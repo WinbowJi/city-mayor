@@ -2,8 +2,8 @@
 (function (CM) {
   'use strict';
 
-  const RES_KEYS = Object.keys(CM.RES);
-  const PAINT_TOOLS = { clear: 1, road: 1, reclaim: 1 };
+  const RES_KEYS = Object.keys(CM.RES).concat(Object.keys(CM.IND), Object.keys(CM.TOUR), Object.keys(CM.MINE));
+  const PAINT_TOOLS = { clear: 1, road: 1, reclaim: 1, tzone: 1 };
   RES_KEYS.forEach(function (k) { PAINT_TOOLS[k] = 1; });
 
   const store = {
@@ -45,6 +45,7 @@
       v: 4,
       mode: mode,
       seed: map.seed,
+      seedNum: map.seedNum,
       W: map.W, H: map.H,
       hall: map.hall,
       tiles: map.tiles,
@@ -59,6 +60,10 @@
       pollution: 0, green: 0,
       taxRate: 0.1,
       revenue: 0, upkeep: 0, net: 0,
+      tradeRevenue: 0, tradeCost: 0, tradeNet: 0, tradeIncome: 0,
+      tourismIncome: 0, tourVisitors: 0, tourCap: 0, scenic: 0,
+      dailyMined: {}, dailyMade: {}, stock: {},
+      loans: [], loanOffers: [], loanPeriod: -1, loanMonthly: 0, loanDefaults: 0, creditLimit: 0,
       demandR: 0.6, demandC: 0.4, demandI: 0.3,
       selected: null, hover: null,
       tool: 'select',
@@ -79,6 +84,7 @@
     G.lastWall = Date.now();
     CM.ui.resetHud();
     CM.sim.recompute(st);
+    if (CM.sim.ensureOffers) CM.sim.ensureOffers(st);
     CM.renderer.bind(st);
     CM.ui.setTool('select');
     CM.ui.setSpeed(1);
@@ -144,7 +150,7 @@
     if (tool === 'select') return { ok: false };
     if (tool === 'demolish') {
       if (t.building && t.building.kind === 'cityhall') return { ok: false, reason: '市政厅不可拆除。' };
-      if (!t.building && !t.road) return { ok: false, reason: '这里没有可拆除的东西。' };
+      if (!t.building && !t.road && !t.tzone) return { ok: false, reason: '这里没有可拆除的东西。' };
       return { ok: true, cost: 0 };
     }
     /* 海域：只能填海造陆 */
@@ -161,6 +167,11 @@
       if (t.cleared) return { ok: false, reason: '这块地已经开垦过了。' };
       return { ok: true, cost: CM.TERRAIN[t.terrain].clearCost };
     }
+    if (tool === 'tzone') {
+      if (t.road) return { ok: false, reason: '道路上不能划旅游区。' };
+      if (t.tzone) return { ok: false, reason: '这里已经是旅游区。' };
+      return { ok: true, cost: 0 };
+    }
     if (t.building) return { ok: false, reason: '这里已有建筑，先拆除。' };
     if (!t.cleared) return { ok: false, reason: '这块地还没开荒，先用「开荒」清出来。' };
 
@@ -168,9 +179,13 @@
       if (t.road) return { ok: false, reason: '这里已经是道路。' };
       return { ok: true, cost: clearCost + CM.COST.road };
     }
-    if (CM.RES[tool] || CM.PUB[tool]) {
+    const def = CM.bdef(tool);
+    if (def) {
       if (t.road) return { ok: false, reason: '道路上不能建造。' };
-      const def = CM.RES[tool] || CM.PUB[tool];
+      if (CM.TOUR[tool]) {
+        if (!t.tzone) return { ok: false, reason: '旅游建筑只能建在旅游区内。' };
+        if (def.coastal && !t.coast) return { ok: false, reason: '需要建在临海地块。' };
+      }
       return { ok: true, cost: clearCost + def.cost };
     }
     return { ok: false };
@@ -183,7 +198,8 @@
     if (tool === 'clear') kind = 'clear';
     else if (tool === 'road') kind = 'road';
     else if (tool === 'reclaim') kind = 'reclaim';
-    else if (CM.RES[tool] || CM.PUB[tool]) { kind = 'building'; def = tool; }
+    else if (tool === 'tzone') kind = 'tzone';
+    else if (CM.bdef(tool)) { kind = 'building'; def = tool; }
     else return null;
     const chk = canPlace(st, st.hover, tool);
     return { tile: st.hover, kind: kind, def: def, ok: chk.ok, cost: chk.cost || 0, reason: chk.reason || '' };
@@ -205,12 +221,14 @@
 
     if (tool === 'demolish') {
       if (t.building) {
-        const def = CM.RES[t.building.kind] || CM.PUB[t.building.kind];
+        const def = CM.bdef(t.building.kind);
         if (st.mode !== 'sandbox' && def && def.cost) st.money += Math.round(def.cost * CM.COST.refund);
         t.building = null;
       } else if (t.road) {
         t.road = false;
         if (st.mode !== 'sandbox') st.money += Math.round(CM.COST.road * CM.COST.refund);
+      } else if (t.tzone) {
+        t.tzone = false;
       }
     } else if (tool === 'clear') {
       if (!t.cleared) { t.cleared = true; st.tut.cleared++; }
@@ -218,9 +236,12 @@
       if (!t.cleared) { t.cleared = true; st.tut.cleared++; }
       t.road = true;
       t.zone = null;
-    } else if (CM.RES[tool] || CM.PUB[tool]) {
+    } else if (tool === 'tzone') {
+      t.tzone = true;
+    } else if (CM.bdef(tool)) {
       if (!t.cleared) { t.cleared = true; st.tut.cleared++; }
       t.zone = null;
+      if (tool === 'mine') CM.ensureDeposit(st, t);
       t.building = { kind: tool, active: true, idle: 0 };
     } else if (tool === 'reclaim') {
       t.terrain = 'reclaimed';
@@ -640,18 +661,48 @@
     return writeIndex(idx);
   };
 
-  /* 旧存档迁移：把住宅/商业/工业区划换算成对应 1 档建筑；已有建筑的地块只清掉区划标记 */
+  /* 旧存档迁移：住宅/商业/工业区划换算成对应建筑；旧工业 I1/I2/I3 换成新工厂；补齐新字段 */
   function migrateZones(st) {
     if (!st || !Array.isArray(st.tiles)) return;
     for (let i = 0; i < st.tiles.length; i++) {
       const t = st.tiles[i];
-      if (!t || !t.zone) continue;
-      if (!t.building && CM.ZONE_LEVELS[t.zone]) {
-        t.cleared = true;
-        t.building = { kind: CM.ZONE_LEVELS[t.zone][0], active: true, idle: 0 };
+      if (!t) continue;
+      if (t.building && CM.LEGACY_IND[t.building.kind]) t.building.kind = CM.LEGACY_IND[t.building.kind];
+      if (t.zone) {
+        if (!t.building) {
+          const k = t.zone === 'I' ? 'food' : (CM.ZONE_LEVELS[t.zone] && CM.ZONE_LEVELS[t.zone][0]);
+          if (k && CM.bdef(k)) {
+            t.cleared = true;
+            t.building = { kind: k, active: true, idle: 0 };
+          }
+        }
+        t.zone = null;
       }
-      t.zone = null;
+      if (t.tzone == null) t.tzone = false;
+      if (typeof t.scenic !== 'number') t.scenic = 0;
+      if (t.building && t.building.kind === 'mine' && !t.deposit) CM.ensureDeposit(st, t);
     }
+  }
+
+  function normalizeState(st) {
+    st.seed = CM.normalizeSeed(st.seed) || '—';
+    st.seedNum = CM.seedToNum(st.seed);
+    if (!Array.isArray(st.loans)) st.loans = [];
+    if (!Array.isArray(st.loanOffers)) st.loanOffers = [];
+    if (typeof st.loanPeriod !== 'number') st.loanPeriod = -1;
+    if (typeof st.loanMonthly !== 'number' || !isFinite(st.loanMonthly)) st.loanMonthly = 0;
+    if (typeof st.loanDefaults !== 'number') st.loanDefaults = 0;
+    if (typeof st.scenic !== 'number') st.scenic = 0;
+    if (typeof st.tourCap !== 'number') st.tourCap = 0;
+    if (typeof st.tourismIncome !== 'number') st.tourismIncome = 0;
+    if (typeof st.tradeIncome !== 'number') st.tradeIncome = 0;
+    if (typeof st.tradeRevenue !== 'number') st.tradeRevenue = 0;
+    if (typeof st.tradeCost !== 'number') st.tradeCost = 0;
+    if (!st.stock || typeof st.stock !== 'object') st.stock = {};
+    if (!st.dailyMined || typeof st.dailyMined !== 'object') st.dailyMined = {};
+    if (!st.dailyMade || typeof st.dailyMade !== 'object') st.dailyMade = {};
+    migrateZones(st);
+    return st;
   }
 
   G.loadGame = function (id) {
@@ -669,7 +720,7 @@
     st.speed = typeof st.speed === 'number' ? st.speed : 1;
     if (st.bgRun == null) st.bgRun = G.getBgPref();
     delete st.selectedIdx;
-    migrateZones(st);
+    normalizeState(st);
 
     if (G.state && G.worldId && G.worldId !== id) G.saveCurrent();
     G.state = st;
@@ -677,6 +728,7 @@
     G.lastWall = Date.now();
     CM.ui.resetHud();
     CM.sim.recompute(st);
+    if (CM.sim.ensureOffers) CM.sim.ensureOffers(st);
     CM.renderer.bind(st);
     CM.ui.hideStart();
     CM.ui.setTool(st.tool || 'select');
@@ -739,9 +791,9 @@
     if (typeof st.money !== 'number' || !isFinite(st.money)) st.money = CM.startMoney(st.W, st.H);
     if (typeof st.pop !== 'number' || !isFinite(st.pop)) st.pop = 0;
     if (typeof st.satisfaction !== 'number' || !isFinite(st.satisfaction)) st.satisfaction = 58;
-    /* 种子只用于展示/分享；导入包里的超长字符串会撑爆描述与本地存储，截到 16 字并去空白 */
-    if (st.seed != null) st.seed = String(st.seed).trim().slice(0, 16) || '—';
-    migrateZones(st);
+    /* 种子只用于展示/分享：任意字符最多 32 个字符，去首尾空白 */
+    if (st.seed != null) st.seed = CM.normalizeSeed(st.seed) || '—';
+    normalizeState(st);
     return { ok: true, st: st };
   };
 
@@ -890,7 +942,7 @@
     /* 私营建筑：直接落成，混合档次让演示城市更自然 */
     for (x = cx - 5; x <= cx + 5; x++) { build(x, cy - 2, x % 2 ? 'R2' : 'R1'); build(x, cy - 1, 'R1'); }
     for (x = cx - 5; x <= cx + 5; x++) { build(x, cy + 2, 'C1'); build(x, cy + 3, x % 3 ? 'C2' : 'C1'); }
-    for (x = cx - 5; x <= cx - 1; x++) { build(x, cy + 4, x % 2 ? 'I2' : 'I1'); }
+    for (x = cx - 5; x <= cx - 1; x++) { build(x, cy + 4, x % 2 ? 'warehouse' : 'food'); }
 
     /* 演示：在岛边填出一块新地 */
     let reclaimDemo = 0;

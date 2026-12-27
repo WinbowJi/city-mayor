@@ -127,7 +127,7 @@
     opt = opt || {};
     const b = t.building;
     if (!b) return;
-    const def = CM.RES[b.kind] || CM.PUB[b.kind];
+    const def = CM.bdef(b.kind);
     if (!def) return;
     const cx = (t.x - t.y) * HW, cy = (t.x + t.y) * HD;
     const dim = !b.active || opt.dim;
@@ -643,6 +643,86 @@
         poly(c, [[fx, fy - 22], [fx + 12, fy - 20 + wav], [fx + 12, fy - 14 + wav], [fx, fy - 12]], '#c4534c');
         break;
       }
+      /* ---------- 矿井 ---------- */
+      case 'mine': {
+        const hw = 17, hd = 8.5, h = 8;
+        shadow(c, cx, cy, hw, hd, 8, 3, 0.16);
+        isoBox(c, cx, cy, hw, hd, h, CM.shade(base, 1.08), CM.shade(base, 0.76), CM.shade(base, 0.9));
+        /* 井架 */
+        c.strokeStyle = '#5b5040'; c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(cx - 9, cy - h); c.lineTo(cx - 2, cy - h - 24);
+        c.moveTo(cx + 9, cy - h); c.lineTo(cx + 2, cy - h - 24);
+        c.moveTo(cx - 6, cy - h - 10); c.lineTo(cx + 6, cy - h - 10);
+        c.moveTo(cx - 8, cy - h - 2); c.lineTo(cx + 8, cy - h - 18);
+        c.moveTo(cx + 8, cy - h - 2); c.lineTo(cx - 8, cy - h - 18);
+        c.stroke();
+        c.fillStyle = '#8a7a5c';
+        c.beginPath(); c.arc(cx, cy - h - 24, 3.6, 0, 6.2832); c.fill();
+        /* 矿洞口 */
+        c.fillStyle = 'rgba(30,24,18,.75)';
+        c.beginPath(); c.ellipse(cx + 4, cy + 2, 4.2, 2.6, 0, 0, 6.2832); c.fill();
+        break;
+      }
+      /* ---------- 观景台 ---------- */
+      case 'lookout': {
+        const hw = 12, hd = 6, h = 16;
+        shadow(c, cx, cy, hw, hd, 7, 3, 0.14);
+        isoBox(c, cx, cy, hw, hd, 3, CM.shade(base, 1.1), CM.shade(base, 0.8), CM.shade(base, 0.94));
+        c.strokeStyle = '#7d6a4a'; c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(cx - 5, cy - 3); c.lineTo(cx - 3, cy - h);
+        c.moveTo(cx + 5, cy - 3); c.lineTo(cx + 3, cy - h);
+        c.moveTo(cx, cy - 2); c.lineTo(cx, cy - h);
+        c.stroke();
+        isoBox(c, cx, cy - h, hw + 2, hd + 1, 2.4, '#c9a04a', '#8f6f32', '#b08c42');
+        c.strokeStyle = 'rgba(90,72,44,.8)'; c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(cx - hw - 2, cy - h - 2); c.lineTo(cx, cy - h - 2 + hd + 1);
+        c.lineTo(cx + hw + 2, cy - h - 2);
+        c.stroke();
+        break;
+      }
+      /* ---------- 海滨浴场 ---------- */
+      case 'beachResort': {
+        const hw = 25, hd = 12.5;
+        fillDiamond(c, cx, cy, hw, hd, 'rgba(226,206,150,.65)');
+        fillDiamond(c, cx + 5, cy + 4, 11, 5.5, 'rgba(90,170,205,.75)');
+        /* 遮阳伞 */
+        const cols = ['#d95f52', '#e2b45f', '#4f8fbf'];
+        for (let k = 0; k < 3; k++) {
+          const ux = cx - 13 + k * 11, uy = cy - 4 + k * 3;
+          c.strokeStyle = '#7a6a4a'; c.lineWidth = 1.2;
+          c.beginPath(); c.moveTo(ux, uy); c.lineTo(ux, uy - 9); c.stroke();
+          c.fillStyle = cols[k];
+          c.beginPath(); c.arc(ux, uy - 9, 5, Math.PI, 0); c.fill();
+        }
+        break;
+      }
+      /* ---------- 灯塔 ---------- */
+      case 'lighthouse': {
+        const h = 34;
+        shadow(c, cx, cy, 9, 4.5, 9, 3, 0.15);
+        c.fillStyle = CM.shade(base, 0.94);
+        c.beginPath();
+        c.moveTo(cx - 6, cy); c.lineTo(cx - 3.6, cy - h);
+        c.lineTo(cx + 3.6, cy - h); c.lineTo(cx + 6, cy);
+        c.closePath(); c.fill();
+        c.fillStyle = '#c4534c';
+        c.beginPath();
+        c.moveTo(cx - 5, cy - h * 0.34); c.lineTo(cx - 4.4, cy - h * 0.52);
+        c.lineTo(cx + 4.4, cy - h * 0.52); c.lineTo(cx + 5, cy - h * 0.34);
+        c.closePath(); c.fill();
+        c.beginPath();
+        c.moveTo(cx - 4, cy - h * 0.72); c.lineTo(cx - 3.8, cy - h * 0.88);
+        c.lineTo(cx + 3.8, cy - h * 0.88); c.lineTo(cx + 4, cy - h * 0.72);
+        c.closePath(); c.fill();
+        c.fillStyle = R.night > 0.2 ? '#ffe9a8' : '#e8eef1';
+        c.fillRect(cx - 3.4, cy - h - 4, 6.8, 4);
+        c.fillStyle = '#5b5040';
+        c.beginPath(); c.moveTo(cx - 4.6, cy - h - 4); c.lineTo(cx, cy - h - 9); c.lineTo(cx + 4.6, cy - h - 4); c.closePath(); c.fill();
+        break;
+      }
       default:
         break;
     }
@@ -663,10 +743,10 @@
   /* 冒烟 */
   function drawSmoke(c, t) {
     const b = t.building;
-    if (!b || !(b.kind === 'I1' || b.kind === 'I3' || b.kind === 'power')) return;
+    if (!b || !(b.kind === 'steel' || b.kind === 'refinery' || b.kind === 'chemical' || b.kind === 'power')) return;
     const cx = (t.x - t.y) * HW, cy = (t.x + t.y) * HD;
-    const d = CM.RES[b.kind] || CM.PUB[b.kind];
-    const big = b.kind === 'I3' || b.kind === 'power';
+    const d = CM.bdef(b.kind);
+    const big = b.kind === 'steel' || b.kind === 'refinery' || b.kind === 'chemical' || b.kind === 'power';
     const px = cx + (b.kind === 'power' ? 12 : 11), py = cy - d.h - (big ? 13 : 9);
     for (let k = 0; k < 3; k++) {
       const p = ((R.time * 0.5 + k * 0.33) % 1);
@@ -686,7 +766,7 @@
     if (!st) return;
     const isoW = (R.W + R.H) * HW;
     const isoH = (R.W + R.H) * HD;
-    R.TS = ((R.W + R.H) > 60) ? 1 : 2;
+    R.TS = ((R.W + R.H) > 100) ? 0.75 : (((R.W + R.H) > 60) ? 1 : 2);
     if (!R.terrain || R.terrain.width !== isoW * R.TS || R.terrain.height !== isoH * R.TS) {
       R.terrain = document.createElement('canvas');
       R.terrain.width = Math.round(isoW * R.TS);
@@ -869,7 +949,7 @@
       const t = st.tiles[R.order[i]];
       if (!t.building) continue;
       const cx = (t.x - t.y) * HW, cy = (t.x + t.y) * HD;
-      const def = CM.RES[t.building.kind] || CM.PUB[t.building.kind];
+      const def = CM.bdef(t.building.kind);
       /* 拾取体要贴着建筑实际画出来的轮廓：
        * 宽度取 0.74 个地块半宽（市政厅画到 23px，正好对上），
        * 高度就是 def.h —— 之前统一用 ±HW 和 h+4，会多出一圈透明区域，
@@ -1169,6 +1249,15 @@
       dPath(c, cx, cy, HW * 0.56, HD * 0.56);
       c.stroke();
       c.restore();
+    } else if (g.kind === 'tzone') {
+      fillDiamond(c, cx, cy, HW * 0.94, HD * 0.94, 'rgba(230,140,110,.38)');
+      c.save();
+      c.setLineDash([4, 3]);
+      c.strokeStyle = 'rgba(230,140,110,.9)';
+      c.lineWidth = 1.6;
+      dPath(c, cx, cy, HW * 0.7, HD * 0.7);
+      c.stroke();
+      c.restore();
     }
     c.restore();
     c.strokeStyle = g.ok ? 'rgba(120,230,150,.95)' : 'rgba(240,110,100,.95)';
@@ -1189,6 +1278,23 @@
       g.addColorStop(1, 'rgba(10,24,32,0)');
       c.fillStyle = g;
       c.fillRect(x - cl.r, y - cl.r, cl.r * 2, cl.r * 2);
+    }
+  }
+
+  /* 旅游区底纹（常驻淡色，不改地形缓存） */
+  function drawTourismZones(c, st) {
+    if (!st || !st.tiles) return;
+    for (let i = 0; i < R.order.length; i++) {
+      const t = st.tiles[R.order[i]];
+      if (!t || !t.tzone || t.terrain === 'sea') continue;
+      const cx = (t.x - t.y) * HW, cy = (t.x + t.y) * HD;
+      fillDiamond(c, cx, cy, HW * 0.96, HD * 0.96, 'rgba(224,122,95,.14)');
+      c.save();
+      c.strokeStyle = 'rgba(224,122,95,.5)';
+      c.lineWidth = 1.2;
+      dPath(c, cx, cy, HW * 0.96, HD * 0.96);
+      c.stroke();
+      c.restore();
     }
   }
 
@@ -1213,6 +1319,10 @@
         if (t.terrain === 'sea') continue;
         if (t.road) col = t.roadConn ? 'rgba(99,192,122,.66)' : 'rgba(224,103,95,.7)';
         else col = t.roadConn ? 'rgba(120,200,150,.16)' : (developed ? 'rgba(0,0,0,.28)' : 'rgba(0,0,0,.14)');
+      } else if (mode === 'tourism') {
+        if (t.terrain === 'sea' || !t.tzone) continue;
+        const p = CM.clamp((t.scenic || 0) / 100, 0, 1);
+        col = CM.rgba(CM.mix('#8a6a5a', '#e07a5f', p), 0.62);
       } else if (mode === 'service') {
         if (t.terrain === 'sea' || !developed) continue;
         const cv = t.cov || {};
@@ -1270,6 +1380,7 @@
     mark('terrainImage');
 
     /* 数据图层（地形之上、建筑之下） */
+    drawTourismZones(c, state);
     drawOverlay(c, state);
     mark('overlay');
 
@@ -1322,8 +1433,8 @@
       const t = state.tiles[R.order[i]];
       if (t.terrain === 'forest' && !t.cleared && !t.building && !t.road) {
         const cx = (t.x - t.y) * HW, cy = (t.x + t.y) * HD;
-        const h1 = CM.hash2(t.x, t.y, state.seed + 5);
-        const h2 = CM.hash2(t.x + 9, t.y + 3, state.seed + 11);
+        const h1 = CM.hash2(t.x, t.y, (state.seedNum != null ? state.seedNum : CM.seedToNum(state.seed)) + 5);
+        const h2 = CM.hash2(t.x + 9, t.y + 3, (state.seedNum != null ? state.seedNum : CM.seedToNum(state.seed)) + 11);
         drawTree(c, cx - 8 + h1 * 6, cy + 2 + h2 * 3, 0.92 + h1 * 0.3, h1 > 0.5 ? 1 : 0);
         drawTree(c, cx + 9 - h2 * 5, cy - 3 + h1 * 2, 0.7 + h2 * 0.25, h1 > 0.3 ? 0 : 1);
         if (h2 > 0.45) drawTree(c, cx - 2 + h1 * 10, cy - 9 + h2 * 2, 0.6, 1);
@@ -1367,7 +1478,7 @@
       for (let i = 0; i < R.order.length && glowBudget > 0; i++) {
         const t = state.tiles[R.order[i]];
         if (!t.building) continue;
-        const def = CM.RES[t.building.kind] || CM.PUB[t.building.kind];
+        const def = CM.bdef(t.building.kind);
         if (!def || !def.h || def.h < 6) continue;
         const cx = (t.x - t.y) * HW, cy = (t.x + t.y) * HD - def.h * 0.5;
         const g2 = c.createRadialGradient(cx, cy, 0, cx, cy, 16);
@@ -1495,7 +1606,7 @@
       baseDiamond('rgba(200,120,110,.25)');
       c.strokeStyle = '#e0675f'; c.lineWidth = 3.4;
       c.beginPath(); c.moveTo(-9, -9); c.lineTo(9, 9); c.moveTo(9, -9); c.lineTo(-9, 9); c.stroke();
-    } else if (CM.RES[key] || CM.PUB[key]) {
+    } else if (CM.bdef(key)) {
       baseDiamond('rgba(160,185,120,.28)');
       drawBuilding(c, { x: 0, y: 0, building: { kind: key, active: true } }, { alpha: 1 });
     }

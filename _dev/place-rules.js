@@ -75,7 +75,7 @@ check('公共设施预览 kind=building/def=wind',
 check('未开垦草地：只有开荒可放置，修路/私营建筑/公共设施均被拒',
   placeOk('clear', grass) === true && placeOk('road', grass) === false &&
   placeOk('R1', grass) === false && placeOk('C2', grass) === false &&
-  placeOk('I3', grass) === false && placeOk('wind', grass) === false);
+  placeOk('steel', grass) === false && placeOk('wind', grass) === false);
 check('未开垦草地被拒时给出开荒提示', preview('R1', grass).reason.indexOf('开荒') >= 0, preview('R1', grass).reason);
 check('陆地上填海造陆被拒绝', placeOk('reclaim', grass) === false);
 

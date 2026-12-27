@@ -37,10 +37,14 @@ const cityGame = read(path.join(SRC, 'game.js'));
 });
 check('镜像 game.js 含云存档存储键 data', mirrorGame.indexOf('MCCloud.save') >= 0);
 check('主仓库 game.js 保持纯本地（不引用 MCCloud）', cityGame.indexOf('MCCloud') < 0);
-check('镜像 game.js 已同步直接建造',
-  mirrorGame.indexOf('CM.RES[tool] || CM.PUB[tool]') >= 0 &&
+check('镜像 game.js 已同步直接建造与新玩法',
+  mirrorGame.indexOf('CM.bdef(tool)') >= 0 &&
   mirrorGame.indexOf('CM.ZONES[tool]') < 0 &&
-  mirrorGame.indexOf('CM.ZONE_LEVELS[t.zone]') >= 0);
+  mirrorGame.indexOf('CM.ZONE_LEVELS[t.zone]') >= 0 &&
+  mirrorGame.indexOf("tool === 'tzone'") >= 0 &&
+  mirrorGame.indexOf("tool === 'mine'") >= 0 &&
+  mirrorGame.indexOf('normalizeState') >= 0 &&
+  mirrorGame.indexOf('ensureOffers') >= 0);
 
 if (failures) {
   console.log('\n镜像同步失败 ' + failures + ' 项');

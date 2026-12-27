@@ -75,6 +75,33 @@ const { CM } = require('./cm.js');
     return (n < 0 ? '-' : '') + '¥' + CM.num(Math.abs(n));
   };
 
+  /* ---------- 种子 ---------- */
+  /* 任意字符，最多 32 个字符（按 Unicode 码点计数），只去首尾空白 */
+  CM.SEED_MAX = 32;
+  CM.normalizeSeed = function (seed) {
+    if (seed == null) return '';
+    const s = String(seed).trim();
+    if (!s) return '';
+    return Array.from(s).slice(0, CM.SEED_MAX).join('');
+  };
+  /* 纯数字种子沿用旧的整数解析（老种子行为不变）；其他字符用 FNV-1a 32 位哈希 */
+  CM.seedToNum = function (seed) {
+    const s = CM.normalizeSeed(seed);
+    if (!s) return 20261115;
+    if (/^\d+$/.test(s)) return (parseInt(s, 10) || 20261115) >>> 0;
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h || 1;
+  };
+  CM.randomSeed = function () {
+    let s = '';
+    while (s.length < 8) s += Math.random().toString(36).slice(2);
+    return s.slice(0, 8);
+  };
+
   /* 开图分享链接：从当前地址去掉查询串与哈希，再拼 start/seed；file:// 双击运行同样可用 */
   CM.shareUrl = function (href, mode, seed) {
     const base = String(href || '').split(/[?#]/)[0];

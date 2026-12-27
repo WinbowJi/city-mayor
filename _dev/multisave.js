@@ -132,7 +132,7 @@ check('导入档在列表中', G.listSaves().some(function (s) { return s.name =
     G.state.tiles.some(function (t) { return t.building && t.building.kind === 'R1'; }) &&
     G.state.tiles.some(function (t) { return t.building && t.building.kind === 'C1'; }));
   check('迁移后所有 zone 标记已清空', G.state.tiles.every(function (t) { return !t.zone; }));
-  check('迁移保留已有建筑', G.state.tiles.some(function (t) { return t.building && t.building.kind === 'I2'; }));
+  check('迁移保留已有建筑并映射旧工业 I2→仓库', G.state.tiles.some(function (t) { return t.building && t.building.kind === 'warehouse'; }));
 })();
 
 if (failures) { console.log('\n回归失败 ' + failures + ' 项'); process.exit(1); }

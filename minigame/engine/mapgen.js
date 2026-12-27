@@ -31,7 +31,10 @@ const { CM } = require('./cm.js');
       value: 0,
       depth: 0,        // 海的“离岸深度”，陆地恒为 0
       coast: false,    // 是否临海
-      reclaimed: false // 是否填海所得
+      reclaimed: false, // 是否填海所得
+      tzone: false,    // 是否旅游区
+      scenic: 0,       // 旅游景观分（仅旅游区格计算）
+      deposit: null    // 地下矿藏（建矿井时才确定：{type, reserve}）
     };
   }
 
@@ -113,12 +116,36 @@ const { CM } = require('./cm.js');
    * 地图尺寸不再由玩家指定：种子先决定“岛有多大”，
    * 再由岛的半径反推地图网格（岛屿四周各留 2 格海）。
    */
+  /* 矿井下的矿藏：任何陆地地块都有，类型与储量由种子+坐标确定；储量不展示给玩家 */
+  CM.mineDeposit = function (st, t) {
+    const sn = (st && st.seedNum != null) ? st.seedNum : CM.seedToNum(st && st.seed);
+    const keys = Object.keys(CM.ORE);
+    let total = 0;
+    for (let i = 0; i < keys.length; i++) total += CM.ORE[keys[i]].weight;
+    let pick = CM.hash2(t.x, t.y, (sn + 911) >>> 0) * total;
+    let type = keys[0], acc = 0;
+    for (let i = 0; i < keys.length; i++) {
+      acc += CM.ORE[keys[i]].weight;
+      if (pick < acc) { type = keys[i]; break; }
+    }
+    const d = CM.ORE[type];
+    const r2 = CM.hash2(t.x, t.y, (sn + 977) >>> 0);
+    const reserve = d.reserve[0] + Math.floor(r2 * (d.reserve[1] - d.reserve[0] + 1));
+    return { type: type, reserve: reserve };
+  };
+  CM.ensureDeposit = function (st, t) {
+    if (!t.deposit) t.deposit = CM.mineDeposit(st, t);
+    return t.deposit;
+  };
+
   CM.mapgen = function (seed) {
-    seed = (parseInt(seed, 10) || 20261115) >>> 0;
-    const rnd = CM.rng(seed * 7919 + 17);
+    let seedText = CM.normalizeSeed(seed);
+    if (!seedText) seedText = CM.randomSeed();
+    const seedNum = CM.seedToNum(seedText);
+    const rnd = CM.rng(seedNum * 7919 + 17);
 
     /* ---- 种子决定岛的形状 ---- */
-    const islandR0 = 8 + rnd() * 6.5;              // 岛的基准半径（格）8 ~ 14.5
+    const islandR0 = 12 + rnd() * 8;               // 岛的基准半径（格）12 ~ 20（比旧版 8~14.5 更大，陆地随之变大）
     const stretch = 1 + rnd() * 0.34;              // 椭圆拉伸比 1.00 ~ 1.34
     const angle = rnd() * Math.PI * 2;             // 拉伸方向
     const cosA = Math.cos(angle), sinA = Math.sin(angle);
@@ -174,7 +201,7 @@ const { CM } = require('./cm.js');
           if (mult < 0.55) mult = 0.55;
 
           let r = rho / mult;
-          r += (CM.hash2(x, y, seed + 31) - 0.5) * wobble * 2;
+          r += (CM.hash2(x, y, seedNum + 31) - 0.5) * wobble * 2;
 
           if (r < 1 - beachBand) t.terrain = 'grass';
           else if (r < 1) t.terrain = 'beach';
@@ -271,7 +298,7 @@ const { CM } = require('./cm.js');
     }
     for (let c = 0; c < sizes.length; c++) if (c !== hallCid && sizes[c] >= 4) islets++;
 
-    const st = { tiles: tiles, hall: hall, seed: seed, W: W, H: H };
+    const st = { tiles: tiles, hall: hall, seed: seedText, seedNum: seedNum, W: W, H: H };
     CM.recomputeDepths(st);
 
     /* 记录原始离岸深度（填海计价用） */

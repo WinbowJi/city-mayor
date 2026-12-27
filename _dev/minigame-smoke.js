@@ -145,8 +145,8 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   /* ---------- 6. HUD 渲染与按钮命中 ---------- */
   R.frame(G.state, 16);
   ok('HUD 画出速度按钮（暂停/1×…16×）', [0, 1, 2, 4, 8, 16].every(function (v) { return !!btn('speed-' + v); }));
-  ok('HUD 画出八种工具按钮（含拆除）',
-    ['select', 'clear', 'road', 'R1', 'C1', 'I1', 'reclaim', 'demolish'].every(function (id) { return !!btn('tool-' + id); }));
+  ok('HUD 画出九种工具按钮（含拆除与更多）',
+    ['select', 'clear', 'road', 'R1', 'C1', 'food', 'reclaim', 'demolish', 'more'].every(function (id) { return !!btn('tool-' + id); }));
   ok('窄屏八种工具按钮全部落在画布内',
     ui.btns.filter(function (b) { return b.id.indexOf('tool-') === 0; })
       .every(function (b) { return b.x >= 0 && b.x + b.w <= 375 && b.y >= 0 && b.y + b.h <= 667; }));
@@ -569,9 +569,25 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
     speed: function () { }, tool: function () { }, saves: function () { }
   });
   const narrowBtns = ui.btns.filter(function (b) { return b.id.indexOf('tool-') === 0; });
-  ok('320px 极窄屏八种工具按钮全部在画布内',
+  ok('320px 极窄屏九种工具按钮全部在画布内',
     narrowBtns.every(function (b) { return b.x >= 0 && b.x + b.w <= 320 && b.y >= 0 && b.y + b.h <= 568; }) &&
     btn('tool-R1').y > btn('tool-select').y);
+
+  /* 更多工具抽屉与贷款面板 */
+  const stub2 = { mode: 'manage', day: 1, money: 100000, pop: 0, satisfaction: 58, seed: '1', seedNum: 1, net: 0,
+    tool: 'select', speed: 1, loans: [], loanOffers: [] };
+  ui.savesOpen = false;
+  ui.drawerOpen = true;
+  ui.drawHud(makeCtx(), 375, 667, stub2, null, { speed: function () { }, tool: function () { }, saves: function () { } });
+  ok('更多抽屉画出矿井/旅游区/工厂/贷款入口',
+    ['dr-mine', 'dr-tzone', 'dr-hotel', 'dr-steel', 'dr-loan'].every(function (id) { return !!btn(id); }),
+    ui.btns.map(function (b) { return b.id; }).join(','));
+  ui.drawerOpen = false;
+  ui.loansOpen = true;
+  ui.drawHud(makeCtx(), 375, 667, stub2, null, { speed: function () { }, tool: function () { }, saves: function () { } });
+  ok('贷款面板画出 3 条借款报价', !!btn('ln-offer-L0_0') && !!btn('ln-offer-L0_2') && !!btn('ln-close'),
+    ui.btns.map(function (b) { return b.id; }).join(','));
+  ui.loansOpen = false;
 
   /* 保存并退出应回到世界列表第一页，而不是留在进入前的页码 */
   store.clear();

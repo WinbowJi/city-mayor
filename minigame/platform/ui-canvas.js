@@ -39,7 +39,7 @@ Ui.prototype.toast = function (msg) {
 };
 
 /* 数据图层短名 */
-const LAYER_SHORT = { none: '无', service: '服务', pollution: '污染', value: '地价', road: '道路' };
+const LAYER_SHORT = { none: '无', service: '服务', pollution: '污染', value: '地价', road: '道路', tourism: '旅游' };
 
 /* 窄屏 HUD 金额缩写，避免 10 亿金库把日期/时钟挤出屏幕 */
 Ui.prototype.shortMoney = function (v, w) {
@@ -284,33 +284,36 @@ Ui.prototype.openSaves = function () {
 
 /* 城市概况 / 财政面板（右侧） */
 function drawOverview(ctx, w, pad, top, st, emp, sat) {
-  const pw = 190, ph = 236;
+  const pw = 190;
   const x = w - pad - pw;
+  const rows = [
+    ['金库', CM.money(st.money), st.money < 0 ? COLORS.danger : COLORS.gold],
+    ['月收入', CM.money(st.revenue || 0), '#9fe6bc'],
+    ['月维护', CM.money(st.upkeep || 0), COLORS.text],
+    ['月净额', CM.money(st.net || 0), (st.net || 0) >= 0 ? '#9fe6bc' : COLORS.danger],
+    ['旅游收入', CM.money(st.tourismIncome || 0), '#9fe6bc'],
+    ['贸易月净', CM.money(st.tradeIncome || 0), (st.tradeIncome || 0) >= 0 ? '#9fe6bc' : COLORS.danger],
+    ['人口', Math.round(st.pop || 0) + ' / ' + Math.round(st.capacity || 0), COLORS.text],
+    ['岗位', Math.round(st.jobs || 0), COLORS.text],
+    ['就业率', emp + '%', COLORS.text],
+    ['满意度', String(sat), COLORS.text],
+    ['景观/游客', Math.round(st.scenic || 0) + ' / ' + Math.round(st.tourVisitors || 0), COLORS.text],
+    ['贷款月供', CM.money(st.loanMonthly || 0), (st.loanMonthly || 0) > 0 ? COLORS.danger : COLORS.muted],
+    ['种子', String(st.seed != null ? st.seed : '—'), COLORS.muted]
+  ];
+  const ph = 32 + rows.length * 16;
   ctx.save();
   ctx.fillStyle = 'rgba(8,17,24,.9)';
   roundRect(ctx, x, top, pw, ph, 10); ctx.fill();
   ctx.strokeStyle = 'rgba(226,180,95,.38)'; ctx.lineWidth = 1; ctx.stroke();
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillStyle = COLORS.gold; ctx.font = 'bold 12px sans-serif';
-  ctx.fillText('城市概况 · 财政', x + 12, top + 18);
-  const rows = [
-    ['金库', CM.money(st.money), st.money < 0 ? COLORS.danger : COLORS.gold],
-    ['月收入', CM.money(st.revenue || 0), '#9fe6bc'],
-    ['月维护', CM.money(st.upkeep || 0), COLORS.text],
-    ['月净额', CM.money(st.net || 0), (st.net || 0) >= 0 ? '#9fe6bc' : COLORS.danger],
-    ['人口', Math.round(st.pop || 0) + ' / ' + Math.round(st.capacity || 0), COLORS.text],
-    ['岗位', Math.round(st.jobs || 0), COLORS.text],
-    ['就业率', emp + '%', COLORS.text],
-    ['满意度', String(sat), COLORS.text],
-    ['陆地 / 海域', (st.landArea || 0) + ' / ' + (st.seaArea || 0), COLORS.muted],
-    ['已填海', (st.reclaimedCount || 0) + ' 格', COLORS.muted],
-    ['种子', String(st.seed != null ? st.seed : '—'), COLORS.muted]
-  ];
-  ctx.font = '11px sans-serif';
+  ctx.fillText('城市概况 · 财政', x + 12, top + 17);
+  ctx.font = '10.5px sans-serif';
   rows.forEach(function (r, i) {
-    const y = top + 40 + i * 19;
+    const y = top + 34 + i * 16;
     ctx.textAlign = 'left'; ctx.fillStyle = COLORS.muted; ctx.fillText(r[0], x + 12, y);
-    ctx.textAlign = 'right'; ctx.fillStyle = r[2]; ctx.fillText(r[1], x + pw - 12, y);
+    ctx.textAlign = 'right'; ctx.fillStyle = r[2]; ctx.fillText(fitText(ctx, r[1], pw - 74), x + pw - 12, y);
   });
   ctx.restore();
 }
@@ -323,14 +326,16 @@ function drawTileCard(ctx, w, pad, top, st) {
   let title, sub = '';
   const b = t.building;
   if (b) {
-    const d = CM.RES[b.kind] || CM.PUB[b.kind];
+    const d = CM.bdef(b.kind);
     title = d ? d.name : b.kind;
     sub = b.active ? '运转中' : '停摆';
+    if (b.kind === 'mine' && t.deposit && t.deposit.reserve <= 0) sub = '已枯竭';
   } else if (t.road) {
     title = '道路'; sub = t.roadConn ? '已连通市政厅' : '未连通';
   } else {
     title = (CM.TERRAIN[t.terrain] && CM.TERRAIN[t.terrain].name) || t.terrain;
     sub = t.reclaimed ? '填海地' : (t.cleared ? '已开荒' : '未开荒');
+    if (t.tzone) sub = '旅游区';
   }
   ctx.save();
   ctx.fillStyle = 'rgba(8,17,24,.9)';
@@ -344,11 +349,16 @@ function drawTileCard(ctx, w, pad, top, st) {
   ctx.fillText(sub, pad + cw - 12, top + 19);
   ctx.textAlign = 'left'; ctx.fillStyle = COLORS.muted; ctx.font = '11px sans-serif';
   let line1 = '';
-  const d = b ? (CM.RES[b.kind] || CM.PUB[b.kind]) : null;
-  if (d) line1 = (d.cap ? '容量 ' + d.cap + ' 户' : (d.jobs ? '岗位 ' + d.jobs : '公共设施')) +
+  const d = b ? CM.bdef(b.kind) : null;
+  if (b && b.kind === 'mine') {
+    const dep = t.deposit;
+    line1 = '地下资源 ' + (dep && dep.reserve > 0 && CM.ORE[dep.type] ? CM.ORE[dep.type].name + '（储量未知）' : '已枯竭') +
+      ' · 地价 ' + (t.value || 0);
+  } else if (d) line1 = (d.cap ? '容量 ' + d.cap + ' 户' : (d.tcap ? '游客 ' + d.tcap : (d.jobs ? '岗位 ' + d.jobs : '公共设施'))) +
     ' · 地价 ' + (t.value || 0) + ' · 污染 ' + Math.round(t.pollution || 0);
   else line1 = '地价 ' + (t.value || 0) + ' · 污染 ' + Math.round(t.pollution || 0) +
-    (t.depth != null && t.terrain === 'sea' ? ' · 离岸 ' + t.depth : '');
+    (t.depth != null && t.terrain === 'sea' ? ' · 离岸 ' + t.depth : '') +
+    (t.tzone ? ' · 景观 ' + ((t.scenic || 0) / 10).toFixed(1) : '');
   ctx.fillText(fitText(ctx, line1, cw - 24), pad + 12, top + 45);
   if (b || t.road) {
     const cv = t.cov || {};
@@ -367,7 +377,7 @@ function drawTileCard(ctx, w, pad, top, st) {
   if (b) {
     if (b.kind === 'cityhall') hint = '市政厅不可拆除';
     else {
-      const bd = CM.RES[b.kind] || CM.PUB[b.kind];
+      const bd = CM.bdef(b.kind);
       const refund = Math.round(((bd && bd.cost) || 0) * CM.COST.refund);
       hint = st.mode === 'sandbox' ? '选「拆除」后点击可拆除（沙盒不返还）'
         : '选「拆除」后点击可拆除 · 返还 ' + CM.money(refund);
@@ -389,7 +399,7 @@ function drawPreviewChip(ctx, w, pad, top, st) {
     if (!t) return;
     const b = t.building;
     if (b) {
-      const d = CM.RES[b.kind] || CM.PUB[b.kind];
+      const d = CM.bdef(b.kind);
       if (b.kind === 'cityhall') {
         text = '拆除 · 市政厅不可拆除';
       } else {
@@ -409,11 +419,11 @@ function drawPreviewChip(ctx, w, pad, top, st) {
     const p = CM.game && CM.game.preview ? CM.game.preview(st) : null;
     if (!p) return;
     let name = '';
-    if (p.def) name = (CM.RES[p.def] || CM.PUB[p.def] || {}).name || p.def;
-    else name = { clear: '开荒', road: '道路', reclaim: '填海造陆' }[p.kind] || '';
+    if (p.def) name = (CM.bdef(p.def) || {}).name || p.def;
+    else name = { clear: '开荒', road: '道路', reclaim: '填海造陆', tzone: '旅游区' }[p.kind] || '';
     if (!name) return;
     text = name;
-    const d = p.def ? (CM.RES[p.def] || CM.PUB[p.def]) : null;
+    const d = p.def ? CM.bdef(p.def) : null;
     if (d && d.cap) text += ' · ' + d.cap + ' 户';
     else if (d && d.jobs) text += ' · ' + d.jobs + ' 岗位';
     if (p.cost) text += ' · ' + CM.money(p.cost);
@@ -564,7 +574,7 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
   /* 第四行：图层切换 + 概况面板 */
   const layerY = sy + sh + 6;
   const layerKey = st.overlay || 'none';
-  const order = ['none', 'service', 'pollution', 'value', 'road'];
+  const order = ['none', 'service', 'pollution', 'value', 'road', 'tourism'];
   this.add('layer', pad, layerY, 76, sh, '图层·' + (LAYER_SHORT[layerKey] || '无'), () => {
     const cur = order.indexOf(CM.game.state ? CM.game.state.overlay : 'none');
     CM.game.setLayer(order[(cur + 1) % order.length]);
@@ -598,27 +608,29 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
   const RES_SHORT = {
     R1: '低层宅', R2: '多层宅', R3: '高层宅',
     C1: '商铺', C2: '超市', C3: '综合体',
-    I1: '小厂', I2: '仓库', I3: '园区'
+    food: '食品', steel: '炼钢', chemical: '化工'
   };
   const resGroups = [
     { zone: 'R', label: '住宅' }, { zone: 'C', label: '商业' }, { zone: 'I', label: '工业' }
   ].map(function (g) {
     const ids = CM.ZONE_LEVELS[g.zone];
     const kind = ids[this.resCycle[g.zone]];
-    return { id: kind, name: CM.RES[kind].name, short: RES_SHORT[kind], cost: CM.RES[kind].cost,
+    const dd = CM.bdef(kind);
+    return { id: kind, name: dd.name, short: RES_SHORT[kind], cost: dd.cost,
       active: ids.indexOf(st.tool) >= 0,
       onTap: function (self) {
         const cur = ids.indexOf(st.tool);
         if (cur >= 0) self.resCycle[g.zone] = (cur + 1) % ids.length;
-        const kind = ids[self.resCycle[g.zone]];
-        const d = CM.RES[kind];
-        self.toast(d.name + ' · ' + (d.cap ? d.cap + ' 户' : d.jobs + ' 岗位') + ' · ' + CM.money(d.cost));
-        actions.tool(kind);
+        const kind2 = ids[self.resCycle[g.zone]];
+        const d2 = CM.bdef(kind2);
+        self.toast(d2.name + ' · ' + (d2.cap ? d2.cap + ' 户' : (d2.tcap ? d2.tcap + ' 游客' : d2.jobs + ' 岗位')) + ' · ' + CM.money(d2.cost));
+        actions.tool(kind2);
       } };
   }, this);
   const toolsTop = [
     { id: 'select', name: '查看' }, { id: 'clear', name: '开荒' }, { id: 'road', name: '道路' },
-    { id: 'reclaim', name: '填海' }, { id: 'demolish', name: '拆除' }
+    { id: 'reclaim', name: '填海' }, { id: 'demolish', name: '拆除' },
+    { id: 'more', name: '更多', onTap: function (self) { self.drawerOpen = !self.drawerOpen; } }
   ];
   const th = 40, tgap = 6;
   const ty2 = h - safeBottom - th - 56;
@@ -627,7 +639,7 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
     const label = t.short && width < 76 ? t.short : t.name;
     if (t.onTap) {
       this.add('tool-' + t.id, x, y, width, th, label, () => t.onTap(this),
-        { active: t.active, fontSize: 12, sub: CM.money(t.cost) });
+        { active: t.id === 'more' ? !!this.drawerOpen : t.active, fontSize: 12, sub: t.cost != null ? CM.money(t.cost) : undefined });
     } else {
       this.add('tool-' + t.id, x, y, width, th, label, () => actions.tool(t.id),
         { active: st.tool === t.id, fontSize: 12 });
@@ -636,13 +648,13 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
 
   if (w >= 520) {
     /* 宽屏单行 */
-    const tools = [toolsTop[0], toolsTop[1], toolsTop[2], resGroups[0], resGroups[1], resGroups[2], toolsTop[3], toolsTop[4]];
+    const tools = [toolsTop[0], toolsTop[1], toolsTop[2], resGroups[0], resGroups[1], resGroups[2], toolsTop[3], toolsTop[4], toolsTop[5]];
     const tw = Math.min(64, Math.floor((w - pad * 2 - (tools.length - 1) * tgap) / tools.length));
     const totalTW = tools.length * tw + (tools.length - 1) * tgap;
     let tx = Math.max(pad, (w - totalTW) / 2);
     tools.forEach(t => { addTool(t, tx, ty2, tw); tx += tw + tgap; });
   } else {
-    /* 窄屏两行：上排五个基础工具，下排三个建筑循环按钮 */
+    /* 窄屏两行：上排六个基础工具，下排三个建筑循环按钮 */
     const row1Y = ty2 - th - tgap;
     topToolY = row1Y;
     const n = toolsTop.length;
@@ -661,9 +673,14 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
     this.commit();
     return;
   }
+  if (this.loansOpen) {
+    this.drawLoans(ctx, w, h, topPad, safeBottom, st);
+    this.commit();
+    return;
+  }
 
   /* 工具激活且触屏没有悬停点时，沿用已选地块做预览，保证单指也能看到虚影 */
-  if (st.tool !== 'select' && st.tool !== 'demolish' && !st.hover && st.selected) {
+  if (st.tool !== 'select' && st.tool !== 'demolish' && st.tool !== 'tzone' && !st.hover && st.selected) {
     st.hover = st.selected;
   }
 
@@ -674,10 +691,116 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
 
   this.commit();
   this.btns.forEach(b => this._button(ctx, b));
+  if (this.drawerOpen) {
+    this.drawDrawer(ctx, w, h, topPad, safeBottom, actions);
+    return;
+  }
 
   // toast
   this._toastBadge(ctx, w, h);
   ctx.restore();
+};
+
+/* 更多工具抽屉：矿井 / 旅游区 / 旅游建筑 / 分类工厂 / 贷款 */
+Ui.prototype.drawDrawer = function (ctx, w, h, topPad, safeBottom, actions) {
+  const px = 12, py = topPad + 52, pw = w - 24;
+  const ph = Math.min(h - py - safeBottom - 16, 380);
+  const n0 = this.next.length;
+  this.add('dr-dim', 0, 0, w, h, '', () => { this.drawerOpen = false; }, { bare: true });
+  ctx.save();
+  ctx.fillStyle = 'rgba(3,8,12,.62)';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(9,19,27,.98)';
+  roundRect(ctx, px, py, pw, ph, 12); ctx.fill();
+  ctx.strokeStyle = 'rgba(226,180,95,.45)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = COLORS.gold; ctx.font = 'bold 13px sans-serif';
+  ctx.fillText('更多工具', px + 12, py + 20);
+  this.add('dr-close', px + pw - 34, py + 6, 26, 26, '×', () => { this.drawerOpen = false; }, { fontSize: 15 });
+  const items = [
+    ['mine', '矿井'], ['tzone', '旅游区'], ['lookout', '观景台'],
+    ['beach', '浴场'], ['homestay', '民宿'], ['hotel', '酒店'],
+    ['lighthouse', '灯塔'], ['steel', '炼钢厂'], ['copper', '炼铜厂'],
+    ['refinery', '炼油厂'], ['materials', '建材厂'], ['machinery', '机械厂'],
+    ['food', '食品厂'], ['textile', '纺织厂'], ['chemical', '化工厂'],
+    ['warehouse', '仓库'], ['__loan', '贷款']
+  ];
+  const cols = 3, gap = 6;
+  const bw = Math.floor((pw - 24 - (cols - 1) * gap) / cols), bh = 32;
+  let x0 = px + 12, y0 = py + 38;
+  items.forEach(function (it, i) {
+    const cx = x0 + (i % cols) * (bw + gap), cy = y0 + Math.floor(i / cols) * (bh + gap);
+    if (it[0] === '__loan') {
+      this.add('dr-loan', cx, cy, bw, bh, it[1], () => { this.drawerOpen = false; this.loansOpen = true; }, { fontSize: 11.5 });
+    } else {
+      this.add('dr-' + it[0], cx, cy, bw, bh, it[1], () => { this.drawerOpen = false; actions.tool(it[0]); }, { fontSize: 11.5 });
+    }
+  }, this);
+  ctx.restore();
+  this.commit();
+  this.next.slice(n0).forEach(b => this._button(ctx, b));
+};
+
+/* 贷款 / 市政债券面板（Canvas） */
+Ui.prototype.drawLoans = function (ctx, w, h, topPad, safeBottom, state) {
+  const st = state || CM.game.state;
+  if (!st) { this.loansOpen = false; return; }
+  CM.sim.ensureOffers(st);
+  const px = 16, py = Math.max(topPad + 54, h * 0.16), pw = w - 32;
+  const avail = h - py - safeBottom - 20;
+  const offers = st.loanOffers || [], loans = st.loans || [];
+  const rows = offers.length + loans.length;
+  const ph = Math.min(avail, 110 + rows * 44 + 46);
+  const n0 = this.next.length;
+  this.add('ln-dim', 0, 0, w, h, '', () => { this.loansOpen = false; }, { bare: true });
+  ctx.save();
+  ctx.fillStyle = 'rgba(3,8,12,.66)';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(9,19,27,.98)';
+  roundRect(ctx, px, py, pw, ph, 12); ctx.fill();
+  ctx.strokeStyle = 'rgba(226,180,95,.45)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = COLORS.gold; ctx.font = 'bold 14px sans-serif';
+  ctx.fillText('贷款 / 市政债券', px + 14, py + 22);
+  this.add('ln-close', px + pw - 38, py + 8, 30, 30, '×', () => { this.loansOpen = false; }, { fontSize: 16 });
+  ctx.fillStyle = COLORS.muted; ctx.font = '10.5px sans-serif';
+  ctx.fillText('授信额度 ' + CM.money(st.creditLimit || 0) + ' · 月供自动扣除，金库为负算违约', px + 14, py + 44);
+  let y = py + 58;
+  if (st.mode === 'sandbox') {
+    ctx.fillStyle = COLORS.text; ctx.font = '11px sans-serif';
+    ctx.fillText('沙盒模式资金无限，不需要贷款。', px + 14, y + 12);
+  } else {
+    ctx.fillStyle = COLORS.text; ctx.font = '11px sans-serif';
+    ctx.fillText('本期限报价（每 ' + CM.LOAN.periodDays + ' 天刷新）', px + 14, y + 6);
+    y += 16;
+    offers.forEach(function (o) {
+      const pay = Math.round(o.amount / o.term + o.amount * o.rate);
+      this.add('ln-offer-' + o.id, px + 12, y, pw - 24, 40, '借款 ' + CM.money(o.amount),
+        () => {
+          if (CM.sim.takeLoan(st, o.id)) { this.toast('已放款 ' + CM.money(o.amount)); CM.ui.refresh && CM.ui.refresh(st); }
+          else this.toast('无法借款（已达上限或报价失效）');
+        },
+        { fontSize: 12, sub: o.term + ' 个月 · 月利率 ' + (o.rate * 100).toFixed(2) + '% · 月供 ' + CM.money(pay) });
+      y += 44;
+    }, this);
+    if (!offers.length) { ctx.fillStyle = COLORS.muted; ctx.font = '11px sans-serif'; ctx.fillText('暂无可借额度', px + 14, y + 8); y += 24; }
+    if (loans.length) {
+      ctx.fillStyle = COLORS.text; ctx.font = '11px sans-serif';
+      ctx.fillText('未还清贷款（' + loans.length + '/' + CM.LOAN.maxLoans + '）', px + 14, y + 6);
+      y += 16;
+      loans.forEach(function (l) {
+        this.add('ln-repay-' + l.id, px + 12, y, pw - 24, 40, '提前还清 ' + CM.money(Math.round(l.remaining)),
+          () => {
+            if (CM.sim.repayLoan(st, l.id)) { this.toast('已提前还清'); CM.ui.refresh && CM.ui.refresh(st); }
+            else this.toast('金库不足，无法还清');
+          },
+          { fontSize: 12, sub: '还有 ' + l.monthsLeft + ' 个月 · 月利率 ' + (l.rate * 100).toFixed(2) + '%' });
+        y += 44;
+      }, this);
+    }
+  }
+  ctx.restore();
+  this.next.slice(n0).forEach(b => this._button(ctx, b));
 };
 
 module.exports = Ui;

@@ -17,6 +17,7 @@
     { key: 'select', name: '查看', sub: '点击地块看详情' },
     { key: 'clear', name: '开荒', sub: '¥180 起 / 块' },
     { key: 'reclaim', name: '填海造陆', sub: '¥800 起 / 块 · 需临陆' },
+    { key: 'tzone', name: '旅游区', sub: '划定旅游地块 · 免费' },
     { key: 'road', name: '道路', sub: '¥400 / 块 · 需连通市政厅' },
     { key: 'demolish', name: '拆除', sub: '返还 40% 造价' }
   ];
@@ -60,6 +61,28 @@
       html += '<div class="tgroup"><div class="tlabel">' + g.name + '</div><div class="grid2">';
       g.items.forEach(function (k) {
         const d = CM.RES[k];
+        html += iconHTML(k, d.name, CM.money(d.cost));
+      });
+      html += '</div></div>';
+    });
+
+    CM.IND_GROUPS.forEach(function (g) {
+      html += '<div class="tgroup"><div class="tlabel">' + g.name + '</div><div class="grid2">';
+      g.items.forEach(function (k) {
+        const d = CM.IND[k];
+        html += iconHTML(k, d.name, CM.money(d.cost));
+      });
+      html += '</div></div>';
+    });
+
+    html += '<div class="tgroup"><div class="tlabel">采矿</div><div class="grid2">';
+    html += iconHTML('mine', CM.MINE.mine.name, CM.money(CM.MINE.mine.cost));
+    html += '</div></div>';
+
+    CM.TOUR_GROUPS.forEach(function (g) {
+      html += '<div class="tgroup"><div class="tlabel">' + g.name + '</div><div class="grid2">';
+      g.items.forEach(function (k) {
+        const d = CM.TOUR[k];
         html += iconHTML(k, d.name, CM.money(d.cost));
       });
       html += '</div></div>';
@@ -125,6 +148,9 @@
     U.els.info.addEventListener('click', function (e) {
       if (e.target.closest('.ip-close')) CM.game.select(null);
       if (e.target.closest('[data-act="demolish"]')) CM.game.demolishSelected();
+    });
+    U.els.side.addEventListener('click', function (e) {
+      if (e.target.closest('#btnLoan') && CM.game.state) U.showLoans(CM.game.state);
     });
 
     U.syncBg(CM.game.getBgPref());
@@ -247,11 +273,34 @@
       meter('工业 · 能挣钱', (s.demandI || 0) * 100, 'linear-gradient(90deg,#b57f2f,#f2b95c)') +
       '</div>';
 
+    let debt = 0;
+    (s.loans || []).forEach(function (l) { debt += l.remaining || 0; });
     h += '<div class="card"><h3>财政 <span class="tag">每月</span></h3>' +
-      '<div class="row"><span>税收收入</span><b class="up">+' + CM.money(s.revenue || 0) + '</b></div>' +
+      '<div class="row"><span>税收收入</span><b class="up">+' + CM.money((s.revenue || 0) - (s.tradeIncome || 0) - (s.tourismIncome || 0)) + '</b></div>' +
+      '<div class="row"><span>贸易净额</span><b class="' + ((s.tradeIncome || 0) >= 0 ? 'up' : 'down') + '">' + ((s.tradeIncome || 0) >= 0 ? '+' : '') + CM.money(s.tradeIncome || 0) + '</b></div>' +
+      '<div class="row"><span>旅游收入</span><b class="up">+' + CM.money(s.tourismIncome || 0) + '</b></div>' +
       '<div class="row"><span>维护支出</span><b class="down">-' + CM.money(s.upkeep || 0) + '</b></div>' +
+      ((s.loanMonthly || 0) > 0 ? '<div class="row"><span>贷款月供</span><b class="down">-' + CM.money(s.loanMonthly) + '</b></div>' : '') +
       '<div class="row" style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><span>月净额</span><b class="' + ((s.net || 0) >= 0 ? 'up' : 'down') + '">' + ((s.net || 0) >= 0 ? '+' : '') + CM.money(s.net || 0) + '</b></div>' +
       '<div class="row"><span>金库</span><b class="' + (s.money < 0 ? 'down' : '') + '">' + CM.money(s.money) + '</b></div>' +
+      (debt > 0 ? '<div class="row"><span>贷款余额</span><b class="down">' + CM.money(debt) + '</b></div>' : '') +
+      (s.mode !== 'sandbox' ? '<button id="btnLoan" class="btn btn--ghost" style="width:100%;margin-top:10px;padding:8px 10px;font-size:12.5px;justify-content:center">贷款 / 市政债券</button>' : '') +
+      '</div>';
+
+    function fmtFlows(obj, dict) {
+      const parts = [];
+      for (const k in obj) {
+        if (obj[k] > 0.05) parts.push((dict[k] ? dict[k].name : k) + ' ' + obj[k].toFixed(1));
+      }
+      return parts.join(' · ');
+    }
+    const mined = fmtFlows(s.dailyMined || {}, CM.ORE);
+    const made = fmtFlows(s.dailyMade || {}, CM.GOODS);
+    h += '<div class="card"><h3>产业与资源 <span class="tag">每日</span></h3>' +
+      '<div class="row"><span>今日开采</span><b>' + (mined || '—') + '</b></div>' +
+      '<div class="row"><span>今日加工</span><b>' + (made || '—') + '</b></div>' +
+      '<div class="row"><span>外购原料</span><b class="down">' + CM.money(s.tradeCost || 0) + '</b></div>' +
+      '<div class="row"><span>景观分 / 游客</span><b>' + Math.round(s.scenic || 0) + ' / ' + Math.round(s.tourVisitors || 0) + '</b></div>' +
       '</div>';
 
     const r = (s.summary && s.summary.svcRates) || {};
@@ -267,7 +316,7 @@
 
   function buildInfo(state, t) {
     const b = t.building;
-    const def = b ? (CM.RES[b.kind] || CM.PUB[b.kind]) : null;
+    const def = b ? CM.bdef(b.kind) : null;
     const terr = CM.TERRAIN[t.terrain];
 
     /* ---- 海域面板 ---- */
@@ -288,7 +337,9 @@
     let title, sub;
     if (def) {
       title = def.name + (CM.RES[b.kind] ? ' · ' + def.level + ' 级' : '');
-      sub = '(' + t.x + ', ' + t.y + ') · ' + (b.active ? '运转中' : '停摆');
+      let stText = b.active ? '运转中' : '停摆';
+      if (b.kind === 'mine' && t.deposit && t.deposit.reserve <= 0) stText = '已枯竭';
+      sub = '(' + t.x + ', ' + t.y + ') · ' + stText;
     } else if (t.road) {
       title = '道路';
       sub = '(' + t.x + ', ' + t.y + ') · ' + (t.roadConn ? '已连通市政厅' : '未连通市政厅');
@@ -301,14 +352,36 @@
     if (def) {
       if (def.desc) rows += '<div class="ip-desc">' + def.desc + '</div>';
       if (def.cap) rows += '<div class="row"><span>居住容量</span><b>' + def.cap + ' 户</b></div>';
+      if (def.tcap) rows += '<div class="row"><span>接待游客</span><b>' + def.tcap + ' 人</b></div>';
+      if (def.scenic) rows += '<div class="row"><span>景观加分</span><b>+' + def.scenic + '</b></div>';
       if (def.jobs) rows += '<div class="row"><span>提供岗位</span><b>' + def.jobs + ' 个</b></div>';
       if (def.pol) rows += '<div class="row"><span>污染</span><b class="down">+' + def.pol + '</b></div>';
       if (def.upkeep) rows += '<div class="row"><span>维护费</span><b class="down">-' + CM.money(def.upkeep) + ' / 月</b></div>';
       if (def.cost) rows += '<div class="row"><span>造价</span><b>' + CM.money(def.cost) + '</b></div>';
+      if (b.kind === 'mine') {
+        const dep = t.deposit;
+        if (dep && dep.reserve > 0 && CM.ORE[dep.type]) {
+          rows += '<div class="row"><span>地下资源</span><b>' + CM.ORE[dep.type].name + '（储量未知）</b></div>';
+        } else if (dep) {
+          rows += '<div class="row"><span>地下资源</span><b class="down">已枯竭</b></div>';
+        } else {
+          rows += '<div class="row"><span>地下资源</span><b>未知</b></div>';
+        }
+      }
+      if (CM.IND[b.kind]) {
+        const ins = [], outs = [];
+        for (const k in def.inputs) ins.push((CM.ORE[k] || CM.GOODS[k] || { name: k }).name + ' ' + def.inputs[k]);
+        for (const k in def.outputs) outs.push((CM.GOODS[k] || { name: k }).name + ' ' + def.outputs[k]);
+        rows += '<div class="row"><span>每日消耗</span><b>' + (ins.length ? ins.join(' + ') : '无') + '</b></div>';
+        rows += '<div class="row"><span>每日产出</span><b>' + (outs.length ? outs.join(' + ') : '—') + '</b></div>';
+        if (def.boost) rows += '<div class="row"><span>效果</span><b>周边工厂外购 9 折</b></div>';
+      }
     }
+    if (t.tzone) rows += '<div class="row"><span>旅游区</span><b>景观 ' + ((t.scenic || 0) / 10).toFixed(1) + '</b></div>';
     if (b && !b.active) {
-      rows += '<div class="row"><span>停摆原因</span><b class="down">' +
-        (!t.access ? '没有道路接入' : (!t.cov.power ? '缺电' : '缺水')) + '</b></div>';
+      let why = !t.access ? '没有道路接入' : (!t.cov.power ? '缺电' : '缺水');
+      if (b.kind === 'mine' && t.deposit && t.deposit.reserve <= 0) why = '矿藏已枯竭';
+      rows += '<div class="row"><span>停摆原因</span><b class="down">' + why + '</b></div>';
     }
     rows += '<div class="row"><span>局部污染</span><b>' + Math.round(t.pollution) + '</b></div>';
     rows += '<div class="row"><span>地价</span><b>' + t.value + '</b></div>';
@@ -336,7 +409,7 @@
       '<span class="ip-sub">' + sub + '</span>' +
       '<button class="ip-close" title="关闭">×</button></div>' +
       rows + '<div class="badges">' + badges + '</div>' +
-      (b || t.road ? '<div class="ip-actions"><button data-act="demolish">拆除 / 清除</button></div>' : '');
+      (b || t.road || t.tzone ? '<div class="ip-actions"><button data-act="demolish">拆除 / 清除</button></div>' : '');
   }
 
   /* ---------- 提示 ---------- */
@@ -712,6 +785,54 @@
     });
   };
 
+  /* 贷款 / 市政债券面板 */
+  U.showLoans = function (state) {
+    if (!state) return;
+    CM.sim.ensureOffers(state);
+    const limit = state.creditLimit != null ? state.creditLimit : CM.sim.loanLimit(state);
+    const offers = state.loanOffers || [];
+    const loans = state.loans || [];
+    let html = '<div class="m-kicker">财政</div><h2>贷款 / 市政债券</h2>' +
+      '<p style="font-size:11.5px">授信额度 ' + CM.money(limit) + ' · 月供随月结自动扣除；金库为负时算违约，扣满意度。</p>';
+    if (state.mode === 'sandbox') {
+      html += '<p>沙盒模式资金无限，不需要贷款。</p>';
+    } else {
+      html += '<div class="m-kicker" style="margin-top:12px">本期限报价（每 ' + CM.LOAN.periodDays + ' 天刷新）</div>';
+      if (!offers.length) html += '<p style="font-size:12px">暂无可借额度（先发展城市提高信用）。</p>';
+      offers.forEach(function (o) {
+        const pay = o.amount / o.term + o.amount * o.rate;
+        html += '<div class="slot"><div class="sinfo"><b>' + CM.money(o.amount) + ' · ' + o.term + ' 个月 · 月利率 ' + (o.rate * 100).toFixed(2) + '%</b>' +
+          '<span>月供约 ' + CM.money(Math.round(pay)) + '</span></div>' +
+          '<button data-borrow="' + CM.esc(o.id) + '">借款</button></div>';
+      });
+    }
+    if (loans.length) {
+      html += '<div class="m-kicker" style="margin-top:12px">未还清贷款（' + loans.length + '/' + CM.LOAN.maxLoans + '）</div>';
+      loans.forEach(function (l) {
+        html += '<div class="slot"><div class="sinfo"><b>剩 ' + CM.money(Math.round(l.remaining)) + ' · 还有 ' + l.monthsLeft + ' 个月 · 月利率 ' + (l.rate * 100).toFixed(2) + '%</b>' +
+          '<span>月供约 ' + CM.money(Math.round(l.principal / l.term + l.remaining * l.rate)) + '</span></div>' +
+          '<button data-repay="' + CM.esc(l.id) + '">提前还清</button></div>';
+      });
+    }
+    html += '<div class="mrow"><button id="loanClose">关闭</button></div>';
+    const playing = !!state;
+    U.openModal(html, playing ? function () { state.paused = false; } : null);
+    if (playing) state.paused = true;
+    CM.$('#loanClose', U.els.modalRoot).addEventListener('click', function () { U.closeModal(); if (playing) state.paused = false; });
+    CM.$$('[data-borrow]', U.els.modalRoot).forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (CM.sim.takeLoan(state, b.dataset.borrow)) { U.toast('已放款', 'good'); U.refresh(state); U.showLoans(state); }
+        else U.toast('无法借款（已达上限或报价已失效）', 'bad');
+      });
+    });
+    CM.$$('[data-repay]', U.els.modalRoot).forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (CM.sim.repayLoan(state, b.dataset.repay)) { U.toast('已提前还清', 'good'); U.refresh(state); U.showLoans(state); }
+        else U.toast('金库不足，无法还清', 'bad');
+      });
+    });
+  };
+
   U.showMenu = function (state) {
     const cal = CM.sim.calendar(state.day);
     const worldName = CM.game.worldId ? CM.game.slotName(CM.game.worldId) : '';
@@ -761,12 +882,14 @@
 
   U.showHelp = function (state) {
     const html = '<div class="m-kicker">玩法说明</div><h2>怎么经营这座岛</h2>' +
-      '<p><b>0. 你在一座岛上。</b>四面是海，岛的<b>大小与形状由地图种子决定</b>。海面不能建设，只能用「填海造陆」把海变成陆地——必须紧邻已有陆地，越往深海填越贵（紧邻 ¥800 起，每深一格 +¥700）。</p>' +
+      '<p><b>0. 你在一座岛上。</b>四面是海，岛的<b>大小与形状由地图种子决定</b>；种子可以是任意字符（最多 32 个），留空则随机生成。海面不能建设，只能用「填海造陆」把海变成陆地——必须紧邻已有陆地，越往深海填越贵（紧邻 ¥800 起，每深一格 +¥700）。</p>' +
       '<p><b>1. 土地是自然的。</b>全图原本是草地、林地、缓丘与沙滩，任何建设先要「开荒」；林地更贵、缓丘最贵，海面不能建。</p>' +
-      '<p><b>2. 想建什么直接建。</b>左栏选择具体建筑后放到清理好的地块上，即时建成。住宅分低层住宅楼、多层公寓、高层住宅；商业是临街商铺、小型超市、大型综合体；工业是小型工厂、物流仓库、重工业园区。档次越高造价、容量或岗位越高。拆除建筑返还 40% 造价。</p>' +
+      '<p><b>2. 想建什么直接建。</b>选择具体建筑后放到清理好的地块上，即时建成。住宅分低层住宅楼、多层公寓、高层住宅；商业是临街商铺、小型超市、大型综合体；工业改为分类工厂：炼钢厂、炼铜厂、炼油厂、建材厂、机械厂、食品厂、纺织厂、化工厂、物流仓库。拆除建筑返还 40% 造价。</p>' +
+      '<p><b>2.5 矿井与工业。</b>任意开荒陆地都能盲建「矿井」，地下矿藏有石矿、铁矿、煤矿、石油、金矿、铜矿与地下水，<b>建好才知道挖到什么，储量永远未知</b>，挖完枯竭；地下水矿井可当供水源。工厂每日把库存原料加工成货物，原料不足按市价外购（物流仓库 4 格内打 9 折），成品当日按市价卖出。</p>' +
+      '<p><b>2.6 旅游区。</b>用「旅游区」工具免费划出地块，再在旅游区内自建观景台、海滨浴场、民宿、度假酒店、灯塔（部分需要临海）。旅游区地块与旅游建筑累计景观分和接待容量，游客带来旅游收入。</p>' +
       '<p><b>3. 配套要跟上。</b>道路必须连到市政厅；建筑挨着没连通的路、或缺水缺电，都会停摆。水电、治安、消防、教育、医疗、文化、绿地、环卫都有覆盖半径，<b>而且会顺着连通道路继续送到更远的街区</b>——沿街地块和道路两侧都算覆盖到，路网越完善服务越容易铺开。美术馆、体育场提供文化服务，能额外提升满意度。</p>' +
       '<p><b>4. 时间按天走。</b>1× 速度下 5 分钟一个游戏日，有昼夜变化；可以随时暂停，或加速到 2×～128×，也能输入自定义倍率。</p>' +
-      '<p><b>5. 钱来自税收。</b>住宅提供人口、商业和工业提供岗位；月收入＝人口税＋岗位税，维护费每月扣。经营模式里金库为负时不能继续动工。</p>' +
+      '<p><b>5. 钱来自税收与贸易。</b>住宅提供人口、商业和工业提供岗位；月收入＝人口税＋岗位税＋贸易净额＋旅游收入，维护费与贷款月供每月扣。经营模式可在财政面板申请市政贷款/债券（每 60 天刷新随机报价，最多 3 笔），金库为负算违约并扣满意度；金库为负时不能继续动工。</p>' +
       '<p><b>6. 沙盒模式</b>资金无限，适合试验布局、看城市长大。</p>' +
       '<div class="mrow"><button id="hpClose" class="primary">知道了</button></div>';
     U.openModal(html, function () { state.paused = false; });
@@ -818,6 +941,8 @@
     const nameIn = CM.$('#worldNameInput');
     const listBox = CM.$('#worldList');
     const count = CM.$('#worldCount');
+    /* 默认种子随机（不再用日期或固定值）；留空也随机 */
+    if (!seedIn.value) seedIn.value = CM.randomSeed();
 
     /* 玩家只能定种子；岛的大小与地图尺寸由种子决定 */
     function previewSeed() {
@@ -825,7 +950,7 @@
       const hint = CM.$('#seedHint');
       if (!hint) return;
       if (!raw) {
-        hint.textContent = '留空将按时间生成随机种子';
+        hint.textContent = '留空将随机生成种子';
         return;
       }
       let map = null;
@@ -919,7 +1044,7 @@
     }
 
     function createWorldFromForm() {
-      const seed = String(seedIn.value || '').trim() || String(Date.now()).slice(-8);
+      const seed = CM.normalizeSeed(seedIn.value) || CM.randomSeed();
       const r = CM.game.createWorld(nameIn.value, pickMode(), seed);
       if (!r) {
         U.toast('创建失败：浏览器存储配额不足或被禁止', 'bad');

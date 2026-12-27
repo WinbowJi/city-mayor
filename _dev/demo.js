@@ -70,7 +70,7 @@ check('G.demo() 无参调用不抛异常', !threw, threw && threw.message);
 let st = G.state;
 check('demo 后存在对局状态', !!st);
 check('经营模式开局', st.mode === 'manage');
-check('默认种子 20261115（mapgen 数字化）', st.seed === 20261115, 'seed=' + st.seed);
+check('默认种子 20261115', st.seed === '20261115', 'seed=' + st.seed);
 check('引导标记为已完成', st.tutDone === true);
 check('推演 180 天后日期为第 181 天', st.day === 181, 'day=' + st.day);
 check('demo 收尾速度归零（暂停展示）', st.speed === 0);
@@ -94,7 +94,11 @@ const resCount = function (zone) {
 };
 check('住宅建筑已直接落成', resCount('R') >= 10, 'R=' + resCount('R'));
 check('商业建筑已直接落成', resCount('C') >= 10, 'C=' + resCount('C'));
-check('工业建筑已直接落成', resCount('I') >= 3, 'I=' + resCount('I'));
+const indCount = st.tiles.filter(function (t) {
+  const k = t.building && t.building.kind;
+  return k && r.CM.IND[k];
+}).length;
+check('工业建筑已直接落成', indCount >= 3, 'I=' + indCount);
 
 const buildings = countBy(st, function (t) { return t.building && t.building.kind; });
 DEMO_BUILDINGS.forEach(function (kind) {
@@ -123,13 +127,13 @@ G.demo({ days: 30, tod: 0.5, seed: '8888' });
 st = G.state;
 check('days 覆盖：30 天推演后为第 31 天', st.day === 31, 'day=' + st.day);
 check('tod 覆盖：tOfDay=0.5', st.tOfDay === 0.5);
-check('seed 覆盖：8888', st.seed === 8888, 'seed=' + st.seed);
+check('seed 覆盖：8888', st.seed === '8888', 'seed=' + st.seed);
 
 r = loadCM(0.5); G = r.CM.game;
 G.demo({});
 st = G.state;
 check('空 opts 回退默认（181 天 / 种子 20261115 / tOfDay 0.28）',
-  st.day === 181 && st.seed === 20261115 && st.tOfDay === 0.28);
+  st.day === 181 && st.seed === '20261115' && st.tOfDay === 0.28);
 
 r = loadCM(0.5); G = r.CM.game;
 G.demo({ tod: 0.7 });

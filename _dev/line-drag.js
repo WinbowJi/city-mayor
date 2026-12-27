@@ -171,7 +171,7 @@ function longestVerticalLandRun() {
     let cur = [];
     for (let y = 0; y < H; y++) {
       const t = tile(x, y);
-      if (CM.isLand(t) && !t.road) { cur.push(t); if (cur.length > best.length) best = cur.slice(); }
+      if (CM.isLand(t) && !t.road && !t.building) { cur.push(t); if (cur.length > best.length) best = cur.slice(); }
       else cur = [];
     }
   }

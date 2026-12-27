@@ -101,7 +101,7 @@ function httpJson(url) {
     /* 找一块无建筑无道路的陆地，以及一个 pick() 必返回 null 的网格外屏幕点 */
     const tile = await js(`(()=>{
       const st=CM.game.state;
-      const t=st.tiles.find(x=>x.terrain!=='sea'&&!x.building&&!x.road);
+      const t=st.tiles.find(x=>x.terrain!=='sea'&&x.cleared&&!x.building&&!x.road);
       const s=CM.renderer.tileScreen(t.x,t.y);
       return {x:t.x,y:t.y,s};
     })()`);
@@ -132,7 +132,7 @@ function httpJson(url) {
     /* 2. 私营建筑工具再来一轮，确认异常后刷地能力恢复、同样不报错 */
     const tile2 = await js(`(()=>{
       const st=CM.game.state;
-      const t=st.tiles.find(x=>x.terrain!=='sea'&&!x.building&&!x.road);
+      const t=st.tiles.find(x=>x.terrain!=='sea'&&x.cleared&&!x.building&&!x.road);
       const s=CM.renderer.tileScreen(t.x,t.y);
       return {x:t.x,y:t.y,s};
     })()`);
