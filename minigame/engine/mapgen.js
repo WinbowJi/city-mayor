@@ -34,7 +34,7 @@ const { CM } = require('./cm.js');
       reclaimed: false, // 是否填海所得
       tzone: false,    // 是否旅游区
       scenic: 0,       // 旅游景观分（仅旅游区格计算）
-      deposit: null    // 地下矿藏（建矿井时才确定：{type, reserve}）
+      deposit: null    // 地下矿藏（建矿井时才确定：{ores: {矿种: 储量}}，1～3 种共生）
     };
   }
 
@@ -116,27 +116,73 @@ const { CM } = require('./cm.js');
    * 地图尺寸不再由玩家指定：种子先决定“岛有多大”，
    * 再由岛的半径反推地图网格（岛屿四周各留 2 格海）。
    */
-  /* 矿井下的矿藏：任何陆地地块都有，类型与储量由种子+坐标确定；储量不展示给玩家 */
+  /* 矿井下的矿藏：任何陆地地块都有，1～3 种矿脉共生，种类与储量由种子+坐标确定；储量不展示给玩家 */
   CM.mineDeposit = function (st, t) {
     const sn = (st && st.seedNum != null) ? st.seedNum : CM.seedToNum(st && st.seed);
     const keys = Object.keys(CM.ORE);
-    let total = 0;
-    for (let i = 0; i < keys.length; i++) total += CM.ORE[keys[i]].weight;
-    let pick = CM.hash2(t.x, t.y, (sn + 911) >>> 0) * total;
-    let type = keys[0], acc = 0;
-    for (let i = 0; i < keys.length; i++) {
-      acc += CM.ORE[keys[i]].weight;
-      if (pick < acc) { type = keys[i]; break; }
+    function weighted(salt, exclude) {
+      let total = 0;
+      for (let i = 0; i < keys.length; i++) {
+        if (exclude[keys[i]]) continue;
+        total += CM.ORE[keys[i]].weight;
+      }
+      let pick = CM.hash2(t.x, t.y, (sn + salt) >>> 0) * total;
+      let acc = 0;
+      for (let i = 0; i < keys.length; i++) {
+        if (exclude[keys[i]]) continue;
+        acc += CM.ORE[keys[i]].weight;
+        if (pick < acc) return keys[i];
+      }
+      return null;
     }
-    const d = CM.ORE[type];
-    const r2 = CM.hash2(t.x, t.y, (sn + 977) >>> 0);
-    const reserve = d.reserve[0] + Math.floor(r2 * (d.reserve[1] - d.reserve[0] + 1));
-    return { type: type, reserve: reserve };
+    function rollReserve(type, salt, factor) {
+      const d = CM.ORE[type];
+      const r = CM.hash2(t.x, t.y, (sn + salt) >>> 0);
+      const base = d.reserve[0] + Math.floor(r * (d.reserve[1] - d.reserve[0] + 1));
+      return Math.max(1, Math.round(base * factor));
+    }
+    const ores = {};
+    const primary = weighted(911, {}) || keys[0];
+    ores[primary] = rollReserve(primary, 977, 1);
+    const used = {}; used[primary] = true;
+    if (CM.hash2(t.x, t.y, (sn + 953) >>> 0) < 0.58) {
+      const second = weighted(971, used);
+      if (second) { ores[second] = rollReserve(second, 983, 0.45 + 0.4 * CM.hash2(t.x, t.y, (sn + 983) >>> 0)); used[second] = true; }
+    }
+    if (CM.hash2(t.x, t.y, (sn + 991) >>> 0) < 0.26) {
+      const third = weighted(1009, used);
+      if (third) ores[third] = rollReserve(third, 1013, 0.3 + 0.35 * CM.hash2(t.x, t.y, (sn + 1013) >>> 0));
+    }
+    return { ores: ores };
+  };
+  CM.normalizeDeposit = function (dep) {
+    if (!dep) return null;
+    if (!dep.ores || typeof dep.ores !== 'object') {
+      dep.ores = {};
+      if (dep.type && CM.ORE[dep.type]) dep.ores[dep.type] = dep.reserve || 0;
+      delete dep.type;
+      delete dep.reserve;
+    }
+    return dep;
   };
   CM.ensureDeposit = function (st, t) {
     if (!t.deposit) t.deposit = CM.mineDeposit(st, t);
+    else CM.normalizeDeposit(t.deposit);
     return t.deposit;
   };
+  /* 该地块目前还有储量的矿种列表（含地下水；按 ORE 顺序稳定输出） */
+  CM.depositTypes = function (dep) {
+    if (!dep) return [];
+    CM.normalizeDeposit(dep);
+    const out = [];
+    const keys = Object.keys(CM.ORE);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (dep.ores[k] > 0) out.push(k);
+    }
+    return out;
+  };
+  CM.depositAlive = function (dep) { return CM.depositTypes(dep).length > 0; };
 
   CM.mapgen = function (seed) {
     let seedText = CM.normalizeSeed(seed);

@@ -64,7 +64,7 @@ const { CM } = require('./cm.js');
       let svcKey = d.svc || null;
       let radius = d.radius || 0;
       let rr = d.svc ? CM.roadRangeOf(d) : 0;
-      if (b.kind === 'mine' && t.deposit && t.deposit.type === 'groundwater') {
+      if (b.kind === 'mine' && t.deposit && CM.depositTypes(t.deposit).indexOf('groundwater') >= 0) {
         svcKey = 'water'; radius = 5; rr = 8;
       }
       if (!svcKey || !radius) continue;
@@ -140,7 +140,7 @@ const { CM } = require('./cm.js');
       }
       t.access = acc;
       b.active = acc && !!t.cov.power && !!t.cov.water;
-      if (b.kind === 'mine' && t.deposit && t.deposit.reserve <= 0) b.active = false;
+      if (b.kind === 'mine' && t.deposit && !CM.depositAlive(t.deposit)) b.active = false;
 
       if (b.active) {
         if (d.cap) { cap += d.cap; resN++; units++; }
@@ -270,21 +270,26 @@ const { CM } = require('./cm.js');
     }
     const sn = st.seedNum != null ? st.seedNum : CM.seedToNum(st.seed);
 
-    /* 1) 矿井开采：产量有 ±10% 的确定性随机波动；地下水不计入库存（作为供水源） */
+    /* 1) 矿井开采：同一矿井下 1～3 种矿脉同时开采，每种产量各有 ±10% 确定性波动；地下水不计入库存（作为供水源） */
     for (i = 0; i < st.tiles.length; i++) {
       t = st.tiles[i];
       b = t.building;
       if (!b || b.kind !== 'mine' || !b.active) continue;
       if (!t.deposit) CM.ensureDeposit(st, t);
       const dep = t.deposit;
-      if (!dep || dep.reserve <= 0) continue;
-      const od = CM.ORE[dep.type];
-      if (!od || !od.rate) continue;
-      const variance = 0.9 + 0.2 * CM.hash2(t.x, t.y, ((sn + st.day * 17 + 3) >>> 0));
-      const qty = Math.min(dep.reserve, od.rate * variance);
-      dep.reserve = Math.max(0, dep.reserve - qty);
-      stock[dep.type] = (stock[dep.type] || 0) + qty;
-      daily.mined[dep.type] = (daily.mined[dep.type] || 0) + qty;
+      if (!dep) continue;
+      CM.normalizeDeposit(dep);
+      const types = CM.depositTypes(dep);
+      for (let ti = 0; ti < types.length; ti++) {
+        const type = types[ti];
+        const od = CM.ORE[type];
+        if (!od || !od.rate) continue;
+        const variance = 0.9 + 0.2 * CM.hash2(t.x, t.y, ((sn + st.day * 17 + 3 + ti * 37) >>> 0));
+        const qty = Math.min(dep.ores[type], od.rate * variance);
+        dep.ores[type] = Math.max(0, dep.ores[type] - qty);
+        stock[type] = (stock[type] || 0) + qty;
+        daily.mined[type] = (daily.mined[type] || 0) + qty;
+      }
     }
 
     /* 2) 工厂加工：先扣当日库存原料，缺的按市价外购（物流仓库 4 格内 9 折） */

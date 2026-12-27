@@ -82,26 +82,35 @@ let st = G.state;
 const landTiles = st.tiles.filter(function (t) { return t.terrain !== 'sea'; });
 check('开局陆地格均未揭示矿藏', landTiles.every(function (t) { return t.deposit === null; }));
 const depTypes = {};
-let depOk = true;
+let depOk = true, multi2 = 0, multi3 = 0;
 landTiles.forEach(function (t) {
   const d = CM.mineDeposit(st, t);
-  const od = CM.ORE[d.type];
-  if (!od || d.reserve < od.reserve[0] || d.reserve > od.reserve[1]) depOk = false;
-  depTypes[d.type] = (depTypes[d.type] || 0) + 1;
+  CM.normalizeDeposit(d);
+  const types = Object.keys(d.ores);
+  if (types.length < 1 || types.length > 3) depOk = false;
+  types.forEach(function (k) {
+    const od = CM.ORE[k];
+    if (!od || !(d.ores[k] > 0) || d.ores[k] > od.reserve[1]) depOk = false;
+    depTypes[k] = (depTypes[k] || 0) + 1;
+  });
+  if (types.length >= 2) multi2++;
+  if (types.length >= 3) multi3++;
 });
-check('任意陆地地块都能生成合法矿藏且储量在区间内', depOk);
+check('任意陆地地块生成 1～3 种合法矿脉', depOk);
+check('存在多矿种共生地块（含 2 种与 3 种）', multi2 > 0 && multi3 > 0, 'multi2=' + multi2 + ' multi3=' + multi3);
 check('矿种分布覆盖全部七种', Object.keys(CM.ORE).every(function (k) { return depTypes[k] > 0; }), JSON.stringify(depTypes));
 const dA = CM.mineDeposit(st, landTiles[0]);
 const dB = CM.mineDeposit(st, landTiles[0]);
-check('同一地块矿藏确定不变', dA.type === dB.type && dA.reserve === dB.reserve);
+check('同一地块矿藏确定不变', JSON.stringify(dA) === JSON.stringify(dB));
+check('多矿种中的地下水仍可作供水源', CM.depositTypes({ ores: { groundwater: 100, iron: 50 } }).indexOf('groundwater') >= 0);
 
 const freeLand = landTiles.filter(function (t) { return !t.building && !t.road; });
 const mineTile = freeLand[0];
 check('未开荒陆地不能直接建矿井', G.applyTool(mineTile, 'mine') === false && !mineTile.building);
 check('开荒后可盲建矿井', G.applyTool(mineTile, 'clear') === true && G.applyTool(mineTile, 'mine') === true && mineTile.building.kind === 'mine');
-check('建好矿井后才知道矿种，储量写入地下', mineTile.deposit && CM.ORE[mineTile.deposit.type] && mineTile.deposit.reserve > 0);
+check('建好矿井后才知道矿种，储量写入地下', mineTile.deposit && CM.depositTypes(mineTile.deposit).length >= 1 && Object.keys(mineTile.deposit.ores).every(function (k) { return mineTile.deposit.ores[k] > 0; }));
 const info = CM.game.buildInfo ? CM.game.buildInfo(mineTile) : null;
-check('地块信息不显示具体储量', !info || String(info).indexOf(String(Math.floor(mineTile.deposit.reserve))) < 0);
+check('地块信息不显示具体储量', !info || Object.keys(mineTile.deposit.ores).every(function (k) { return String(info).indexOf(String(Math.floor(mineTile.deposit.ores[k]))) < 0; }));
 
 /* ---------- 4. 分类工厂：原料不足按市价外购，物流仓库 4 格内 9 折 ---------- */
 st = G.state;
@@ -115,7 +124,7 @@ G.applyTool(factoryTile, 'clear');
 G.applyTool(whTile, 'clear');
 check('炼钢厂可建在开荒陆地', G.applyTool(factoryTile, 'steel') === true && factoryTile.building.kind === 'steel');
 check('物流仓库可建', G.applyTool(whTile, 'warehouse') === true && whTile.building.kind === 'warehouse');
-mineTile.deposit = { type: 'iron', reserve: 100 };
+mineTile.deposit = { ores: { iron: 100, coal: 100 } };
 CM.sim.recompute(st);
 /* 无头局没有铺路通电，直接把三座建筑置为运营中，专测生产结算 */
 mineTile.building.active = true;
@@ -126,15 +135,15 @@ const stB = JSON.parse(JSON.stringify(st));
 stB.tiles[whTile.y * stB.W + whTile.x].building.active = false;
 CM.sim.production(stA);
 CM.sim.production(stB);
-check('矿井开采有当日产量', stA.dailyMined.iron > 0, JSON.stringify(stA.dailyMined));
+check('同一矿井同时开采多种矿', stA.dailyMined.iron > 0 && stA.dailyMined.coal > 0, JSON.stringify(stA.dailyMined));
 check('炼钢厂产出钢材', stA.dailyMade.steel > 0, JSON.stringify(stA.dailyMade));
-check('缺煤按市价外购并计入成本', stA.tradeCost > 0, 'cost=' + stA.tradeCost);
+check('原料不足按市价外购并计入成本', stA.tradeCost > 0, 'cost=' + stA.tradeCost);
 check('外购成本高于有仓库（9 折）', stA.tradeCost < stB.tradeCost, stA.tradeCost + ' < ' + stB.tradeCost);
 check('贸易净额 = 收入 - 成本，月化为 ×30', stA.tradeNet === stA.tradeRevenue - stA.tradeCost && stA.tradeIncome === stA.tradeNet * 30);
-const oldMine = JSON.parse(JSON.stringify(mineTile));
-stA.tiles[mineTile.y * stA.W + mineTile.x].deposit.reserve = 0;
+stA.tiles[mineTile.y * stA.W + mineTile.x].deposit.ores.iron = 0;
+stA.tiles[mineTile.y * stA.W + mineTile.x].deposit.ores.coal = 0;
 CM.sim.production(stA);
-check('矿藏枯竭后不再开采', !stA.dailyMined.iron, JSON.stringify(stA.dailyMined));
+check('所有矿脉枯竭后不再开采', !stA.dailyMined.iron && !stA.dailyMined.coal && !CM.depositAlive(stA.tiles[mineTile.y * stA.W + mineTile.x].deposit), JSON.stringify(stA.dailyMined));
 
 /* ---------- 5. 旅游区：先划旅游区，再建旅游建筑，按景观分与接待容量产生收入 ---------- */
 st = G.state;

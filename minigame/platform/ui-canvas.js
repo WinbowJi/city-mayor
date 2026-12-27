@@ -329,7 +329,7 @@ function drawTileCard(ctx, w, pad, top, st) {
     const d = CM.bdef(b.kind);
     title = d ? d.name : b.kind;
     sub = b.active ? '运转中' : '停摆';
-    if (b.kind === 'mine' && t.deposit && t.deposit.reserve <= 0) sub = '已枯竭';
+    if (b.kind === 'mine' && t.deposit && !CM.depositAlive(t.deposit)) sub = '已枯竭';
   } else if (t.road) {
     title = '道路'; sub = t.roadConn ? '已连通市政厅' : '未连通';
   } else {
@@ -352,7 +352,8 @@ function drawTileCard(ctx, w, pad, top, st) {
   const d = b ? CM.bdef(b.kind) : null;
   if (b && b.kind === 'mine') {
     const dep = t.deposit;
-    line1 = '地下资源 ' + (dep && dep.reserve > 0 && CM.ORE[dep.type] ? CM.ORE[dep.type].name + '（储量未知）' : '已枯竭') +
+    const names = dep ? CM.depositTypes(dep).map(function (k) { return CM.ORE[k].name; }) : [];
+    line1 = '地下资源 ' + (names.length ? names.join('、') + '（储量未知）' : '已枯竭') +
       ' · 地价 ' + (t.value || 0);
   } else if (d) line1 = (d.cap ? '容量 ' + d.cap + ' 户' : (d.tcap ? '游客 ' + d.tcap : (d.jobs ? '岗位 ' + d.jobs : '公共设施'))) +
     ' · 地价 ' + (t.value || 0) + ' · 污染 ' + Math.round(t.pollution || 0);

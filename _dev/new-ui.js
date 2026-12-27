@@ -113,7 +113,7 @@ function httpJson(url) {
       }
       const r = {};
       r.mineOk = place('clear', a) && place('mine', a) && a.building && a.building.kind === 'mine';
-      r.dep = a.deposit && a.deposit.type;
+      r.dep = a.deposit ? CM.depositTypes(a.deposit).map(function (k) { return CM.ORE[k].name; }).join('、') : '';
       r.tzOk = place('tzone', b) && b.tzone;
       r.hotelOk = place('clear', b) && place('hotel', b) && b.building && b.building.kind === 'hotel';
       r.steelOk = place('clear', c) && place('steel', c) && c.building && c.building.kind === 'steel';

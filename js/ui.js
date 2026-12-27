@@ -338,7 +338,7 @@
     if (def) {
       title = def.name + (CM.RES[b.kind] ? ' · ' + def.level + ' 级' : '');
       let stText = b.active ? '运转中' : '停摆';
-      if (b.kind === 'mine' && t.deposit && t.deposit.reserve <= 0) stText = '已枯竭';
+      if (b.kind === 'mine' && t.deposit && !CM.depositAlive(t.deposit)) stText = '已枯竭';
       sub = '(' + t.x + ', ' + t.y + ') · ' + stText;
     } else if (t.road) {
       title = '道路';
@@ -360,8 +360,9 @@
       if (def.cost) rows += '<div class="row"><span>造价</span><b>' + CM.money(def.cost) + '</b></div>';
       if (b.kind === 'mine') {
         const dep = t.deposit;
-        if (dep && dep.reserve > 0 && CM.ORE[dep.type]) {
-          rows += '<div class="row"><span>地下资源</span><b>' + CM.ORE[dep.type].name + '（储量未知）</b></div>';
+        const names = dep ? CM.depositTypes(dep).map(function (k) { return CM.ORE[k].name; }) : [];
+        if (names.length) {
+          rows += '<div class="row"><span>地下资源</span><b>' + names.join('、') + '（储量未知）</b></div>';
         } else if (dep) {
           rows += '<div class="row"><span>地下资源</span><b class="down">已枯竭</b></div>';
         } else {
@@ -380,7 +381,7 @@
     if (t.tzone) rows += '<div class="row"><span>旅游区</span><b>景观 ' + ((t.scenic || 0) / 10).toFixed(1) + '</b></div>';
     if (b && !b.active) {
       let why = !t.access ? '没有道路接入' : (!t.cov.power ? '缺电' : '缺水');
-      if (b.kind === 'mine' && t.deposit && t.deposit.reserve <= 0) why = '矿藏已枯竭';
+      if (b.kind === 'mine' && t.deposit && !CM.depositAlive(t.deposit)) why = '矿藏已枯竭';
       rows += '<div class="row"><span>停摆原因</span><b class="down">' + why + '</b></div>';
     }
     rows += '<div class="row"><span>局部污染</span><b>' + Math.round(t.pollution) + '</b></div>';
@@ -885,7 +886,7 @@
       '<p><b>0. 你在一座岛上。</b>四面是海，岛的<b>大小与形状由地图种子决定</b>；种子可以是任意字符（最多 32 个），留空则随机生成。海面不能建设，只能用「填海造陆」把海变成陆地——必须紧邻已有陆地，越往深海填越贵（紧邻 ¥800 起，每深一格 +¥700）。</p>' +
       '<p><b>1. 土地是自然的。</b>全图原本是草地、林地、缓丘与沙滩，任何建设先要「开荒」；林地更贵、缓丘最贵，海面不能建。</p>' +
       '<p><b>2. 想建什么直接建。</b>选择具体建筑后放到清理好的地块上，即时建成。住宅分低层住宅楼、多层公寓、高层住宅；商业是临街商铺、小型超市、大型综合体；工业改为分类工厂：炼钢厂、炼铜厂、炼油厂、建材厂、机械厂、食品厂、纺织厂、化工厂、物流仓库。拆除建筑返还 40% 造价。</p>' +
-      '<p><b>2.5 矿井与工业。</b>任意开荒陆地都能盲建「矿井」，地下矿藏有石矿、铁矿、煤矿、石油、金矿、铜矿与地下水，<b>建好才知道挖到什么，储量永远未知</b>，挖完枯竭；地下水矿井可当供水源。工厂每日把库存原料加工成货物，原料不足按市价外购（物流仓库 4 格内打 9 折），成品当日按市价卖出。</p>' +
+      '<p><b>2.5 矿井与工业。</b>任意开荒陆地都能盲建「矿井」，地下矿藏有石矿、铁矿、煤矿、石油、金矿、铜矿与地下水，<b>每座矿井下 1～3 种矿脉共生，建好才知道挖到什么，储量永远未知</b>，全部挖完才枯竭；含地下水的矿井可当供水源。工厂每日把库存原料加工成货物，原料不足按市价外购（物流仓库 4 格内打 9 折），成品当日按市价卖出。</p>' +
       '<p><b>2.6 旅游区。</b>用「旅游区」工具免费划出地块，再在旅游区内自建观景台、海滨浴场、民宿、度假酒店、灯塔（部分需要临海）。旅游区地块与旅游建筑累计景观分和接待容量，游客带来旅游收入。</p>' +
       '<p><b>3. 配套要跟上。</b>道路必须连到市政厅；建筑挨着没连通的路、或缺水缺电，都会停摆。水电、治安、消防、教育、医疗、文化、绿地、环卫都有覆盖半径，<b>而且会顺着连通道路继续送到更远的街区</b>——沿街地块和道路两侧都算覆盖到，路网越完善服务越容易铺开。美术馆、体育场提供文化服务，能额外提升满意度。</p>' +
       '<p><b>4. 时间按天走。</b>1× 速度下 5 分钟一个游戏日，有昼夜变化；可以随时暂停，或加速到 2×～128×，也能输入自定义倍率。</p>' +
