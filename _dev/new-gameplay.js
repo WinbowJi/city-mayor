@@ -244,6 +244,16 @@ const idxs = legacyTiles.map(function (t) { return t.y * st.W + t.x; });
 const imp = G.validateImport(JSON.stringify(exported));
 const migrated = idxs.map(function (ix) { return imp.st.tiles[ix].building && imp.st.tiles[ix].building.kind; });
 check('旧 I1/I2/I3 迁移为 food/warehouse/steel', imp.ok && JSON.stringify(migrated) === JSON.stringify(['food', 'warehouse', 'steel']), JSON.stringify(migrated));
+const legacyBill = JSON.parse(G.exportGame());
+const ld = legacyBill.data;
+delete ld.revRes; delete ld.revBiz; delete ld.upkeepRoads; delete ld.upkeepBuildings;
+ld.pop = 100; ld.jobs = 50; ld.taxRate = 0.1; ld.satisfaction = 60;
+ld.summary = ld.summary || {}; ld.summary.roads = 10; ld.upkeep = 500;
+const imp2 = G.validateImport(JSON.stringify(legacyBill));
+const roadExpect = 10 * CM.COST.roadUpkeep;
+check('旧存档账单拆分字段自动回填', imp2.ok && imp2.st.revRes > 0 && imp2.st.revBiz > 0 &&
+  imp2.st.upkeepRoads === roadExpect && Math.abs(imp2.st.upkeepBuildings - (500 - roadExpect)) < 0.01,
+  imp2.ok ? ('revRes=' + imp2.st.revRes + ' revBiz=' + imp2.st.revBiz + ' road=' + imp2.st.upkeepRoads + ' bld=' + imp2.st.upkeepBuildings) : imp2.reason);
 
 if (failures) { console.log('\n回归失败 ' + failures + ' 项（共 ' + total + ' 项断言）'); process.exit(1); }
 console.log('\n全部通过：新玩法（种子/大地图/矿井/工厂/旅游/贷款/迁移）共 ' + total + ' 项断言均符合预期');
