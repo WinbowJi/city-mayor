@@ -154,6 +154,7 @@ function httpJson(url) {
     await shot('new-gameplay-bill.png');
     await js("document.querySelector('#billClose').click()");
     await sleep(150);
+    check('关闭完整账单后恢复对局', await js("CM.game.state.paused === false"));
 
     await js("document.querySelector('#btnLoan').click()");
     await sleep(250);
