@@ -144,6 +144,13 @@ stA.tiles[mineTile.y * stA.W + mineTile.x].deposit.ores.iron = 0;
 stA.tiles[mineTile.y * stA.W + mineTile.x].deposit.ores.coal = 0;
 CM.sim.production(stA);
 check('所有矿脉枯竭后不再开采', !stA.dailyMined.iron && !stA.dailyMined.coal && !CM.depositAlive(stA.tiles[mineTile.y * stA.W + mineTile.x].deposit), JSON.stringify(stA.dailyMined));
+const deadDep = stA.tiles[mineTile.y * stA.W + mineTile.x].deposit;
+check('矿藏明细标出已枯竭矿种', CM.depositInfo(deadDep).length === 2 && CM.depositInfo(deadDep).every(function (x) { return x.exhausted; }));
+const mixed = CM.depositInfo({ ores: { iron: 50, coal: 0 } });
+check('部分枯竭时明细同时区分剩余与枯竭矿种', mixed.length === 2 &&
+  mixed.filter(function (x) { return !x.exhausted; }).map(function (x) { return x.key; }).join() === 'iron' &&
+  mixed.filter(function (x) { return x.exhausted; }).map(function (x) { return x.key; }).join() === 'coal' &&
+  CM.depositTypes({ ores: { iron: 50, coal: 0 } }).join() === 'iron');
 
 /* ---------- 5. 旅游区：先划旅游区，再建旅游建筑，按景观分与接待容量产生收入 ---------- */
 st = G.state;

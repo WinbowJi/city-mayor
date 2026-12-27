@@ -352,9 +352,15 @@ function drawTileCard(ctx, w, pad, top, st) {
   const d = b ? CM.bdef(b.kind) : null;
   if (b && b.kind === 'mine') {
     const dep = t.deposit;
-    const names = dep ? CM.depositTypes(dep).map(function (k) { return CM.ORE[k].name; }) : [];
-    line1 = '地下资源 ' + (names.length ? names.join('、') + '（储量未知）' : '已枯竭') +
-      ' · 地价 ' + (t.value || 0);
+    const info = dep ? CM.depositInfo(dep) : [];
+    const alive = info.filter(function (x) { return !x.exhausted; }).map(function (x) { return x.name; });
+    const dead = info.filter(function (x) { return x.exhausted; }).map(function (x) { return x.name; });
+    let txt = '已枯竭';
+    if (alive.length) {
+      txt = alive.join('、') + '（储量未知）';
+      if (dead.length) txt += '；' + dead.join('、') + '（已枯竭）';
+    }
+    line1 = '地下资源 ' + txt + ' · 地价 ' + (t.value || 0);
   } else if (d) line1 = (d.cap ? '容量 ' + d.cap + ' 户' : (d.tcap ? '游客 ' + d.tcap : (d.jobs ? '岗位 ' + d.jobs : '公共设施'))) +
     ' · 地价 ' + (t.value || 0) + ' · 污染 ' + Math.round(t.pollution || 0);
   else line1 = '地价 ' + (t.value || 0) + ' · 污染 ' + Math.round(t.pollution || 0) +

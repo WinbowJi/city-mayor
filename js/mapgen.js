@@ -169,6 +169,19 @@
     else CM.normalizeDeposit(t.deposit);
     return t.deposit;
   };
+  /* 矿藏明细（含已枯竭矿种），供详情面板展示剩余/枯竭状态 */
+  CM.depositInfo = function (dep) {
+    if (!dep) return [];
+    CM.normalizeDeposit(dep);
+    const out = [];
+    const keys = Object.keys(CM.ORE);
+    for (let i = 0; i < keys.length; i++) {
+      const k = keys[i];
+      if (dep.ores[k] == null) continue;
+      out.push({ key: k, name: CM.ORE[k].name, exhausted: !(dep.ores[k] > 0) });
+    }
+    return out;
+  };
   /* 该地块目前还有储量的矿种列表（含地下水；按 ORE 顺序稳定输出） */
   CM.depositTypes = function (dep) {
     if (!dep) return [];

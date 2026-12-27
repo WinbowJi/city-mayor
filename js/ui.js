@@ -360,10 +360,14 @@
       if (def.cost) rows += '<div class="row"><span>造价</span><b>' + CM.money(def.cost) + '</b></div>';
       if (b.kind === 'mine') {
         const dep = t.deposit;
-        const names = dep ? CM.depositTypes(dep).map(function (k) { return CM.ORE[k].name; }) : [];
-        if (names.length) {
-          rows += '<div class="row"><span>地下资源</span><b>' + names.join('、') + '（储量未知）</b></div>';
-        } else if (dep) {
+        const info = dep ? CM.depositInfo(dep) : [];
+        const alive = info.filter(function (x) { return !x.exhausted; }).map(function (x) { return x.name; });
+        const dead = info.filter(function (x) { return x.exhausted; }).map(function (x) { return x.name; });
+        if (alive.length) {
+          let txt = alive.join('、') + '（储量未知）';
+          if (dead.length) txt += '；' + dead.join('、') + '（已枯竭）';
+          rows += '<div class="row"><span>地下资源</span><b>' + txt + '</b></div>';
+        } else if (info.length) {
           rows += '<div class="row"><span>地下资源</span><b class="down">已枯竭</b></div>';
         } else {
           rows += '<div class="row"><span>地下资源</span><b>未知</b></div>';

@@ -127,6 +127,18 @@ function httpJson(url) {
     check('网页端可建矿井并揭示矿种', placed.mineOk && placed.mine === 'mine' && !!placed.dep, JSON.stringify(placed));
     check('网页端可划旅游区并建酒店', placed.hotelOk && placed.hotel === 'hotel' && placed.tz);
     check('网页端可建炼钢厂', placed.steelOk);
+    const mineInfo = await js(`(function () {
+      const st = CM.game.state;
+      const a = st.tiles.filter(function (t) { return t.building && t.building.kind === 'mine'; })[0];
+      CM.game.select(a);
+      CM.ui.refresh(st);
+      const panel = document.querySelector('#infoPanel');
+      const txt = panel ? panel.textContent : '';
+      const dep = a.deposit;
+      const raw = dep ? Object.keys(dep.ores).some(function (k) { return txt.indexOf(String(Math.floor(dep.ores[k]))) >= 0; }) : false;
+      return { txt: txt, raw: raw };
+    })()`);
+    check('矿井详情卡显示多种矿且不泄露储量', mineInfo.txt.indexOf('地下资源') >= 0 && mineInfo.txt.indexOf('储量未知') >= 0 && mineInfo.txt.indexOf('、') >= 0 && !mineInfo.raw, mineInfo.txt.slice(0, 80));
     const sideText = await js("document.querySelector('#sidepanel').textContent");
     check('财政/产业面板显示贸易与贷款入口', sideText.indexOf('贸易') >= 0 && sideText.indexOf('贷款') >= 0 && await js("!!document.querySelector('#btnLoan')"));
 
