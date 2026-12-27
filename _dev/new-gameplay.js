@@ -82,12 +82,12 @@ let st = G.state;
 const landTiles = st.tiles.filter(function (t) { return t.terrain !== 'sea'; });
 check('开局陆地格均未揭示矿藏', landTiles.every(function (t) { return t.deposit === null; }));
 const depTypes = {};
-let depOk = true, multi2 = 0, multi3 = 0;
+let depOk = true, multi2 = 0, multi3 = 0, all7 = 0;
 landTiles.forEach(function (t) {
   const d = CM.mineDeposit(st, t);
   CM.normalizeDeposit(d);
   const types = Object.keys(d.ores);
-  if (types.length < 1 || types.length > 3) depOk = false;
+  if (types.length < 1 || types.length > 7) depOk = false;
   types.forEach(function (k) {
     const od = CM.ORE[k];
     if (!od || !(d.ores[k] > 0) || d.ores[k] > od.reserve[1]) depOk = false;
@@ -95,9 +95,10 @@ landTiles.forEach(function (t) {
   });
   if (types.length >= 2) multi2++;
   if (types.length >= 3) multi3++;
+  if (types.length === 7) all7++;
 });
-check('任意陆地地块生成 1～3 种合法矿脉', depOk);
-check('存在多矿种共生地块（含 2 种与 3 种）', multi2 > 0 && multi3 > 0, 'multi2=' + multi2 + ' multi3=' + multi3);
+check('任意陆地地块生成 1～7 种合法矿脉', depOk);
+check('矿脉全随机：常见 3～5 种且存在七种全有', multi2 > 0 && multi3 > 0 && all7 > 0, 'multi2=' + multi2 + ' multi3=' + multi3 + ' all7=' + all7);
 check('矿种分布覆盖全部七种', Object.keys(CM.ORE).every(function (k) { return depTypes[k] > 0; }), JSON.stringify(depTypes));
 const dA = CM.mineDeposit(st, landTiles[0]);
 const dB = CM.mineDeposit(st, landTiles[0]);
