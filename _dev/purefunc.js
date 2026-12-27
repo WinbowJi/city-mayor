@@ -115,7 +115,7 @@ check('money 正数带千分位与 ¥', CM.money(1234567) === '¥1,234,567', CM.
 check('money 负数为 -¥ 前缀且绝对值千分位', CM.money(-5000) === '-¥5,000', CM.money(-5000));
 
 /* ---------- 6. HTML 转义 ---------- */
-check('esc 转义 & < > " 四个字符', CM.esc('<a&b>"c') === '&lt;a&amp;b&gt;&quot;c', CM.esc('<a&b>"c'));
+check('esc 转义 & < > " \' 五个字符', CM.esc('<a&b>"\'c') === '&lt;a&amp;b&gt;&quot;&#39;c', CM.esc('<a&b>"\'c'));
 check('esc 普通字符串原样返回', CM.esc('城市 2026') === '城市 2026');
 check('esc 非字符串入参安全 String 化', CM.esc(123) === '123');
 
