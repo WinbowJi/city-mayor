@@ -195,6 +195,10 @@ check('旅游区与旅游建筑累计景观分与接待容量', st.scenic >= CM.
 st.satisfaction = 80;
 CM.sim.tick(st);
 check('旅游产生游客与收入', st.tourVisitors > 0 && st.tourismIncome > 0, 'visitors=' + st.tourVisitors + ' income=' + st.tourismIncome);
+check('财政明细字段拆分自洽', st.revRes >= 0 && st.revBiz >= 0 &&
+  Math.abs((st.upkeepRoads + st.upkeepBuildings) - st.upkeep) < 0.01 &&
+  Math.abs((st.revRes + st.revBiz + st.tradeIncome + st.tourismIncome) - st.revenue) < 0.01,
+  'revRes=' + st.revRes + ' revBiz=' + st.revBiz + ' road=' + st.upkeepRoads + ' bld=' + st.upkeepBuildings);
 
 /* ---------- 6. 市政贷款：随机报价、额度、借款/还款/月供 ---------- */
 G.start('manage', '20261115');

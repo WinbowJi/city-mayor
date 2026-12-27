@@ -151,6 +151,7 @@
     });
     U.els.side.addEventListener('click', function (e) {
       if (e.target.closest('#btnLoan') && CM.game.state) U.showLoans(CM.game.state);
+      if (e.target.closest('#btnBill') && CM.game.state) U.showBill(CM.game.state);
     });
 
     U.syncBg(CM.game.getBgPref());
@@ -285,6 +286,7 @@
       '<div class="row"><span>金库</span><b class="' + (s.money < 0 ? 'down' : '') + '">' + CM.money(s.money) + '</b></div>' +
       (debt > 0 ? '<div class="row"><span>贷款余额</span><b class="down">' + CM.money(debt) + '</b></div>' : '') +
       (s.mode !== 'sandbox' ? '<button id="btnLoan" class="btn btn--ghost" style="width:100%;margin-top:10px;padding:8px 10px;font-size:12.5px;justify-content:center">贷款 / 市政债券</button>' : '') +
+      '<button id="btnBill" class="btn btn--ghost" style="width:100%;margin-top:8px;padding:8px 10px;font-size:12.5px;justify-content:center">查看完整账单</button>' +
       '</div>';
 
     function fmtFlows(obj, dict) {
@@ -790,6 +792,91 @@
     });
   };
 
+  /* 完整账单：收入/支出/今日产业逐项明细 */
+  U.showBill = function (state) {
+    if (!state) return;
+    const cal = CM.sim.calendar(state.day);
+    const tax = state.taxRate || 0.1;
+    const revRes = state.revRes != null ? state.revRes : (state.pop || 0) * 90 * tax * (0.72 + 0.28 * (state.satisfaction || 0) / 100);
+    const revBiz = state.revBiz != null ? state.revBiz : (state.jobs || 0) * 130 * tax;
+    const roadUp = state.upkeepRoads != null ? state.upkeepRoads : ((state.summary && state.summary.roads) || 0) * CM.COST.roadUpkeep;
+    const bldUp = state.upkeepBuildings != null ? state.upkeepBuildings : Math.max(0, (state.upkeep || 0) - roadUp);
+    const tradeIncome = state.tradeIncome || 0;
+    const tourIncome = state.tourismIncome || 0;
+    const loanMonthly = state.loanMonthly || 0;
+    const revenue = revRes + revBiz + tradeIncome + tourIncome;
+    const upkeep = roadUp + bldUp;
+    const net = revenue - upkeep - loanMonthly;
+
+    /* 运营中建筑维护费构成 */
+    const upMap = {};
+    let activeN = 0, stoppedN = 0;
+    (state.tiles || []).forEach(function (t) {
+      const b = t.building;
+      if (!b || b.kind === 'cityhall') return;
+      if (b.active) activeN++; else stoppedN++;
+      if (!b.active) return;
+      const d = CM.bdef(b.kind);
+      if (!d || !d.upkeep) return;
+      if (!upMap[b.kind]) upMap[b.kind] = { name: d.name, count: 0, sum: 0 };
+      upMap[b.kind].count++;
+      upMap[b.kind].sum += d.upkeep;
+    });
+    const upParts = Object.keys(upMap).map(function (k) {
+      return upMap[k].name + ' ×' + upMap[k].count + ' ' + CM.money(upMap[k].sum);
+    });
+
+    function flows(obj, dict) {
+      const parts = [];
+      for (const k in obj) {
+        if (obj[k] > 0.05) parts.push((dict[k] ? dict[k].name : k) + ' ' + obj[k].toFixed(1));
+      }
+      return parts.join('、') || '—';
+    }
+    let debt = 0;
+    (state.loans || []).forEach(function (l) { debt += l.remaining || 0; });
+
+    const sign = function (v) { return (v >= 0 ? '+' : '-') + CM.money(Math.abs(v)); };
+    const cls = function (v) { return v >= 0 ? 'up' : 'down'; };
+    let html = '<div class="m-kicker">财政</div><h2>完整账单</h2>' +
+      '<p style="font-size:11.5px">第 ' + cal.year + ' 年 ' + cal.month + ' 月 ' + cal.day + ' 日 · ' +
+      (state.mode === 'sandbox' ? '沙盒模式（资金不结算，以下为测算）' : '经营模式 · 税率 ' + Math.round(tax * 100) + '%') +
+      ' · 收入/支出按月度口径，贸易与今日产业为当日数据</p>';
+
+    html += '<div class="m-kicker" style="margin-top:12px">收入明细</div>' +
+      '<div class="row"><span>人口税（' + CM.num(state.pop || 0) + ' 人）</span><b class="up">+' + CM.money(revRes) + '</b></div>' +
+      '<div class="row"><span>岗位税（' + CM.num(state.jobs || 0) + ' 个岗位）</span><b class="up">+' + CM.money(revBiz) + '</b></div>' +
+      '<div class="row"><span>贸易净额（月化）</span><b class="' + cls(tradeIncome) + '">' + sign(tradeIncome) + '</b></div>' +
+      '<div class="row"><span>　今日销售 / 外购成本</span><b>+' + CM.money(state.tradeRevenue || 0) + ' / -' + CM.money(state.tradeCost || 0) + '</b></div>' +
+      '<div class="row"><span>旅游收入（' + Math.round(state.tourVisitors || 0) + ' 游客）</span><b class="up">+' + CM.money(tourIncome) + '</b></div>' +
+      '<div class="row" style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><span>收入合计</span><b class="up">+' + CM.money(revenue) + '</b></div>';
+
+    html += '<div class="m-kicker" style="margin-top:12px">支出明细</div>' +
+      '<div class="row"><span>道路维护（' + Math.round((state.summary && state.summary.roads) || 0) + ' 格）</span><b class="down">-' + CM.money(roadUp) + '</b></div>' +
+      '<div class="row"><span>建筑维护（' + activeN + ' 座运营中）</span><b class="down">-' + CM.money(bldUp) + '</b></div>' +
+      (upParts.length ? '<p style="font-size:11px;color:var(--muted);margin:4px 0 0">' + CM.esc(upParts.join(' · ')) + '</p>' : '') +
+      '<div class="row"><span>贷款月供' + ((state.loans || []).length ? '（' + state.loans.length + ' 笔）' : '') + '</span><b class="down">-' + CM.money(loanMonthly) + '</b></div>' +
+      '<div class="row" style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><span>支出合计</span><b class="down">-' + CM.money(upkeep + loanMonthly) + '</b></div>';
+
+    html += '<div class="m-kicker" style="margin-top:12px">本月结余</div>' +
+      '<div class="row"><span>月净额</span><b class="' + cls(net) + '">' + sign(net) + '</b></div>' +
+      '<div class="row"><span>金库</span><b class="' + (state.money < 0 ? 'down' : '') + '">' + CM.money(state.money) + '</b></div>' +
+      (debt > 0 ? '<div class="row"><span>贷款余额</span><b class="down">' + CM.money(debt) + '</b></div>' : '') +
+      (state.mode !== 'sandbox' ? '<div class="row"><span>授信额度</span><b>' + CM.money(state.creditLimit || 0) + '</b></div>' : '');
+
+    html += '<div class="m-kicker" style="margin-top:12px">今日产业</div>' +
+      '<div class="row"><span>今日开采</span><b>' + CM.esc(flows(state.dailyMined || {}, CM.ORE)) + '</b></div>' +
+      '<div class="row"><span>今日加工</span><b>' + CM.esc(flows(state.dailyMade || {}, CM.GOODS)) + '</b></div>' +
+      '<div class="row"><span>今日销售 / 外购</span><b>+' + CM.money(state.tradeRevenue || 0) + ' / -' + CM.money(state.tradeCost || 0) + '</b></div>' +
+      '<div class="row"><span>景观分 / 游客 / 接待</span><b>' + Math.round(state.scenic || 0) + ' / ' + Math.round(state.tourVisitors || 0) + ' / ' + Math.round(state.tourCap || 0) + '</b></div>' +
+      (stoppedN > 0 ? '<p style="font-size:11px;color:var(--muted);margin:4px 0 0">另有 ' + stoppedN + ' 座建筑停摆中（无路 / 缺电 / 缺水 / 矿藏枯竭），停摆期间不产出也不计维护。</p>' : '') +
+      '<div class="mrow"><button id="billClose">关闭</button></div>';
+
+    U.openModal(html, function () { state.paused = false; });
+    state.paused = true;
+    CM.$('#billClose', U.els.modalRoot).addEventListener('click', function () { U.closeModal(); state.paused = false; });
+  };
+
   /* 贷款 / 市政债券面板 */
   U.showLoans = function (state) {
     if (!state) return;
@@ -894,7 +981,7 @@
       '<p><b>2.6 旅游区。</b>用「旅游区」工具免费划出地块，再在旅游区内自建观景台、海滨浴场、民宿、度假酒店、灯塔（部分需要临海）。旅游区地块与旅游建筑累计景观分和接待容量，游客带来旅游收入。</p>' +
       '<p><b>3. 配套要跟上。</b>道路必须连到市政厅；建筑挨着没连通的路、或缺水缺电，都会停摆。水电、治安、消防、教育、医疗、文化、绿地、环卫都有覆盖半径，<b>而且会顺着连通道路继续送到更远的街区</b>——沿街地块和道路两侧都算覆盖到，路网越完善服务越容易铺开。美术馆、体育场提供文化服务，能额外提升满意度。</p>' +
       '<p><b>4. 时间按天走。</b>1× 速度下 5 分钟一个游戏日，有昼夜变化；可以随时暂停，或加速到 2×～128×，也能输入自定义倍率。</p>' +
-      '<p><b>5. 钱来自税收与贸易。</b>住宅提供人口、商业和工业提供岗位；月收入＝人口税＋岗位税＋贸易净额＋旅游收入，维护费与贷款月供每月扣。经营模式可在财政面板申请市政贷款/债券（每 60 天刷新随机报价，最多 3 笔），金库为负算违约并扣满意度；金库为负时不能继续动工。</p>' +
+      '<p><b>5. 钱来自税收与贸易。</b>住宅提供人口、商业和工业提供岗位；月收入＝人口税＋岗位税＋贸易净额＋旅游收入，维护费与贷款月供每月扣。经营模式可在财政面板申请市政贷款/债券（每 60 天刷新随机报价，最多 3 笔），点「查看完整账单」可看收入、支出与今日产业逐项明细；金库为负算违约并扣满意度；金库为负时不能继续动工。</p>' +
       '<p><b>6. 沙盒模式</b>资金无限，适合试验布局、看城市长大。</p>' +
       '<div class="mrow"><button id="hpClose" class="primary">知道了</button></div>';
     U.openModal(html, function () { state.paused = false; });

@@ -580,7 +580,7 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ui.drawerOpen = true;
   ui.drawHud(makeCtx(), 375, 667, stub2, null, { speed: function () { }, tool: function () { }, saves: function () { } });
   ok('更多抽屉画出矿井/旅游区/工厂/贷款入口',
-    ['dr-mine', 'dr-tzone', 'dr-hotel', 'dr-steel', 'dr-loan'].every(function (id) { return !!btn(id); }),
+    ['dr-mine', 'dr-tzone', 'dr-hotel', 'dr-steel', 'dr-loan', 'dr-bill'].every(function (id) { return !!btn(id); }),
     ui.btns.map(function (b) { return b.id; }).join(','));
   ui.drawerOpen = false;
   ui.loansOpen = true;
@@ -588,6 +588,10 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('贷款面板画出 3 条借款报价', !!btn('ln-offer-L0_0') && !!btn('ln-offer-L0_2') && !!btn('ln-close'),
     ui.btns.map(function (b) { return b.id; }).join(','));
   ui.loansOpen = false;
+  ui.billOpen = true;
+  ui.drawHud(makeCtx(), 375, 667, stub2, null, { speed: function () { }, tool: function () { }, saves: function () { } });
+  ok('完整账单面板画出并有关闭按钮', !!btn('bl-close') && !!btn('bl-dim'));
+  ui.billOpen = false;
 
   /* 保存并退出应回到世界列表第一页，而不是留在进入前的页码 */
   store.clear();

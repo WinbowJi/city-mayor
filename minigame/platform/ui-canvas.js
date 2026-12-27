@@ -685,6 +685,11 @@ Ui.prototype.drawHud = function (ctx, w, h, st, hud, actions) {
     this.commit();
     return;
   }
+  if (this.billOpen) {
+    this.drawBill(ctx, w, h, topPad, safeBottom, st);
+    this.commit();
+    return;
+  }
 
   /* 工具激活且触屏没有悬停点时，沿用已选地块做预览，保证单指也能看到虚影 */
   if (st.tool !== 'select' && st.tool !== 'demolish' && st.tool !== 'tzone' && !st.hover && st.selected) {
@@ -730,7 +735,7 @@ Ui.prototype.drawDrawer = function (ctx, w, h, topPad, safeBottom, actions) {
     ['lighthouse', '灯塔'], ['steel', '炼钢厂'], ['copper', '炼铜厂'],
     ['refinery', '炼油厂'], ['materials', '建材厂'], ['machinery', '机械厂'],
     ['food', '食品厂'], ['textile', '纺织厂'], ['chemical', '化工厂'],
-    ['warehouse', '仓库'], ['__loan', '贷款']
+    ['warehouse', '仓库'], ['__loan', '贷款'], ['__bill', '完整账单']
   ];
   const cols = 3, gap = 6;
   const bw = Math.floor((pw - 24 - (cols - 1) * gap) / cols), bh = 32;
@@ -739,6 +744,8 @@ Ui.prototype.drawDrawer = function (ctx, w, h, topPad, safeBottom, actions) {
     const cx = x0 + (i % cols) * (bw + gap), cy = y0 + Math.floor(i / cols) * (bh + gap);
     if (it[0] === '__loan') {
       this.add('dr-loan', cx, cy, bw, bh, it[1], () => { this.drawerOpen = false; this.loansOpen = true; }, { fontSize: 11.5 });
+    } else if (it[0] === '__bill') {
+      this.add('dr-bill', cx, cy, bw, bh, it[1], () => { this.drawerOpen = false; this.billOpen = true; }, { fontSize: 11.5 });
     } else {
       this.add('dr-' + it[0], cx, cy, bw, bh, it[1], () => { this.drawerOpen = false; actions.tool(it[0]); }, { fontSize: 11.5 });
     }
@@ -806,6 +813,92 @@ Ui.prototype.drawLoans = function (ctx, w, h, topPad, safeBottom, state) {
       }, this);
     }
   }
+  ctx.restore();
+  this.next.slice(n0).forEach(b => this._button(ctx, b));
+};
+
+/* 完整账单面板（Canvas）：收入 / 支出 / 结余 / 今日产业逐项 */
+Ui.prototype.drawBill = function (ctx, w, h, topPad, safeBottom, state) {
+  const st = state || CM.game.state;
+  if (!st) { this.billOpen = false; return; }
+  const px = 14, py = Math.max(topPad + 54, h * 0.1), pw = w - 28;
+  const avail = h - py - safeBottom - 16;
+  const ph = Math.min(avail, 404);
+  const n0 = this.next.length;
+  this.add('bl-dim', 0, 0, w, h, '', () => { this.billOpen = false; }, { bare: true });
+  ctx.save();
+  ctx.fillStyle = 'rgba(3,8,12,.66)';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = 'rgba(9,19,27,.98)';
+  roundRect(ctx, px, py, pw, ph, 12); ctx.fill();
+  ctx.strokeStyle = 'rgba(226,180,95,.45)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = COLORS.gold; ctx.font = 'bold 14px sans-serif';
+  ctx.fillText('完整账单', px + 14, py + 22);
+  this.add('bl-close', px + pw - 38, py + 8, 30, 30, '×', () => { this.billOpen = false; }, { fontSize: 16 });
+
+  const cal = CM.sim.calendar(st.day);
+  const tax = st.taxRate || 0.1;
+  const revRes = st.revRes != null ? st.revRes : (st.pop || 0) * 90 * tax * (0.72 + 0.28 * (st.satisfaction || 0) / 100);
+  const revBiz = st.revBiz != null ? st.revBiz : (st.jobs || 0) * 130 * tax;
+  const roadUp = st.upkeepRoads != null ? st.upkeepRoads : ((st.summary && st.summary.roads) || 0) * CM.COST.roadUpkeep;
+  const bldUp = st.upkeepBuildings != null ? st.upkeepBuildings : Math.max(0, (st.upkeep || 0) - roadUp);
+  const tradeIncome = st.tradeIncome || 0;
+  const tourIncome = st.tourismIncome || 0;
+  const loanMonthly = st.loanMonthly || 0;
+  const revenue = revRes + revBiz + tradeIncome + tourIncome;
+  const upkeep = roadUp + bldUp;
+  const net = revenue - upkeep - loanMonthly;
+  let debt = 0;
+  (st.loans || []).forEach(function (l) { debt += l.remaining || 0; });
+
+  function flows(obj, dict) {
+    const parts = [];
+    for (const k in obj) {
+      if (obj[k] > 0.05) parts.push((dict[k] ? dict[k].name : k) + ' ' + obj[k].toFixed(1));
+    }
+    return parts.join('、') || '—';
+  }
+  function sg(v) { return (v >= 0 ? '+' : '-') + CM.money(Math.abs(v)); }
+
+  ctx.font = '10px sans-serif';
+  ctx.fillStyle = COLORS.muted;
+  ctx.fillText('第 ' + cal.year + ' 年 ' + cal.month + ' 月 ' + cal.day + ' 日 · ' +
+    (st.mode === 'sandbox' ? '沙盒模式（测算）' : '经营模式 · 税率 ' + Math.round(tax * 100) + '%'), px + 14, py + 43);
+
+  const rows = [
+    ['收入 · 人口税', '+' + CM.money(revRes), '#9fe6bc'],
+    ['收入 · 岗位税', '+' + CM.money(revBiz), '#9fe6bc'],
+    ['收入 · 贸易净额（月化）', sg(tradeIncome), tradeIncome >= 0 ? '#9fe6bc' : COLORS.danger],
+    ['　今日销售 / 外购', '+' + CM.money(st.tradeRevenue || 0) + ' / -' + CM.money(st.tradeCost || 0), COLORS.text],
+    ['收入 · 旅游（' + Math.round(st.tourVisitors || 0) + ' 游客）', '+' + CM.money(tourIncome), '#9fe6bc'],
+    ['收入合计', '+' + CM.money(revenue), COLORS.gold],
+    ['支出 · 道路维护', '-' + CM.money(roadUp), COLORS.danger],
+    ['支出 · 建筑维护', '-' + CM.money(bldUp), COLORS.danger],
+    ['支出 · 贷款月供', '-' + CM.money(loanMonthly), COLORS.danger],
+    ['支出合计', '-' + CM.money(upkeep + loanMonthly), COLORS.gold],
+    ['月净额', sg(net), net >= 0 ? '#9fe6bc' : COLORS.danger],
+    ['金库 / 贷款余额', CM.money(st.money) + (debt > 0 ? ' / ' + CM.money(debt) : ''), st.money < 0 ? COLORS.danger : COLORS.text],
+    ['今日开采', flows(st.dailyMined || {}, CM.ORE), COLORS.text],
+    ['今日加工', flows(st.dailyMade || {}, CM.GOODS), COLORS.text],
+    ['景观分 / 游客 / 接待', Math.round(st.scenic || 0) + ' / ' + Math.round(st.tourVisitors || 0) + ' / ' + Math.round(st.tourCap || 0), COLORS.text]
+  ];
+  let y = py + 64;
+  const rowH = Math.max(15, Math.min(19, Math.floor((py + ph - 14 - y) / rows.length)));
+  rows.forEach(function (r) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = COLORS.muted;
+    ctx.font = '10.5px sans-serif';
+    ctx.fillText(r[0], px + 14, y);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = r[2];
+    ctx.font = '10.5px sans-serif';
+    const maxW = pw - 120;
+    let val = r[1];
+    while (ctx.measureText(val).width > maxW && val.length > 4) val = val.slice(0, -2) + '…';
+    ctx.fillText(val, px + pw - 14, y);
+    y += rowH;
+  });
   ctx.restore();
   this.next.slice(n0).forEach(b => this._button(ctx, b));
 };

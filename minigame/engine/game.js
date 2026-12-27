@@ -61,6 +61,7 @@ const { CM } = require('./cm.js');
       pollution: 0, green: 0,
       taxRate: 0.1,
       revenue: 0, upkeep: 0, net: 0,
+      revRes: 0, revBiz: 0, upkeepRoads: 0, upkeepBuildings: 0,
       tradeRevenue: 0, tradeCost: 0, tradeNet: 0, tradeIncome: 0,
       tourismIncome: 0, tourVisitors: 0, tourCap: 0, scenic: 0,
       dailyMined: {}, dailyMade: {}, stock: {},
@@ -698,6 +699,10 @@ const { CM } = require('./cm.js');
     if (typeof st.tourismIncome !== 'number') st.tourismIncome = 0;
     if (typeof st.tradeIncome !== 'number') st.tradeIncome = 0;
     if (typeof st.tradeRevenue !== 'number') st.tradeRevenue = 0;
+    if (typeof st.revRes !== 'number' || !isFinite(st.revRes)) st.revRes = 0;
+    if (typeof st.revBiz !== 'number' || !isFinite(st.revBiz)) st.revBiz = 0;
+    if (typeof st.upkeepRoads !== 'number' || !isFinite(st.upkeepRoads)) st.upkeepRoads = 0;
+    if (typeof st.upkeepBuildings !== 'number' || !isFinite(st.upkeepBuildings)) st.upkeepBuildings = 0;
     if (typeof st.tradeCost !== 'number') st.tradeCost = 0;
     if (!st.stock || typeof st.stock !== 'object') st.stock = {};
     if (!st.dailyMined || typeof st.dailyMined !== 'object') st.dailyMined = {};

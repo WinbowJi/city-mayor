@@ -404,7 +404,8 @@
   /* ---------- 财政 ---------- */
   function economy(st) {
     const s = st.summary;
-    let upkeep = s.roads * CM.COST.roadUpkeep;
+    const roadUpkeep = s.roads * CM.COST.roadUpkeep;
+    let upkeep = roadUpkeep;
     for (let i = 0; i < st.tiles.length; i++) {
       const b = st.tiles[i].building;
       if (!b) continue;
@@ -425,6 +426,10 @@
     st.tourismIncome = visitors * 12 * 30;
 
     st.loanMonthly = Math.round(loanMonthly(st));
+    st.revRes = revRes;
+    st.revBiz = revBiz;
+    st.upkeepRoads = roadUpkeep;
+    st.upkeepBuildings = upkeep - roadUpkeep;
     st.revenue = revRes + revBiz + (st.tradeIncome || 0) + st.tourismIncome;
     st.upkeep = upkeep;
     st.net = st.revenue - upkeep - st.loanMonthly;

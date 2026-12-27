@@ -146,6 +146,15 @@ function httpJson(url) {
     await sleep(250);
     await shot('new-gameplay-main.png');
 
+    await js("document.querySelector('#btnBill').click()");
+    await sleep(250);
+    const bill = await js("(document.querySelector('.modal') || {}).textContent || ''");
+    check('完整账单弹窗展示收入/支出/结余/今日产业明细',
+      ['收入明细', '支出明细', '本月结余', '今日产业', '人口税', '岗位税', '道路维护', '建筑维护'].every(function (k) { return bill.indexOf(k) >= 0; }), bill.slice(0, 100));
+    await shot('new-gameplay-bill.png');
+    await js("document.querySelector('#billClose').click()");
+    await sleep(150);
+
     await js("document.querySelector('#btnLoan').click()");
     await sleep(250);
     const modal = await js("(document.querySelector('.modal') || {}).textContent || ''");
