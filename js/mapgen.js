@@ -142,7 +142,7 @@
       }
       ores[type] = rollReserve(type, 977);
     }
-    return { ores: ores };
+    return { v: 2, ores: ores };
   };
   CM.normalizeDeposit = function (dep) {
     if (!dep) return null;
@@ -155,7 +155,9 @@
     return dep;
   };
   CM.ensureDeposit = function (st, t) {
-    if (!t.deposit) t.deposit = CM.mineDeposit(st, t);
+    /* 旧版单矿种存档（{type, reserve} 或旧版转成的单矿种）按新规则重抽为多矿种；新矿藏带 v:2 标记不重抽 */
+    const legacy = !t.deposit || !t.deposit.ores || (!t.deposit.v && Object.keys(t.deposit.ores).length <= 1);
+    if (legacy) t.deposit = CM.mineDeposit(st, t);
     else CM.normalizeDeposit(t.deposit);
     return t.deposit;
   };

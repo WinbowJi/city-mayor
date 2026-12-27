@@ -104,6 +104,14 @@ const dA = CM.mineDeposit(st, landTiles[0]);
 const dB = CM.mineDeposit(st, landTiles[0]);
 check('同一地块矿藏确定不变', JSON.stringify(dA) === JSON.stringify(dB));
 check('多矿种中的地下水仍可作供水源', CM.depositTypes({ ores: { groundwater: 100, iron: 50 } }).indexOf('groundwater') >= 0);
+const legacyTile = landTiles[0];
+legacyTile.deposit = { type: 'stone', reserve: 50 };
+CM.ensureDeposit(st, legacyTile);
+check('旧版单矿种矿藏载入后按新规则重抽为多矿种', legacyTile.deposit.v === 2 && Object.keys(legacyTile.deposit.ores).length >= 2, JSON.stringify(legacyTile.deposit));
+const singleNew = landTiles[1];
+singleNew.deposit = { v: 2, ores: { iron: 30 } };
+CM.ensureDeposit(st, singleNew);
+check('新规则下单矿种矿藏不会被反复重抽', singleNew.deposit.ores.iron === 30 && Object.keys(singleNew.deposit.ores).length === 1);
 
 const freeLand = landTiles.filter(function (t) { return !t.building && !t.road; });
 const mineTile = freeLand[0];

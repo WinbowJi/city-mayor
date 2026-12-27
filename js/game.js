@@ -680,7 +680,7 @@
       }
       if (t.tzone == null) t.tzone = false;
       if (typeof t.scenic !== 'number') t.scenic = 0;
-      if (t.building && t.building.kind === 'mine' && !t.deposit) CM.ensureDeposit(st, t);
+      if (t.building && t.building.kind === 'mine') CM.ensureDeposit(st, t);
     }
   }
 

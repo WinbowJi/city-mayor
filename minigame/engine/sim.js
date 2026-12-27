@@ -64,6 +64,7 @@ const { CM } = require('./cm.js');
       let svcKey = d.svc || null;
       let radius = d.radius || 0;
       let rr = d.svc ? CM.roadRangeOf(d) : 0;
+      if (b.kind === 'mine') CM.ensureDeposit(st, t);
       if (b.kind === 'mine' && t.deposit && CM.depositTypes(t.deposit).indexOf('groundwater') >= 0) {
         svcKey = 'water'; radius = 5; rr = 8;
       }
@@ -140,6 +141,7 @@ const { CM } = require('./cm.js');
       }
       t.access = acc;
       b.active = acc && !!t.cov.power && !!t.cov.water;
+      if (b.kind === 'mine') CM.ensureDeposit(st, t);
       if (b.kind === 'mine' && t.deposit && !CM.depositAlive(t.deposit)) b.active = false;
 
       if (b.active) {
@@ -275,7 +277,7 @@ const { CM } = require('./cm.js');
       t = st.tiles[i];
       b = t.building;
       if (!b || b.kind !== 'mine' || !b.active) continue;
-      if (!t.deposit) CM.ensureDeposit(st, t);
+      CM.ensureDeposit(st, t);
       const dep = t.deposit;
       if (!dep) continue;
       CM.normalizeDeposit(dep);
