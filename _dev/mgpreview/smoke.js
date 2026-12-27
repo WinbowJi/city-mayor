@@ -1,0 +1,122 @@
+/* mgpreview 浏览器预览壳冒烟：临时静态服务 + Headless Chrome 实际加载。
+ * 运行：node _dev/mgpreview/smoke.js；失败退出码 1。 */
+const fs = require('fs');
+const http = require('http');
+const path = require('path');
+const os = require('os');
+const { spawn } = require('child_process');
+const { killChromeTree, awaitProfileClear } = require('../chrome-proc');
+
+const ROOT = path.join(__dirname, '..', '..');
+const HOST = '127.0.0.1';
+const HTTP_PORT = 9362;
+const CDP_PORT = 9363;
+const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const PROFILE = path.join(os.tmpdir(), 'cm-mgpreview-chrome-profile');
+const SHOT = path.join(ROOT, '_shots', 'mgpreview-smoke.png');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.css': 'text/css; charset=utf-8' };
+
+const server = http.createServer((req, res) => {
+  const urlPath = decodeURIComponent(req.url.split('?')[0]);
+  const file = path.join(ROOT, urlPath === '/' ? '_dev/mgpreview/index.html' : urlPath);
+  if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+    res.writeHead(404); res.end('not found'); return;
+  }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+function httpJson(url) {
+  return new Promise((resolve, reject) => http.get(url, res => {
+    let data = '';
+    res.on('data', c => data += c);
+    res.on('end', () => resolve(JSON.parse(data)));
+  }).on('error', reject));
+}
+
+(async () => {
+  await new Promise((resolve, reject) => server.listen(HTTP_PORT, HOST, e => e ? reject(e) : resolve()));
+  await awaitProfileClear(PROFILE, 10000);
+  const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--mute-audio',
+    `--remote-debugging-port=${CDP_PORT}`, `--user-data-dir=${PROFILE}`, '--window-size=1280,800', 'about:blank'], { stdio: 'ignore' });
+  let ws, id = 0;
+  const pending = new Map();
+  const errors = [];
+  function send(method, params = {}) {
+    return new Promise((resolve, reject) => {
+      const mid = ++id;
+      pending.set(mid, { resolve, reject });
+      ws.send(JSON.stringify({ id: mid, method, params }));
+      setTimeout(() => { if (pending.has(mid)) { pending.delete(mid); reject(new Error('timeout ' + method)); } }, 20000);
+    });
+  }
+  async function js(expr) {
+    const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true, userGesture: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result?.value;
+  }
+  let failures = 0;
+  function check(name, ok, detail) {
+    console.log((ok ? '✓ ' : '✗ FAIL ') + name + (detail ? ' — ' + detail : ''));
+    if (!ok) failures++;
+  }
+  try {
+    let target;
+    for (let i = 0; i < 80; i++) {
+      try { target = (await httpJson(`http://${HOST}:${CDP_PORT}/json/list`)).find(t => t.type === 'page'); if (target) break; } catch (_) {}
+      await sleep(250);
+    }
+    if (!target) throw new Error('Chrome DevTools target not found');
+    ws = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
+    ws.onmessage = ev => {
+      const m = JSON.parse(ev.data);
+      if (m.id && pending.has(m.id)) {
+        const p = pending.get(m.id); pending.delete(m.id);
+        m.error ? p.reject(new Error(m.error.message)) : p.resolve(m.result || {});
+        return;
+      }
+      if (m.method === 'Runtime.exceptionThrown') {
+        const d = m.params.exceptionDetails;
+        errors.push(d.exception?.description || d.text);
+      }
+      if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') {
+        errors.push('console.error: ' + m.params.args.map(a => a.value || a.description).join(' '));
+      }
+    };
+    await send('Page.enable');
+    await send('Runtime.enable');
+    await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+    await send('Page.navigate', { url: `http://${HOST}:${HTTP_PORT}/_dev/mgpreview/index.html` });
+    let state = null;
+    for (let i = 0; i < 60; i++) {
+      state = await js(`(() => ({ ready: !!window.__mgReady, error: window.__mgError || null,
+        hasMc: !!(window.GameGlobal && GameGlobal.__mc),
+        buttons: window.GameGlobal?.__mc?.ui?.btns?.length || 0,
+        canvas: (() => { const c = document.getElementById('main'); return c ? [c.width, c.height] : null; })() }))()`);
+      if (state.ready || state.error) break;
+      await sleep(250);
+    }
+    await sleep(1200);
+    state = await js(`(() => ({ ready: !!window.__mgReady, error: window.__mgError || null,
+      hasMc: !!(window.GameGlobal && GameGlobal.__mc),
+      buttons: window.GameGlobal?.__mc?.ui?.btns?.length || 0,
+      canvas: (() => { const c = document.getElementById('main'); return c ? [c.width, c.height] : null; })() }))()`);
+    const shot = await send('Page.captureScreenshot', { format: 'png' });
+    fs.mkdirSync(path.dirname(SHOT), { recursive: true });
+    fs.writeFileSync(SHOT, Buffer.from(shot.data, 'base64'));
+    check('预览壳标记 ready', state.ready === true);
+    check('预览壳无加载错误', !state.error, state.error);
+    check('小游戏装配对象存在', state.hasMc === true);
+    check('开始界面按钮已上架', state.buttons >= 2, `buttons=${state.buttons}`);
+    check('主画布已设置像素尺寸', Array.isArray(state.canvas) && state.canvas[0] > 0 && state.canvas[1] > 0, JSON.stringify(state.canvas));
+    check('无 Runtime/console 错误', errors.length === 0, errors.join(' | '));
+    console.log('截图：' + SHOT);
+  } finally {
+    if (ws) { try { ws.close(); } catch (_) {} }
+    killChromeTree(chrome, PROFILE);
+    await new Promise(resolve => server.close(resolve));
+  }
+  if (failures) process.exit(1);
+  console.log('mgpreview 冒烟通过');
+})().catch(e => { console.error(e); process.exit(1); });
