@@ -884,8 +884,12 @@
     const limit = state.creditLimit != null ? state.creditLimit : CM.sim.loanLimit(state);
     const offers = state.loanOffers || [];
     const loans = state.loans || [];
+    let debt = 0;
+    loans.forEach(function (l) { debt += l.remaining || 0; });
+    const monthly = CM.sim.loanMonthly(state);
     let html = '<div class="m-kicker">财政</div><h2>贷款 / 市政债券</h2>' +
-      '<p style="font-size:11.5px">授信额度 ' + CM.money(limit) + ' · 月供随月结自动扣除；金库为负时算违约，扣满意度。</p>';
+      '<p style="font-size:11.5px">授信额度 ' + CM.money(limit) + ' · 贷款余额 ' + CM.money(debt) +
+      ' · 当前月供 ' + CM.money(Math.round(monthly)) + ' / 月 · 金库为负算违约，扣满意度。</p>';
     if (state.mode === 'sandbox') {
       html += '<p>沙盒模式资金无限，不需要贷款。</p>';
     } else {

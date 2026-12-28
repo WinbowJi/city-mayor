@@ -159,7 +159,7 @@ function httpJson(url) {
     await js("document.querySelector('#btnLoan').click()");
     await sleep(250);
     const modal = await js("(document.querySelector('.modal') || {}).textContent || ''");
-    check('贷款弹窗展示报价与借款按钮', modal.indexOf('贷款') >= 0 && modal.indexOf('借款') >= 0, modal.slice(0, 80));
+    check('贷款弹窗展示额度/余额/月供与报价按钮', modal.indexOf('贷款') >= 0 && modal.indexOf('借款') >= 0 && modal.indexOf('贷款余额') >= 0 && modal.indexOf('当前月供') >= 0, modal.slice(0, 120));
     await shot('new-gameplay-loan.png');
     await js("CM.ui.closeModal()");
 

@@ -764,6 +764,9 @@ Ui.prototype.drawLoans = function (ctx, w, h, topPad, safeBottom, state) {
   const pw = Math.min(w - 32, 520), px = Math.round((w - pw) / 2), py = Math.max(topPad + 54, h * 0.16);
   const avail = h - py - safeBottom - 20;
   const offers = st.loanOffers || [], loans = st.loans || [];
+  let debt = 0;
+  loans.forEach(function (l) { debt += l.remaining || 0; });
+  const monthly = CM.sim.loanMonthly(st);
   const rows = offers.length + loans.length;
   const ph = Math.min(avail, 110 + rows * 44 + 46);
   const n0 = this.next.length;
@@ -779,7 +782,7 @@ Ui.prototype.drawLoans = function (ctx, w, h, topPad, safeBottom, state) {
   ctx.fillText('贷款 / 市政债券', px + 14, py + 22);
   this.add('ln-close', px + pw - 38, py + 8, 30, 30, '×', () => { this.loansOpen = false; }, { fontSize: 16 });
   ctx.fillStyle = COLORS.muted; ctx.font = '10.5px sans-serif';
-  ctx.fillText('授信额度 ' + CM.money(st.creditLimit || 0) + ' · 月供自动扣除，金库为负算违约', px + 14, py + 44);
+  ctx.fillText('额度 ' + CM.money(st.creditLimit || 0) + ' · 欠款 ' + CM.money(debt) + ' · 月供 ' + CM.money(Math.round(monthly)) + '/月', px + 14, py + 44);
   let y = py + 58;
   if (st.mode === 'sandbox') {
     ctx.fillStyle = COLORS.text; ctx.font = '11px sans-serif';
