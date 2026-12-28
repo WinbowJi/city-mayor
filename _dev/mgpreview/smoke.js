@@ -153,6 +153,27 @@ function httpJson(url) {
       const gameShot = await send('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync(GAME_SHOT, Buffer.from(gameShot.data, 'base64'));
       console.log('游戏内截图：' + GAME_SHOT);
+
+      const billShot = path.join(ROOT, '_shots', 'mgpreview-bill.png');
+      const billState = await js(`(() => {
+        const mc = window.GameGlobal && GameGlobal.__mc;
+        const b = mc && mc.ui && mc.ui.btns.find(x => x.id === 'bill');
+        if (!b) return { hasBtn: false };
+        b.onTap();
+        return { hasBtn: true, billOpen: !!mc.ui.billOpen };
+      })()`);
+      await sleep(300);
+      const billBtns = await js(`(() => {
+        const mc = window.GameGlobal && GameGlobal.__mc;
+        return mc.ui.btns.map(x => x.id);
+      })()`);
+      const billCap = await send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(billShot, Buffer.from(billCap.data, 'base64'));
+      check('HUD 账单按钮可打开完整账单面板',
+        billState.hasBtn === true && billState.billOpen === true &&
+        billBtns.indexOf('bl-ok') >= 0 && billBtns.indexOf('bl-close') >= 0,
+        JSON.stringify(billState) + ' btns=' + billBtns.join(','));
+      console.log('账单面板截图：' + billShot);
     }
     check('无 Runtime/console 错误', errors.length === 0, errors.join(' | '));
   } finally {

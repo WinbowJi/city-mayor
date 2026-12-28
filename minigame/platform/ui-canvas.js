@@ -822,7 +822,7 @@ Ui.prototype.drawLoans = function (ctx, w, h, topPad, safeBottom, state) {
 Ui.prototype.drawBill = function (ctx, w, h, topPad, safeBottom, state) {
   const st = state || CM.game.state;
   if (!st) { this.billOpen = false; return; }
-  const px = 14, py = Math.max(topPad + 54, h * 0.1), pw = w - 28;
+  const pw = Math.min(w - 28, 520), px = Math.round((w - pw) / 2), py = Math.max(topPad + 54, h * 0.1);
   const avail = h - py - safeBottom - 16;
   const ph = Math.min(avail, 404);
   const n0 = this.next.length;
