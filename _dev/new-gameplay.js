@@ -234,6 +234,29 @@ st = G.state;
 CM.sim.ensureOffers(st);
 check('沙盒模式不提供贷款', st.loanOffers.length === 0 && st.creditLimit === 0 && CM.sim.takeLoan(st, 'L0_0') === false);
 
+/* 贷款月结：自动扣本金与期数、最后一期移除、金库为负算违约 */
+G.start('manage', '20261115');
+st = G.state;
+st.day = 29;
+CM.sim.ensureOffers(st);
+CM.sim.takeLoan(st, st.loanOffers[0].id);
+const loan0 = st.loans[0];
+const rem0 = loan0.remaining, ml0 = loan0.monthsLeft;
+st.money = 1000000;
+CM.sim.tick(st);
+check('月结自动扣减贷款本金与期数', st.day === 30 && st.loans.length === 1 &&
+  st.loans[0].remaining < rem0 && st.loans[0].monthsLeft === ml0 - 1 && st.loanDefaults === 0,
+  'remaining=' + (st.loans[0] && st.loans[0].remaining) + ' monthsLeft=' + (st.loans[0] && st.loans[0].monthsLeft));
+st.money = -1000000;
+st.day = 59;
+CM.sim.tick(st);
+check('金库为负时月结算违约并计数', st.day === 60 && st.loanDefaults === 1, 'defaults=' + st.loanDefaults);
+st.loans = [{ id: 'last', principal: 1000, remaining: 1000, rate: 0.01, term: 12, monthsLeft: 1 }];
+st.money = 1000000;
+st.day = 89;
+CM.sim.tick(st);
+check('最后一期月结后贷款自动移除', st.loans.length === 0, 'loans=' + st.loans.length);
+
 /* ---------- 7. 旧工业档迁移映射（经导入校验路径触发 normalizeState） ---------- */
 G.start('manage', '20261115');
 st = G.state;
