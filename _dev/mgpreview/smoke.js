@@ -174,6 +174,26 @@ function httpJson(url) {
         billBtns.indexOf('bl-ok') >= 0 && billBtns.indexOf('bl-close') >= 0,
         JSON.stringify(billState) + ' btns=' + billBtns.join(','));
       console.log('账单面板截图：' + billShot);
+
+      /* 关闭账单 → 更多抽屉 → 贷款面板 */
+      await js(`(() => { const mc = GameGlobal.__mc; const b = mc.ui.btns.find(x => x.id === 'bl-close'); if (b) b.onTap(); })()`);
+      await sleep(250);
+      const moreOpened = await js(`(() => { const mc = GameGlobal.__mc; const b = mc.ui.btns.find(x => x.id === 'tool-more'); if (!b) return false; b.onTap(); return true; })()`);
+      await sleep(250);
+      const loanOpened = await js(`(() => { const mc = GameGlobal.__mc; const b = mc.ui.btns.find(x => x.id === 'dr-loan'); if (!b) return false; b.onTap(); return true; })()`);
+      await sleep(300);
+      const loanState = await js(`(() => {
+        const mc = GameGlobal.__mc;
+        return { loansOpen: !!mc.ui.loansOpen, ids: mc.ui.btns.map(x => x.id) };
+      })()`);
+      const loanShot = path.join(ROOT, '_shots', 'mgpreview-loans.png');
+      const loanCap = await send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(loanShot, Buffer.from(loanCap.data, 'base64'));
+      check('更多抽屉可进入贷款面板并列出报价',
+        moreOpened === true && loanOpened === true && loanState.loansOpen === true &&
+        loanState.ids.indexOf('ln-offer-L0_0') >= 0 && loanState.ids.indexOf('ln-close') >= 0,
+        JSON.stringify(loanState));
+      console.log('贷款面板截图：' + loanShot);
     }
     check('无 Runtime/console 错误', errors.length === 0, errors.join(' | '));
   } finally {

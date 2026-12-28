@@ -761,7 +761,7 @@ Ui.prototype.drawLoans = function (ctx, w, h, topPad, safeBottom, state) {
   const st = state || CM.game.state;
   if (!st) { this.loansOpen = false; return; }
   CM.sim.ensureOffers(st);
-  const px = 16, py = Math.max(topPad + 54, h * 0.16), pw = w - 32;
+  const pw = Math.min(w - 32, 520), px = Math.round((w - pw) / 2), py = Math.max(topPad + 54, h * 0.16);
   const avail = h - py - safeBottom - 20;
   const offers = st.loanOffers || [], loans = st.loans || [];
   const rows = offers.length + loans.length;
