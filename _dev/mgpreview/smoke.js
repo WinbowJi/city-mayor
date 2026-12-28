@@ -194,6 +194,31 @@ function httpJson(url) {
         loanState.ids.indexOf('ln-offer-L0_0') >= 0 && loanState.ids.indexOf('ln-close') >= 0,
         JSON.stringify(loanState));
       console.log('贷款面板截图：' + loanShot);
+
+      const beforeBorrow = await js(`(() => {
+        const st = GameGlobal.__mc.G.state;
+        return { money: st.money, loans: (st.loans || []).length };
+      })()`);
+      await js(`(() => { const mc = GameGlobal.__mc; const b = mc.ui.btns.find(x => x.id === 'ln-offer-L0_0'); if (b) b.onTap(); })()`);
+      await sleep(350);
+      const afterBorrow = await js(`(() => {
+        const mc = GameGlobal.__mc, st = mc.G.state;
+        return { money: st.money, loans: (st.loans || []).length, monthly: Math.round(mc.CM.sim.loanMonthly(st)), ids: mc.ui.btns.map(x => x.id) };
+      })()`);
+      const activeShot = path.join(ROOT, '_shots', 'mgpreview-loans-active.png');
+      const activeCap = await send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(activeShot, Buffer.from(activeCap.data, 'base64'));
+      check('点借款后到账并出现提前还清按钮',
+        beforeBorrow.loans === 0 && afterBorrow.loans === 1 && afterBorrow.money > beforeBorrow.money &&
+        afterBorrow.monthly > 0 && afterBorrow.ids.indexOf('ln-repay-L0_0') >= 0,
+        JSON.stringify({ before: beforeBorrow, after: afterBorrow }));
+      await js(`(() => { const mc = GameGlobal.__mc; const b = mc.ui.btns.find(x => x.id.indexOf('ln-repay-') === 0); if (b) b.onTap(); })()`);
+      await sleep(350);
+      const afterRepay = await js(`(() => {
+        const mc = GameGlobal.__mc, st = mc.G.state;
+        return { money: st.money, loans: (st.loans || []).length };
+      })()`);
+      check('提前还清后贷款归零', afterRepay.loans === 0, JSON.stringify(afterRepay));
     }
     check('无 Runtime/console 错误', errors.length === 0, errors.join(' | '));
   } finally {
