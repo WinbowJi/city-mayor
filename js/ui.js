@@ -799,7 +799,8 @@
     const tax = state.taxRate || 0.1;
     const revRes = state.revRes != null ? state.revRes : (state.pop || 0) * 90 * tax * (0.72 + 0.28 * (state.satisfaction || 0) / 100);
     const revBiz = state.revBiz != null ? state.revBiz : (state.jobs || 0) * 130 * tax;
-    const roadUp = state.upkeepRoads != null ? state.upkeepRoads : ((state.summary && state.summary.roads) || 0) * CM.COST.roadUpkeep;
+    const roadsN = (state.tiles || []).filter(function (t) { return t.road; }).length;
+    const roadUp = roadsN * CM.COST.roadUpkeep;
     const tradeIncome = state.tradeIncome || 0;
     const tourIncome = state.tourismIncome || 0;
     const loanMonthly = state.loanMonthly || 0;
@@ -854,7 +855,7 @@
       '<div class="row" style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><span>收入合计</span><b class="up">+' + CM.money(revenue) + '</b></div>';
 
     html += '<div class="m-kicker" style="margin-top:12px">支出明细</div>' +
-      '<div class="row"><span>道路维护（' + Math.round((state.summary && state.summary.roads) || 0) + ' 格）</span><b class="down">-' + CM.money(roadUp) + '</b></div>' +
+      '<div class="row"><span>道路维护（' + roadsN + ' 格）</span><b class="down">-' + CM.money(roadUp) + '</b></div>' +
       '<div class="row"><span>建筑维护（' + activeN + ' 座运营中）</span><b class="down">-' + CM.money(bldUp) + '</b></div>' +
       upRows +
       '<div class="row"><span>贷款月供' + ((state.loans || []).length ? '（' + state.loans.length + ' 笔）' : '') + '</span><b class="down">-' + CM.money(loanMonthly) + '</b></div>' +
