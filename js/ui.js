@@ -822,8 +822,10 @@
       upMap[b.kind].count++;
       upMap[b.kind].sum += d.upkeep;
     });
-    const upParts = Object.keys(upMap).map(function (k) {
-      return upMap[k].name + ' ×' + upMap[k].count + ' ' + CM.money(upMap[k].sum);
+    let upRows = '';
+    Object.keys(upMap).forEach(function (k) {
+      upRows += '<div class="row" style="opacity:.88"><span>　' + CM.esc(upMap[k].name) + ' ×' + upMap[k].count +
+        '</span><b class="down">-' + CM.money(upMap[k].sum) + '</b></div>';
     });
 
     function flows(obj, dict) {
@@ -854,7 +856,7 @@
     html += '<div class="m-kicker" style="margin-top:12px">支出明细</div>' +
       '<div class="row"><span>道路维护（' + Math.round((state.summary && state.summary.roads) || 0) + ' 格）</span><b class="down">-' + CM.money(roadUp) + '</b></div>' +
       '<div class="row"><span>建筑维护（' + activeN + ' 座运营中）</span><b class="down">-' + CM.money(bldUp) + '</b></div>' +
-      (upParts.length ? '<p style="font-size:11px;color:var(--muted);margin:4px 0 0">' + CM.esc(upParts.join(' · ')) + '</p>' : '') +
+      upRows +
       '<div class="row"><span>贷款月供' + ((state.loans || []).length ? '（' + state.loans.length + ' 笔）' : '') + '</span><b class="down">-' + CM.money(loanMonthly) + '</b></div>' +
       '<div class="row" style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><span>支出合计</span><b class="down">-' + CM.money(upkeep + loanMonthly) + '</b></div>';
 
