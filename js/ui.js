@@ -800,17 +800,14 @@
     const revRes = state.revRes != null ? state.revRes : (state.pop || 0) * 90 * tax * (0.72 + 0.28 * (state.satisfaction || 0) / 100);
     const revBiz = state.revBiz != null ? state.revBiz : (state.jobs || 0) * 130 * tax;
     const roadUp = state.upkeepRoads != null ? state.upkeepRoads : ((state.summary && state.summary.roads) || 0) * CM.COST.roadUpkeep;
-    const bldUp = state.upkeepBuildings != null ? state.upkeepBuildings : Math.max(0, (state.upkeep || 0) - roadUp);
     const tradeIncome = state.tradeIncome || 0;
     const tourIncome = state.tourismIncome || 0;
     const loanMonthly = state.loanMonthly || 0;
     const revenue = revRes + revBiz + tradeIncome + tourIncome;
-    const upkeep = roadUp + bldUp;
-    const net = revenue - upkeep - loanMonthly;
 
-    /* 运营中建筑维护费构成 */
+    /* 运营中建筑维护费构成（按当前运营建筑实时汇总，避免与上次日结不一致） */
     const upMap = {};
-    let activeN = 0, stoppedN = 0;
+    let activeN = 0, stoppedN = 0, bldUp = 0;
     (state.tiles || []).forEach(function (t) {
       const b = t.building;
       if (!b || b.kind === 'cityhall') return;
@@ -821,7 +818,10 @@
       if (!upMap[b.kind]) upMap[b.kind] = { name: d.name, count: 0, sum: 0 };
       upMap[b.kind].count++;
       upMap[b.kind].sum += d.upkeep;
+      bldUp += d.upkeep;
     });
+    const upkeep = roadUp + bldUp;
+    const net = revenue - upkeep - loanMonthly;
     let upRows = '';
     Object.keys(upMap).forEach(function (k) {
       upRows += '<div class="row" style="opacity:.88"><span>　' + CM.esc(upMap[k].name) + ' ×' + upMap[k].count +

@@ -152,7 +152,7 @@ function httpJson(url) {
     const bill = await js("(document.querySelector('.modal') || {}).textContent || ''");
     check('完整账单弹窗展示收入/支出/结余/今日产业明细',
       ['收入明细', '支出明细', '本月结余', '今日产业', '人口税', '岗位税', '道路维护', '建筑维护'].every(function (k) { return bill.indexOf(k) >= 0; }), bill.slice(0, 100));
-    check('建筑维护构成按建筑逐行列出', bill.indexOf('建筑维护（1 座运营中）') >= 0 && bill.indexOf('矿井 ×1') >= 0 && bill.indexOf('-¥120') >= 0, bill.slice(bill.indexOf('建筑维护'), bill.indexOf('建筑维护') + 80));
+    check('建筑维护合计与逐行明细一致', bill.indexOf('建筑维护（1 座运营中）-¥120') >= 0 && bill.indexOf('矿井 ×1-¥120') >= 0, bill.slice(bill.indexOf('建筑维护'), bill.indexOf('建筑维护') + 90));
     await shot('new-gameplay-bill.png');
     await js("document.querySelector('#billClose').click()");
     await sleep(150);

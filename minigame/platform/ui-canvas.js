@@ -846,19 +846,16 @@ Ui.prototype.drawBill = function (ctx, w, h, topPad, safeBottom, state) {
   const revRes = st.revRes != null ? st.revRes : (st.pop || 0) * 90 * tax * (0.72 + 0.28 * (st.satisfaction || 0) / 100);
   const revBiz = st.revBiz != null ? st.revBiz : (st.jobs || 0) * 130 * tax;
   const roadUp = st.upkeepRoads != null ? st.upkeepRoads : ((st.summary && st.summary.roads) || 0) * CM.COST.roadUpkeep;
-  const bldUp = st.upkeepBuildings != null ? st.upkeepBuildings : Math.max(0, (st.upkeep || 0) - roadUp);
   const tradeIncome = st.tradeIncome || 0;
   const tourIncome = st.tourismIncome || 0;
   const loanMonthly = st.loanMonthly || 0;
   const revenue = revRes + revBiz + tradeIncome + tourIncome;
-  const upkeep = roadUp + bldUp;
-  const net = revenue - upkeep - loanMonthly;
   let debt = 0;
   (st.loans || []).forEach(function (l) { debt += l.remaining || 0; });
 
-  /* 运营中建筑维护构成与停摆数量 */
+  /* 运营中建筑维护构成与停摆数量（按当前运营建筑实时汇总） */
   const upMap = {};
-  let stoppedN = 0;
+  let stoppedN = 0, bldUp = 0;
   (st.tiles || []).forEach(function (t) {
     const b = t.building;
     if (!b || b.kind === 'cityhall') return;
@@ -868,7 +865,10 @@ Ui.prototype.drawBill = function (ctx, w, h, topPad, safeBottom, state) {
     if (!upMap[b.kind]) upMap[b.kind] = { name: d.name, count: 0, sum: 0 };
     upMap[b.kind].count++;
     upMap[b.kind].sum += d.upkeep;
+    bldUp += d.upkeep;
   });
+  const upkeep = roadUp + bldUp;
+  const net = revenue - upkeep - loanMonthly;
   const upParts = Object.keys(upMap).map(function (k) {
     return upMap[k].name + '×' + upMap[k].count + ' ' + CM.money(upMap[k].sum);
   });
