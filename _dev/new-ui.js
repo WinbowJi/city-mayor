@@ -155,6 +155,7 @@ function httpJson(url) {
     check('建筑维护合计与逐行明细一致', bill.indexOf('建筑维护（1 座运营中）-¥120') >= 0 && bill.indexOf('矿井 ×1-¥120') >= 0, bill.slice(bill.indexOf('建筑维护'), bill.indexOf('建筑维护') + 90));
     check('道路维护按当前道路格数实时统计', bill.indexOf('道路维护（1 格）-¥5') >= 0 && bill.indexOf('支出合计-¥125') >= 0, bill.slice(bill.indexOf('道路维护'), bill.indexOf('道路维护') + 120));
     check('收入按当前人口/岗位/旅游实时测算', bill.indexOf('人口税（10 人）+¥80') >= 0 && bill.indexOf('岗位税（20 个岗位）+¥260') >= 0 && bill.indexOf('旅游收入（36 游客）+¥12,960') >= 0, bill.slice(0, 260));
+    check('账单口径说明与今日贸易净额', bill.indexOf('实时测算') >= 0 && bill.indexOf('当日快照') >= 0 && bill.indexOf('今日贸易净额') >= 0, bill.slice(0, 80));
     await shot('new-gameplay-bill.png');
     await js("document.querySelector('#billClose').click()");
     await sleep(150);

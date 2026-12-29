@@ -849,7 +849,7 @@
     let html = '<div class="m-kicker">财政</div><h2>完整账单</h2>' +
       '<p style="font-size:11.5px">第 ' + cal.year + ' 年 ' + cal.month + ' 月 ' + cal.day + ' 日 · ' +
       (state.mode === 'sandbox' ? '沙盒模式（资金不结算，以下为测算）' : '经营模式 · 税率 ' + Math.round(tax * 100) + '%') +
-      ' · 收入/支出按月度口径，贸易与今日产业为当日数据</p>';
+      ' · 收入/支出按当前状态实时测算（月化），贸易与今日产业为当日快照</p>';
 
     html += '<div class="m-kicker" style="margin-top:12px">收入明细</div>' +
       '<div class="row"><span>人口税（' + CM.num(state.pop || 0) + ' 人）</span><b class="up">+' + CM.money(revRes) + '</b></div>' +
@@ -876,6 +876,7 @@
       '<div class="row"><span>今日开采</span><b>' + CM.esc(flows(state.dailyMined || {}, CM.ORE)) + '</b></div>' +
       '<div class="row"><span>今日加工</span><b>' + CM.esc(flows(state.dailyMade || {}, CM.GOODS)) + '</b></div>' +
       '<div class="row"><span>今日销售 / 外购</span><b>+' + CM.money(state.tradeRevenue || 0) + ' / -' + CM.money(state.tradeCost || 0) + '</b></div>' +
+      '<div class="row"><span>今日贸易净额</span><b class="' + cls((state.tradeRevenue || 0) - (state.tradeCost || 0)) + '">' + sign((state.tradeRevenue || 0) - (state.tradeCost || 0)) + '</b></div>' +
       '<div class="row"><span>景观分 / 游客 / 接待</span><b>' + Math.round(scenic) + ' / ' + tourVisitors + ' / ' + Math.round(tourCap) + '</b></div>' +
       (stoppedN > 0 ? '<p style="font-size:11px;color:var(--muted);margin:4px 0 0">另有 ' + stoppedN + ' 座建筑停摆中（无路 / 缺电 / 缺水 / 矿藏枯竭），停摆期间不产出也不计维护。</p>' : '') +
       '<div class="mrow"><button id="billClose">关闭</button></div>';
