@@ -797,12 +797,17 @@
     if (!state) return;
     const cal = CM.sim.calendar(state.day);
     const tax = state.taxRate || 0.1;
-    const revRes = state.revRes != null ? state.revRes : (state.pop || 0) * 90 * tax * (0.72 + 0.28 * (state.satisfaction || 0) / 100);
-    const revBiz = state.revBiz != null ? state.revBiz : (state.jobs || 0) * 130 * tax;
+    const sat = state.satisfaction || 0;
+    const revRes = (state.pop || 0) * 90 * tax * (0.72 + 0.28 * sat / 100);
+    const revBiz = (state.jobs || 0) * 130 * tax;
     const roadsN = (state.tiles || []).filter(function (t) { return t.road; }).length;
     const roadUp = roadsN * CM.COST.roadUpkeep;
     const tradeIncome = state.tradeIncome || 0;
-    const tourIncome = state.tourismIncome || 0;
+    const satF = Math.max(0, Math.min(1, (sat - 20) / 60));
+    const tourCap = state.tourCap || 0, scenic = state.scenic || 0;
+    const tourVisitors = (tourCap > 0 && scenic > 0)
+      ? Math.min(tourCap, Math.floor(scenic * 1.5 * (0.4 + 0.6 * satF))) : 0;
+    const tourIncome = tourVisitors * 12 * 30;
     const loanMonthly = state.loanMonthly || 0;
     const revenue = revRes + revBiz + tradeIncome + tourIncome;
 
@@ -851,7 +856,7 @@
       '<div class="row"><span>岗位税（' + CM.num(state.jobs || 0) + ' 个岗位）</span><b class="up">+' + CM.money(revBiz) + '</b></div>' +
       '<div class="row"><span>贸易净额（月化）</span><b class="' + cls(tradeIncome) + '">' + sign(tradeIncome) + '</b></div>' +
       '<div class="row"><span>　今日销售 / 外购成本</span><b>+' + CM.money(state.tradeRevenue || 0) + ' / -' + CM.money(state.tradeCost || 0) + '</b></div>' +
-      '<div class="row"><span>旅游收入（' + Math.round(state.tourVisitors || 0) + ' 游客）</span><b class="up">+' + CM.money(tourIncome) + '</b></div>' +
+      '<div class="row"><span>旅游收入（' + tourVisitors + ' 游客）</span><b class="up">+' + CM.money(tourIncome) + '</b></div>' +
       '<div class="row" style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><span>收入合计</span><b class="up">+' + CM.money(revenue) + '</b></div>';
 
     html += '<div class="m-kicker" style="margin-top:12px">支出明细</div>' +
@@ -871,7 +876,7 @@
       '<div class="row"><span>今日开采</span><b>' + CM.esc(flows(state.dailyMined || {}, CM.ORE)) + '</b></div>' +
       '<div class="row"><span>今日加工</span><b>' + CM.esc(flows(state.dailyMade || {}, CM.GOODS)) + '</b></div>' +
       '<div class="row"><span>今日销售 / 外购</span><b>+' + CM.money(state.tradeRevenue || 0) + ' / -' + CM.money(state.tradeCost || 0) + '</b></div>' +
-      '<div class="row"><span>景观分 / 游客 / 接待</span><b>' + Math.round(state.scenic || 0) + ' / ' + Math.round(state.tourVisitors || 0) + ' / ' + Math.round(state.tourCap || 0) + '</b></div>' +
+      '<div class="row"><span>景观分 / 游客 / 接待</span><b>' + Math.round(scenic) + ' / ' + tourVisitors + ' / ' + Math.round(tourCap) + '</b></div>' +
       (stoppedN > 0 ? '<p style="font-size:11px;color:var(--muted);margin:4px 0 0">另有 ' + stoppedN + ' 座建筑停摆中（无路 / 缺电 / 缺水 / 矿藏枯竭），停摆期间不产出也不计维护。</p>' : '') +
       '<div class="mrow"><button id="billClose">关闭</button></div>';
 

@@ -843,12 +843,17 @@ Ui.prototype.drawBill = function (ctx, w, h, topPad, safeBottom, state) {
 
   const cal = CM.sim.calendar(st.day);
   const tax = st.taxRate || 0.1;
-  const revRes = st.revRes != null ? st.revRes : (st.pop || 0) * 90 * tax * (0.72 + 0.28 * (st.satisfaction || 0) / 100);
-  const revBiz = st.revBiz != null ? st.revBiz : (st.jobs || 0) * 130 * tax;
+  const sat = st.satisfaction || 0;
+  const revRes = (st.pop || 0) * 90 * tax * (0.72 + 0.28 * sat / 100);
+  const revBiz = (st.jobs || 0) * 130 * tax;
   const roadsN = (st.tiles || []).filter(function (t) { return t.road; }).length;
   const roadUp = roadsN * CM.COST.roadUpkeep;
   const tradeIncome = st.tradeIncome || 0;
-  const tourIncome = st.tourismIncome || 0;
+  const satF = Math.max(0, Math.min(1, (sat - 20) / 60));
+  const tourCap = st.tourCap || 0, scenic = st.scenic || 0;
+  const tourVisitors = (tourCap > 0 && scenic > 0)
+    ? Math.min(tourCap, Math.floor(scenic * 1.5 * (0.4 + 0.6 * satF))) : 0;
+  const tourIncome = tourVisitors * 12 * 30;
   const loanMonthly = st.loanMonthly || 0;
   const revenue = revRes + revBiz + tradeIncome + tourIncome;
   let debt = 0;
@@ -893,7 +898,7 @@ Ui.prototype.drawBill = function (ctx, w, h, topPad, safeBottom, state) {
     ['收入 · 岗位税', '+' + CM.money(revBiz), '#9fe6bc'],
     ['收入 · 贸易净额（月化）', sg(tradeIncome), tradeIncome >= 0 ? '#9fe6bc' : COLORS.danger],
     ['　今日销售 / 外购', '+' + CM.money(st.tradeRevenue || 0) + ' / -' + CM.money(st.tradeCost || 0), COLORS.text],
-    ['收入 · 旅游（' + Math.round(st.tourVisitors || 0) + ' 游客）', '+' + CM.money(tourIncome), '#9fe6bc'],
+    ['收入 · 旅游（' + tourVisitors + ' 游客）', '+' + CM.money(tourIncome), '#9fe6bc'],
     ['收入合计', '+' + CM.money(revenue), COLORS.gold],
     ['支出 · 道路维护（' + roadsN + ' 格）', '-' + CM.money(roadUp), COLORS.danger],
     ['支出 · 建筑维护', '-' + CM.money(bldUp), COLORS.danger],
@@ -904,7 +909,7 @@ Ui.prototype.drawBill = function (ctx, w, h, topPad, safeBottom, state) {
     ['金库 / 贷款余额', CM.money(st.money) + (debt > 0 ? ' / ' + CM.money(debt) : ''), st.money < 0 ? COLORS.danger : COLORS.text],
     ['今日开采', flows(st.dailyMined || {}, CM.ORE), COLORS.text],
     ['今日加工', flows(st.dailyMade || {}, CM.GOODS), COLORS.text],
-    ['景观分 / 游客 / 接待', Math.round(st.scenic || 0) + ' / ' + Math.round(st.tourVisitors || 0) + ' / ' + Math.round(st.tourCap || 0), COLORS.text]
+    ['景观分 / 游客 / 接待', Math.round(scenic) + ' / ' + tourVisitors + ' / ' + Math.round(tourCap), COLORS.text]
   ];
   if (stoppedN > 0) rows.push(['停摆建筑（不计维护）', stoppedN + ' 座', COLORS.muted]);
   let y = py + 64;

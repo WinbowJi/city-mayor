@@ -146,7 +146,7 @@ function httpJson(url) {
     await sleep(250);
     await shot('new-gameplay-main.png');
 
-    await js("(function () { const st = CM.game.state; const a = st.tiles.filter(function (t) { return t.building && t.building.kind === 'mine'; })[0]; a.building.active = true; const r = st.tiles.filter(function (t) { return t.terrain !== 'sea' && !t.building && !t.road; })[0]; r.road = true; r.cleared = true; })()");
+    await js("(function () { const st = CM.game.state; const a = st.tiles.filter(function (t) { return t.building && t.building.kind === 'mine'; })[0]; a.building.active = true; const r = st.tiles.filter(function (t) { return t.terrain !== 'sea' && !t.building && !t.road; })[0]; r.road = true; r.cleared = true; st.pop = 10; st.jobs = 20; st.satisfaction = 60; st.scenic = 30; st.tourCap = 100; })()");
     await js("document.querySelector('#btnBill').click()");
     await sleep(250);
     const bill = await js("(document.querySelector('.modal') || {}).textContent || ''");
@@ -154,6 +154,7 @@ function httpJson(url) {
       ['收入明细', '支出明细', '本月结余', '今日产业', '人口税', '岗位税', '道路维护', '建筑维护'].every(function (k) { return bill.indexOf(k) >= 0; }), bill.slice(0, 100));
     check('建筑维护合计与逐行明细一致', bill.indexOf('建筑维护（1 座运营中）-¥120') >= 0 && bill.indexOf('矿井 ×1-¥120') >= 0, bill.slice(bill.indexOf('建筑维护'), bill.indexOf('建筑维护') + 90));
     check('道路维护按当前道路格数实时统计', bill.indexOf('道路维护（1 格）-¥5') >= 0 && bill.indexOf('支出合计-¥125') >= 0, bill.slice(bill.indexOf('道路维护'), bill.indexOf('道路维护') + 120));
+    check('收入按当前人口/岗位/旅游实时测算', bill.indexOf('人口税（10 人）+¥80') >= 0 && bill.indexOf('岗位税（20 个岗位）+¥260') >= 0 && bill.indexOf('旅游收入（36 游客）+¥12,960') >= 0, bill.slice(0, 260));
     await shot('new-gameplay-bill.png');
     await js("document.querySelector('#billClose').click()");
     await sleep(150);
