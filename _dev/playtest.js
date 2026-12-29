@@ -71,6 +71,8 @@ placeNear(cx - 4, cy - 4, ['water', 'wind'], 6);
 placeNear(cx + 4, cy - 4, ['power', 'school'], 6);
 placeNear(cx - 6, cy + 3, ['police', 'park'], 6);
 placeNear(cx + 6, cy + 3, ['fire', 'clinic'], 6);
+/* 工业区单独补一组水电，避免工厂全部停摆 */
+placeNear(cx, cy + 4, ['wind', 'water'], 5);
 
 /* 私营建筑：沿街两侧直接建成 */
 let zc = 0;
