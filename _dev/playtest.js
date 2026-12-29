@@ -12,8 +12,8 @@ vm.createContext(ctx);
 });
 const CM = ctx.window.CM;
 
-const W = 24, H = 24;
-const map = CM.mapgen('20261115', W, H);
+const map = CM.mapgen('20261115');
+const W = map.W, H = map.H;
 const st = {
   v: 4, mode: 'manage', seed: map.seed, W: W, H: H, hall: map.hall, tiles: map.tiles,
   day: 1, money: 400000, pop: 0, satisfaction: 58, pollution: 0, green: 0, taxRate: 0.1,
@@ -32,10 +32,10 @@ function road(t) { if (!land(t) || t.road || t.building) return false; clear(t);
 function res(t, z) {
   if (!land(t) || t.road || t.building) return false;
   clear(t);
-  const kind = z === 'C' ? 'C1' : (z === 'I' ? 'I1' : 'R1');
+  const kind = z === 'C' ? 'C1' : (z === 'I' ? 'food' : 'R1');
   t.zone = null;
   t.building = { kind: kind, active: true, idle: 0 };
-  spent += CM.RES[kind].cost;
+  spent += CM.bdef(kind).cost;
   return true;
 }
 function build(t, k) { if (!land(t) || t.road || t.building) return false; clear(t); t.zone = null; t.building = { kind: k, active: true, idle: 0 }; spent += CM.PUB[k].cost; return true; }
