@@ -115,6 +115,10 @@ function httpJson(url) {
     check('速度文案顶格档位与 CM.SPEEDS 一致', text.indexOf(maxSpeed + '×') >= 0, 'max=' + maxSpeed);
     check('速度文案提及自定义倍率', text.indexOf('自定义倍率') >= 0);
     check('速度文案不再停在 16× 旧表述', text.indexOf('2×/4×/8×/16×') < 0);
+    check('文案说明任意 32 字符种子', text.indexOf('32') >= 0 && text.indexOf('留空则随机') >= 0);
+    check('文案覆盖分类工厂与多矿种矿井', text.indexOf('分类工厂') >= 0 && text.indexOf('矿井') >= 0 && text.indexOf('七种矿脉') >= 0);
+    check('文案覆盖旅游区与旅游建筑', text.indexOf('旅游区') >= 0 && text.indexOf('度假酒店') >= 0);
+    check('文案覆盖市政贷款与完整账单', text.indexOf('市政贷款') >= 0 && text.indexOf('查看完整账单') >= 0);
     check('页面无脚本/控制台报错', errors.length === 0, errors.join(' | '));
 
     const stamp = new Date();
