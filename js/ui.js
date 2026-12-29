@@ -808,7 +808,7 @@
     const tourVisitors = (tourCap > 0 && scenic > 0)
       ? Math.min(tourCap, Math.floor(scenic * 1.5 * (0.4 + 0.6 * satF))) : 0;
     const tourIncome = tourVisitors * 12 * 30;
-    const loanMonthly = state.loanMonthly || 0;
+    const loanMonthly = Math.round(CM.sim.loanMonthly(state));
     const revenue = revRes + revBiz + tradeIncome + tourIncome;
 
     /* 运营中建筑维护费构成（按当前运营建筑实时汇总，避免与上次日结不一致） */

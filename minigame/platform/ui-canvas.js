@@ -854,7 +854,7 @@ Ui.prototype.drawBill = function (ctx, w, h, topPad, safeBottom, state) {
   const tourVisitors = (tourCap > 0 && scenic > 0)
     ? Math.min(tourCap, Math.floor(scenic * 1.5 * (0.4 + 0.6 * satF))) : 0;
   const tourIncome = tourVisitors * 12 * 30;
-  const loanMonthly = st.loanMonthly || 0;
+  const loanMonthly = Math.round(CM.sim.loanMonthly(st));
   const revenue = revRes + revBiz + tradeIncome + tourIncome;
   let debt = 0;
   (st.loans || []).forEach(function (l) { debt += l.remaining || 0; });
