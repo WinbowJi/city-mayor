@@ -1038,7 +1038,23 @@
     const w = window.innerWidth, h = window.innerHeight;
     const side = CM.$('#sidepanel');
     const rightVisible = side && getComputedStyle(side).display !== 'none';
-    R.ui.right = rightVisible ? 252 : 12;
+    /* 手机/平板：工具栏与侧栏改为抽屉，不再为固定面板预留画布边距；顶栏在窄屏为两行 */
+    const narrow = window.matchMedia('(max-width: 900px)').matches;
+    const mid = window.matchMedia('(max-width: 1180px)').matches;
+    if (narrow) {
+      const bar = CM.$('#topbar');
+      R.ui.left = 12;
+      R.ui.right = 12;
+      R.ui.top = bar ? Math.round(bar.getBoundingClientRect().height) + 10 : 92;
+    } else if (mid) {
+      R.ui.left = 244;
+      R.ui.right = 12;
+      R.ui.top = 60;
+    } else {
+      R.ui.left = 258;
+      R.ui.right = rightVisible ? 252 : 12;
+      R.ui.top = 60;
+    }
     R.dpr = Math.min(window.devicePixelRatio || 1, 2);
     R.vw = w; R.vh = h;
     R.canvas.width = Math.floor(w * R.dpr);

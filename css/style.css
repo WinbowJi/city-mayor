@@ -488,3 +488,95 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none
 }
 .cloud-state--ok{border-color:rgba(47,107,76,.5);color:var(--green)}
 .cloud-state--err{border-color:rgba(157,52,40,.5);color:var(--red)}
+
+/* ===== 触屏与手机/平板响应式 ===== */
+#world{touch-action:none;-webkit-tap-highlight-color:transparent}
+#drawerMask{display:none;position:fixed;inset:0;z-index:45;background:rgba(4,12,15,.55);backdrop-filter:blur(2px)}
+.tb-drawer{display:none}
+
+/* 平板/小笔记本：侧栏改为右侧抽屉，顶栏提供「面板」开关 */
+@media (max-width:1180px){
+  #btnSide{display:inline-flex;align-items:center}
+  #sidepanel{display:none}
+  body.side-open #sidepanel{
+    display:flex;position:fixed;right:0;top:0;bottom:0;width:min(340px,92vw);max-height:none;
+    padding:12px;padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom));
+    z-index:50;background:rgba(7,24,29,.96);border-left:1px solid rgba(30,44,42,.5);
+    box-shadow:-12px 0 34px rgba(0,0,0,.45);
+  }
+  body.side-open #drawerMask{display:block}
+}
+
+/* 手机/竖屏平板：工具栏改为左侧抽屉，顶栏折成两行（信息行 + 日期/速度行） */
+@media (max-width:900px){
+  #btnTools{display:inline-flex;align-items:center}
+  #toolbar{display:none}
+  body.tools-open #toolbar{
+    display:block;position:fixed;left:0;top:0;bottom:0;width:min(310px,88vw);z-index:50;
+    border-radius:0;border-left:0;box-shadow:12px 0 34px rgba(0,0,0,.45);
+    padding:12px 12px 24px 20px;
+    padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:calc(24px + env(safe-area-inset-bottom));
+  }
+  body.tools-open #drawerMask{display:block}
+  #topbar{
+    height:auto;min-height:52px;padding:6px 10px;gap:6px 8px;flex-wrap:wrap;
+    padding-left:calc(10px + env(safe-area-inset-left));padding-right:calc(10px + env(safe-area-inset-right));
+  }
+  .brand{padding-right:0;border-right:0;gap:7px}
+  .brand-mark{width:28px;height:28px;font-size:14px}
+  .chips{flex:1 1 80px;min-width:0;gap:8px;padding:0}
+  .chips .chip .k{font-size:9px;letter-spacing:.5px}
+  .chips .chip .v{font-size:12px}
+  .clock{
+    order:9;flex:1 1 100%;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;
+    border:0;border-top:1px solid var(--line);padding:4px 0 0;min-width:0;
+  }
+  .dateline{gap:6px}
+  .date{font-size:11px;letter-spacing:.5px}
+  .tclock{font-size:11.5px}
+  .speedrow{flex:1;min-width:0;overflow-x:auto;justify-content:flex-end;scrollbar-width:none}
+  .speedrow::-webkit-scrollbar{display:none}
+  .sp{height:24px;min-width:28px;flex:none}
+  .sp-custom,.sp-speed-input{height:24px}
+  .progress{position:absolute;left:0;right:0;bottom:0;width:auto;height:2px}
+  .topbtns{gap:4px;margin-left:auto}
+  .tb{height:30px;padding:0 7px;font-size:11px}
+  #btnSeed{display:none}
+  #infoPanel{
+    left:10px;right:10px;width:auto;bottom:calc(56px + env(safe-area-inset-bottom));
+    max-height:40vh;overflow-y:auto;
+  }
+  #layerbar{
+    bottom:calc(10px + env(safe-area-inset-bottom));max-width:calc(100vw - 12px);
+    overflow-x:auto;justify-content:flex-start;scrollbar-width:none;
+  }
+  #layerbar::-webkit-scrollbar{display:none}
+  .lb{flex:none;height:30px;padding:0 10px}
+  .legend{display:none}
+  #toasts{bottom:calc(100px + env(safe-area-inset-bottom));width:calc(100vw - 20px);max-width:420px}
+  .toast{max-width:100%}
+  .tool{min-height:44px}
+  .grid2 .tool{min-height:40px}
+  .slot{flex-wrap:wrap}
+  .slot button{min-height:34px;padding:0 12px}
+  .mrow button{min-height:36px}
+}
+
+/* 窄屏手机：只保留金库芯片，弹窗与表单改为全宽/大号输入防 iOS 聚焦缩放 */
+@media (max-width:560px){
+  .chips .chip:nth-child(n+2){display:none}
+  .modal{
+    width:calc(100vw - 16px);max-height:calc(100vh - 20px);padding:18px 14px;
+    box-shadow:4px 5px 0 rgba(0,0,0,.3),0 20px 50px rgba(0,0,0,.5);
+  }
+  .modal h2{font-size:18px}
+  .mlist{grid-template-columns:1fr}
+  .seedbox code{font-size:19px;word-break:break-all}
+  .slot{align-items:flex-start}
+  .slot .sinfo{flex:1 1 100%}
+  .slot button{flex:1 1 auto}
+  .seedinput,.sp-speed-input,input,select,textarea{font-size:16px}
+  .seedinput{width:100%;min-width:0;flex:1 1 140px}
+  .setup-label{min-width:0}
+  .start-foot button.primary{width:100%}
+}

@@ -98,7 +98,10 @@
     });
     U.els.toolbar.innerHTML = html;
     CM.$$('.tool', U.els.toolbar).forEach(function (btn) {
-      btn.addEventListener('click', function () { CM.game.setTool(btn.dataset.tool); });
+      btn.addEventListener('click', function () {
+        CM.game.setTool(btn.dataset.tool);
+        document.body.classList.remove('tools-open');
+      });
     });
     CM.$$('canvas[data-icon]', U.els.toolbar).forEach(function (cv) {
       CM.renderer.drawIcon(cv, cv.dataset.icon);
@@ -152,6 +155,20 @@
     U.els.side.addEventListener('click', function (e) {
       if (e.target.closest('#btnLoan') && CM.game.state) U.showLoans(CM.game.state);
       if (e.target.closest('#btnBill') && CM.game.state) U.showBill(CM.game.state);
+    });
+
+    /* 手机/平板抽屉：工具与城市面板 */
+    const btnTools = CM.$('#btnTools'), btnSide = CM.$('#btnSide'), mask = CM.$('#drawerMask');
+    if (btnTools) btnTools.addEventListener('click', function () {
+      document.body.classList.toggle('tools-open');
+      document.body.classList.remove('side-open');
+    });
+    if (btnSide) btnSide.addEventListener('click', function () {
+      document.body.classList.toggle('side-open');
+      document.body.classList.remove('tools-open');
+    });
+    if (mask) mask.addEventListener('click', function () {
+      document.body.classList.remove('tools-open', 'side-open');
     });
 
     U.syncBg(CM.game.getBgPref());
@@ -446,6 +463,7 @@
 
   U.openModal = function (html, onClose) {
     clearModalDrag();
+    document.body.classList.remove('tools-open', 'side-open');
     U.els.modalRoot.innerHTML = '<div class="modal">' + html + '</div>';
     U.els.modalRoot.classList.add('on');
     U.modalOpen = true;

@@ -2,10 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>我的城市 · 2.5D 城市经营</title>
-<link rel="icon" type="image/png" href="assets/cityhall.png?v=20261230d">
-<link rel="stylesheet" href="css/style.css?v=20261230d">
+<link rel="icon" type="image/png" href="assets/cityhall.png?v=20261230f">
+<link rel="stylesheet" href="css/style.css?v=20261230f">
 </head>
 <body>
 <div id="app">
@@ -35,12 +35,15 @@
       <div class="progress"><i id="dayBar"></i></div>
     </div>
     <div class="topbtns">
+      <button id="btnTools" class="tb tb-drawer" title="打开/收起工具栏">工具</button>
+      <button id="btnSide" class="tb tb-drawer" title="打开/收起城市面板">面板</button>
       <button id="btnBgRun" class="tb" title="仅当前页面可见时推进">后台运行：关</button>
       <button id="btnSeed" class="tb" title="查看/复制地图种子">种子</button>
       <button id="btnSave" class="tb">存档</button>
       <button id="btnMenu" class="tb">菜单</button>
     </div>
   </header>
+<div id="drawerMask"></div>
 
   <aside id="toolbar"></aside>
   <aside id="sidepanel"></aside>
@@ -93,13 +96,13 @@
   </div>
 </div>
 
-<script src="js/util.js?v=20261230d"></script>
-<script src="js/defs.js?v=20261230d"></script>
-<script src="js/mapgen.js?v=20261230d"></script>
-<script src="js/render.js?v=20261230d"></script>
-<script src="js/sim.js?v=20261230d"></script>
-<script src="js/ui.js?v=20261230d"></script>
-<script src="js/game.js?v=20261230d"></script>
-<script src="js/main.js?v=20261230d"></script>
+<script src="js/util.js?v=20261230f"></script>
+<script src="js/defs.js?v=20261230f"></script>
+<script src="js/mapgen.js?v=20261230f"></script>
+<script src="js/render.js?v=20261230f"></script>
+<script src="js/sim.js?v=20261230f"></script>
+<script src="js/ui.js?v=20261230f"></script>
+<script src="js/game.js?v=20261230f"></script>
+<script src="js/main.js?v=20261230f"></script>
 </body>
 </html>
