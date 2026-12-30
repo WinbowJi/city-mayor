@@ -293,6 +293,7 @@ function drawOverview(ctx, w, pad, top, st, emp, sat) {
     ['月净额', CM.money(st.net || 0), (st.net || 0) >= 0 ? '#9fe6bc' : COLORS.danger],
     ['旅游收入', CM.money(st.tourismIncome || 0), '#9fe6bc'],
     ['贸易月净', CM.money(st.tradeIncome || 0), (st.tradeIncome || 0) >= 0 ? '#9fe6bc' : COLORS.danger],
+    ['今日贸易净额', CM.money((st.tradeRevenue || 0) - (st.tradeCost || 0)), ((st.tradeRevenue || 0) - (st.tradeCost || 0)) >= 0 ? '#9fe6bc' : COLORS.danger],
     ['人口', Math.round(st.pop || 0) + ' / ' + Math.round(st.capacity || 0), COLORS.text],
     ['岗位', Math.round(st.jobs || 0), COLORS.text],
     ['就业率', emp + '%', COLORS.text],

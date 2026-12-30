@@ -89,6 +89,9 @@ function httpJson(url) {
     await send('Runtime.enable');
     await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
     await send('Page.navigate', { url: `http://${HOST}:${HTTP_PORT}/_dev/mgpreview/index.html` });
+    await sleep(600);
+    await js("try { localStorage.clear(); } catch (e) {}");
+    await send('Page.reload');
     let state = null;
     for (let i = 0; i < 60; i++) {
       state = await js(`(() => ({ ready: !!window.__mgReady, error: window.__mgError || null,
