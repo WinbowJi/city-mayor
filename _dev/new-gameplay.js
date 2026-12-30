@@ -133,12 +133,19 @@ G.applyTool(factoryTile, 'clear');
 G.applyTool(whTile, 'clear');
 check('炼钢厂可建在开荒陆地', G.applyTool(factoryTile, 'steel') === true && factoryTile.building.kind === 'steel');
 check('物流仓库可建', G.applyTool(whTile, 'warehouse') === true && whTile.building.kind === 'warehouse');
+const foodTile = st.tiles.filter(function (t) {
+  return t !== factoryTile && t !== whTile && t !== mineTile && t.terrain !== 'sea' && !t.building && !t.road &&
+    Math.abs(t.x - factoryTile.x) + Math.abs(t.y - factoryTile.y) <= 4;
+})[0];
+G.applyTool(foodTile, 'clear');
+check('食品厂可建', G.applyTool(foodTile, 'food') === true && foodTile.building.kind === 'food');
 mineTile.deposit = { ores: { iron: 100, coal: 100 } };
 CM.sim.recompute(st);
 /* 无头局没有铺路通电，直接把三座建筑置为运营中，专测生产结算 */
 mineTile.building.active = true;
 factoryTile.building.active = true;
 whTile.building.active = true;
+foodTile.building.active = true;
 const stA = JSON.parse(JSON.stringify(st));
 const stB = JSON.parse(JSON.stringify(st));
 stB.tiles[whTile.y * stB.W + whTile.x].building.active = false;
@@ -146,7 +153,8 @@ CM.sim.production(stA);
 CM.sim.production(stB);
 check('同一矿井同时开采多种矿', stA.dailyMined.iron > 0 && stA.dailyMined.coal > 0, JSON.stringify(stA.dailyMined));
 check('炼钢厂产出钢材', stA.dailyMade.steel > 0, JSON.stringify(stA.dailyMade));
-check('食品厂/纺织厂造价维护与产出平衡', CM.IND.food.outputs.food === 0.8 && CM.IND.textile.outputs.textile === 0.8 && CM.IND.food.cost === 9000 && CM.IND.textile.cost === 10000 && CM.IND.food.upkeep === 140 && CM.IND.textile.upkeep === 160 && CM.IND.food.inputs && Object.keys(CM.IND.food.inputs).length === 0);
+check('食品厂外购粮食并产出食品', stA.dailyMade.food > 0 && stA.tradeCost > 0, JSON.stringify(stA.dailyMade) + ' cost=' + stA.tradeCost);
+check('食品厂/纺织厂造价维护与产出平衡', CM.IND.food.outputs.food === 0.8 && CM.IND.textile.outputs.textile === 0.8 && CM.IND.food.cost === 9000 && CM.IND.textile.cost === 10000 && CM.IND.food.upkeep === 140 && CM.IND.textile.upkeep === 160 && CM.IND.food.inputs.grain === 1 && CM.IND.textile.inputs.cotton === 1 && CM.GOODS.grain.buy === 80 && CM.GOODS.cotton.buy === 90);
 check('原料不足按市价外购并计入成本', stA.tradeCost > 0, 'cost=' + stA.tradeCost);
 check('外购成本高于有仓库（9 折）', stA.tradeCost < stB.tradeCost, stA.tradeCost + ' < ' + stB.tradeCost);
 check('贸易净额 = 收入 - 成本，月化为 ×30', stA.tradeNet === stA.tradeRevenue - stA.tradeCost && stA.tradeIncome === stA.tradeNet * 30);

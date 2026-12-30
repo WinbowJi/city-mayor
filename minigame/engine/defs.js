@@ -105,9 +105,9 @@ const { CM } = require('./cm.js');
     machinery: { key: 'machinery', name: '机械厂',   cost: 16000, upkeep: 340, jobs: 48, pol: 14, h: 24, color: '#9c9a8e', style: 'factory2',
                  inputs: { steel: 1.5 }, outputs: { machinery: 1 }, desc: '钢材 → 机械。' },
     food:      { key: 'food',      name: '食品厂',   cost: 9000,  upkeep: 140, jobs: 16, pol: 4,  h: 16, color: '#c8b89a', style: 'factory',
-                 inputs: {}, outputs: { food: 0.8 }, desc: '加工食品，需要供水。' },
+                 inputs: { grain: 1 }, outputs: { food: 0.8 }, desc: '粮食 → 食品，原料不足按市价外购，需要供水。' },
     textile:   { key: 'textile',   name: '纺织厂',   cost: 10000, upkeep: 160, jobs: 22, pol: 5,  h: 16, color: '#c2b6a0', style: 'factory',
-                 inputs: {}, outputs: { textile: 0.8 }, desc: '轻纺产品，需要供水。' },
+                 inputs: { cotton: 1 }, outputs: { textile: 0.8 }, desc: '棉花 → 纺织品，原料不足按市价外购，需要供水。' },
     chemical:  { key: 'chemical',  name: '化工厂',   cost: 11000, upkeep: 220, jobs: 30, pol: 24, h: 22, color: '#8f8f7c', style: 'factory2',
                  inputs: { oil: 1 }, outputs: { chemical: 1.4 }, desc: '石油 → 化工品，污染重，需要供水。' },
     warehouse: { key: 'warehouse', name: '物流仓库', cost: 3500,  upkeep: 70,  jobs: 24, pol: 3,  h: 14, color: '#b0a190', style: 'warehouse',
@@ -123,6 +123,8 @@ const { CM } = require('./cm.js');
     machinery:   { name: '机械',   price: 900,  buy: 1100 },
     food:        { name: '食品',   price: 130,  buy: 160 },
     textile:     { name: '纺织品', price: 150,  buy: 180 },
+    grain:       { name: '粮食',   price: 60,   buy: 80 },
+    cotton:      { name: '棉花',   price: 70,   buy: 90 },
     chemical:    { name: '化工品', price: 360,  buy: 440 }
   };
 
