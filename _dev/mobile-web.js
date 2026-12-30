@@ -108,6 +108,15 @@ function httpJson(url) {
     ];
     for (const sz of sizes) {
       await setViewport(sz.w, sz.h, sz.mobile);
+      await send('Page.navigate', { url: BASE });
+      await sleep(1000);
+      const startLay = await js(`(function(){
+        const c=document.querySelector('.start-card'); const b=c?c.getBoundingClientRect():null;
+        return { overflow: document.documentElement.scrollWidth<=innerWidth+1,
+          cardOk: !!b && b.left>=-1 && b.right<=innerWidth+1,
+          scrollable: (function(){ const s=document.querySelector('#startScreen'); return s.scrollHeight<=s.clientHeight+2 || getComputedStyle(s).overflowY==='auto' || getComputedStyle(s).overflowY==='scroll'; })() };
+      })()`);
+      check(sz.name + ' 开始界面不横向溢出且可纵向滚动', startLay.overflow && startLay.cardOk && startLay.scrollable, JSON.stringify(startLay));
       await send('Page.navigate', { url: BASE + '?start=manage&seed=20261115' });
       await sleep(1300);
       await js('CM.game.setSpeed(0)');
