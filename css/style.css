@@ -591,3 +591,14 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none
   .start-foot .ghost{min-height:40px}
   .seed-actions button{min-height:40px}
 }
+
+/* 抽屉内显式关闭按钮 */
+.drawer-close{display:none;position:fixed;z-index:55;top:calc(10px + env(safe-area-inset-top));height:34px;padding:0 12px;border-radius:2px;background:var(--paper);border:1px solid var(--line2);color:var(--ink);font-size:12px;box-shadow:2px 2px 0 rgba(7,24,29,.22)}
+body.tools-open .drawer-close{display:block;left:calc(min(310px,88vw) - 76px)}
+body.side-open .drawer-close{display:block;right:calc(min(340px,92vw) - 76px)}
+@media (max-width:900px){
+  body.tools-open #toolbar{padding-top:calc(52px + env(safe-area-inset-top))}
+}
+@media (max-width:1180px){
+  body.side-open #sidepanel{padding-top:calc(52px + env(safe-area-inset-top))}
+}

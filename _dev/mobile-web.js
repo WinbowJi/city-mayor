@@ -169,9 +169,17 @@ function httpJson(url) {
         const sideOpen = await js("(function(){const e=document.querySelector('#sidepanel');const cs=getComputedStyle(e);const b=e.getBoundingClientRect();return {vis:cs.display!=='none',l:b.left,r:b.right,w:b.width,open:document.body.classList.contains('side-open')};})()");
         check(sz.name + ' 面板抽屉可打开且在视口内', sideOpen.vis && sideOpen.open && sideOpen.l >= -1 && sideOpen.r <= sz.w + 1 && sideOpen.w <= sz.w, JSON.stringify(sideOpen));
         if (sz.name === 'phone-390') await shot('mobile-phone-side.png');
-        await js("document.querySelector('#drawerMask').click()");
-        await sleep(150);
-        check(sz.name + ' 点遮罩关闭面板抽屉', await js("!document.body.classList.contains('side-open') && getComputedStyle(document.querySelector('#sidepanel')).display==='none'"));
+        if (sz.name === 'phone-390') {
+          const dc = await js("(function(){const b=document.querySelector('#drawerClose');const cs=getComputedStyle(b);const r=b.getBoundingClientRect();return {vis:cs.display!=='none',w:r.width,h:r.height,l:r.left,r:r.right};})()");
+          check(sz.name + ' 抽屉显示关闭按钮', dc.vis && dc.w >= 40 && dc.h >= 30 && dc.l >= 0 && dc.r <= sz.w + 1, JSON.stringify(dc));
+          await js("document.querySelector('#drawerClose').click()");
+          await sleep(150);
+          check(sz.name + ' 点关闭按钮收起面板抽屉', await js("!document.body.classList.contains('side-open') && getComputedStyle(document.querySelector('#sidepanel')).display==='none' && getComputedStyle(document.querySelector('#drawerClose')).display==='none'"));
+        } else {
+          await js("document.querySelector('#drawerMask').click()");
+          await sleep(150);
+          check(sz.name + ' 点遮罩关闭面板抽屉', await js("!document.body.classList.contains('side-open') && getComputedStyle(document.querySelector('#sidepanel')).display==='none'"));
+        }
         if (sz.name === 'phone-390') {
           /* 手机端详情卡与菜单/账单弹窗也要落在视口内 */
           await js("(function(){const st=CM.game.state; const t=st.tiles[st.hall.y*st.W+st.hall.x]; CM.game.select(t);})()");
