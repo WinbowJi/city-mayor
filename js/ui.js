@@ -298,10 +298,12 @@
     }
     const mined = fmtFlows(s.dailyMined || {}, CM.ORE);
     const made = fmtFlows(s.dailyMade || {}, CM.GOODS);
+    const dayNet = (s.tradeRevenue || 0) - (s.tradeCost || 0);
     h += '<div class="card"><h3>产业与资源 <span class="tag">每日</span></h3>' +
       '<div class="row"><span>今日开采</span><b>' + (mined || '—') + '</b></div>' +
       '<div class="row"><span>今日加工</span><b>' + (made || '—') + '</b></div>' +
       '<div class="row"><span>外购原料</span><b class="down">' + CM.money(s.tradeCost || 0) + '</b></div>' +
+      '<div class="row"><span>今日贸易净额</span><b class="' + (dayNet >= 0 ? 'up' : 'down') + '">' + (dayNet >= 0 ? '+' : '') + CM.money(dayNet) + '</b></div>' +
       '<div class="row"><span>景观分 / 游客</span><b>' + Math.round(s.scenic || 0) + ' / ' + Math.round(s.tourVisitors || 0) + '</b></div>' +
       '</div>';
 
