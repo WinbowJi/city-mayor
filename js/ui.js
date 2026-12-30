@@ -170,6 +170,11 @@
     if (mask) mask.addEventListener('click', function () {
       document.body.classList.remove('tools-open', 'side-open');
     });
+    /* 跨断点旋转/调整窗口时收起不再适用的抽屉 */
+    window.addEventListener('resize', function () {
+      if (window.innerWidth > 900) document.body.classList.remove('tools-open');
+      if (window.innerWidth > 1180) document.body.classList.remove('side-open');
+    });
 
     U.syncBg(CM.game.getBgPref());
   };

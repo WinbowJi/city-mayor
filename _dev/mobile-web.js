@@ -192,6 +192,15 @@ function httpJson(url) {
           await shot('mobile-phone-bill.png');
           await js("document.querySelector('#billClose').click()");
           await sleep(150);
+          /* 跨断点旋转：工具抽屉打开时放大到平板宽度应自动收起，缩回手机后工具栏重新隐藏 */
+          await js("document.querySelector('#btnTools').click()");
+          await sleep(150);
+          await setViewport(1024, 768, true);
+          await sleep(250);
+          check(sz.name + ' 放大到平板宽度后自动收起工具抽屉', await js("!document.body.classList.contains('tools-open') && getComputedStyle(document.querySelector('#toolbar')).display!=='none'"));
+          await setViewport(390, 844, true);
+          await sleep(250);
+          check(sz.name + ' 缩回手机宽度后工具栏重新收起', await js("getComputedStyle(document.querySelector('#toolbar')).display==='none'"));
         }
       }
       if (sz.mode === 'tablet-land') {
