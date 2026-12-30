@@ -286,20 +286,43 @@ Ui.prototype.openSaves = function () {
 function drawOverview(ctx, w, pad, top, st, emp, sat) {
   const pw = 190;
   const x = w - pad - pw;
+  /* 与完整账单一致：收入/维护/贷款月供按当前状态实时测算 */
+  const tax = st.taxRate || 0.1;
+  const satN = st.satisfaction || 0;
+  const revRes = (st.pop || 0) * 90 * tax * (0.72 + 0.28 * satN / 100);
+  const revBiz = (st.jobs || 0) * 130 * tax;
+  const satF = Math.max(0, Math.min(1, (satN - 20) / 60));
+  const tourCap = st.tourCap || 0, scenic = st.scenic || 0;
+  const tourVisitors = (tourCap > 0 && scenic > 0)
+    ? Math.min(tourCap, Math.floor(scenic * 1.5 * (0.4 + 0.6 * satF))) : 0;
+  const tourIncome = tourVisitors * 12 * 30;
+  const tradeIncome = st.tradeIncome || 0;
+  const revenue = revRes + revBiz + tradeIncome + tourIncome;
+  let upkeep = 0;
+  (st.tiles || []).forEach(function (t) {
+    if (t.road) upkeep += CM.COST.roadUpkeep;
+    const b = t.building;
+    if (b && b.active && b.kind !== 'cityhall') {
+      const d = CM.bdef(b.kind);
+      if (d && d.upkeep) upkeep += d.upkeep;
+    }
+  });
+  const loanMonthly = Math.round(CM.sim.loanMonthly(st));
+  const net = revenue - upkeep - loanMonthly;
   const rows = [
     ['金库', CM.money(st.money), st.money < 0 ? COLORS.danger : COLORS.gold],
-    ['月收入', CM.money(st.revenue || 0), '#9fe6bc'],
-    ['月维护', CM.money(st.upkeep || 0), COLORS.text],
-    ['月净额', CM.money(st.net || 0), (st.net || 0) >= 0 ? '#9fe6bc' : COLORS.danger],
-    ['旅游收入', CM.money(st.tourismIncome || 0), '#9fe6bc'],
-    ['贸易月净', CM.money(st.tradeIncome || 0), (st.tradeIncome || 0) >= 0 ? '#9fe6bc' : COLORS.danger],
+    ['月收入', CM.money(revenue), '#9fe6bc'],
+    ['月维护', CM.money(upkeep), COLORS.text],
+    ['月净额', CM.money(net), net >= 0 ? '#9fe6bc' : COLORS.danger],
+    ['旅游收入', CM.money(tourIncome), '#9fe6bc'],
+    ['贸易月净', CM.money(tradeIncome), tradeIncome >= 0 ? '#9fe6bc' : COLORS.danger],
     ['今日贸易净额', CM.money((st.tradeRevenue || 0) - (st.tradeCost || 0)), ((st.tradeRevenue || 0) - (st.tradeCost || 0)) >= 0 ? '#9fe6bc' : COLORS.danger],
     ['人口', Math.round(st.pop || 0) + ' / ' + Math.round(st.capacity || 0), COLORS.text],
     ['岗位', Math.round(st.jobs || 0), COLORS.text],
     ['就业率', emp + '%', COLORS.text],
     ['满意度', String(sat), COLORS.text],
-    ['景观/游客', Math.round(st.scenic || 0) + ' / ' + Math.round(st.tourVisitors || 0), COLORS.text],
-    ['贷款月供', CM.money(st.loanMonthly || 0), (st.loanMonthly || 0) > 0 ? COLORS.danger : COLORS.muted],
+    ['景观/游客', Math.round(scenic) + ' / ' + tourVisitors, COLORS.text],
+    ['贷款月供', CM.money(loanMonthly), loanMonthly > 0 ? COLORS.danger : COLORS.muted],
     ['种子', String(st.seed != null ? st.seed : '—'), COLORS.muted]
   ];
   const ph = 32 + rows.length * 16;
