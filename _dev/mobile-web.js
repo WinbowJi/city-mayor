@@ -172,6 +172,25 @@ function httpJson(url) {
         await js("document.querySelector('#drawerMask').click()");
         await sleep(150);
         check(sz.name + ' 点遮罩关闭面板抽屉', await js("!document.body.classList.contains('side-open') && getComputedStyle(document.querySelector('#sidepanel')).display==='none'"));
+        if (sz.name === 'phone-390') {
+          /* 手机端详情卡与菜单/账单弹窗也要落在视口内 */
+          await js("(function(){const st=CM.game.state; const t=st.tiles[st.hall.y*st.W+st.hall.x]; CM.game.select(t);})()");
+          await sleep(150);
+          const ip = await js("(function(){const e=document.querySelector('#infoPanel'); const cs=getComputedStyle(e); const b=e.getBoundingClientRect(); return {vis:cs.display!=='none',l:b.left,r:b.right,t:b.top,b:b.bottom,w:b.width,h:b.height};})()");
+          check(sz.name + ' 地块详情卡完整落在视口内', ip.vis && ip.l >= -1 && ip.r <= sz.w + 1 && ip.t >= 0 && ip.b <= sz.h + 1, JSON.stringify(ip));
+          await js("document.querySelector('.ip-close').click()");
+          await js("document.querySelector('#btnMenu').click()");
+          await sleep(200);
+          const mm = await js("(function(){const e=document.querySelector('.modal'); const b=e.getBoundingClientRect(); return {l:b.left,r:b.right,t:b.top,b:b.bottom,sw:e.scrollWidth,cw:e.clientWidth};})()");
+          check(sz.name + ' 菜单弹窗不横向溢出且在视口内', mm.l >= -1 && mm.r <= sz.w + 1 && mm.t >= -1 && mm.b <= sz.h + 1 && mm.sw <= mm.cw + 1, JSON.stringify(mm));
+          await js("document.querySelector('#mBill').click()");
+          await sleep(200);
+          const bm = await js("(function(){const e=document.querySelector('.modal'); const b=e.getBoundingClientRect(); return {l:b.left,r:b.right,t:b.top,b:b.bottom,sw:e.scrollWidth,cw:e.clientWidth};})()");
+          check(sz.name + ' 完整账单弹窗不横向溢出且在视口内', bm.l >= -1 && bm.r <= sz.w + 1 && bm.t >= -1 && bm.b <= sz.h + 1 && bm.sw <= bm.cw + 1, JSON.stringify(bm));
+          await shot('mobile-phone-bill.png');
+          await js("document.querySelector('#billClose').click()");
+          await sleep(150);
+        }
       }
       if (sz.mode === 'tablet-land') {
         await js("document.querySelector('#btnSide').click()");
