@@ -580,3 +580,14 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none
   .setup-label{min-width:0}
   .start-foot button.primary{width:100%}
 }
+
+/* 手机端关键触控目标加大（详情卡关闭、弹窗按钮、开始界面操作） */
+@media (max-width:900px){
+  #infoPanel .ip-close{width:34px;height:34px;margin:-6px -6px 0 auto;display:grid;place-items:center;font-size:18px}
+  .ip-actions button{min-height:40px}
+  .mbtn{padding:14px 14px}
+  .world-act{min-height:32px;padding:0 12px}
+  .start-foot button.primary{min-height:40px}
+  .start-foot .ghost{min-height:40px}
+  .seed-actions button{min-height:40px}
+}

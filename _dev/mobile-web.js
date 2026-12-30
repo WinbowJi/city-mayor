@@ -178,6 +178,8 @@ function httpJson(url) {
           await sleep(150);
           const ip = await js("(function(){const e=document.querySelector('#infoPanel'); const cs=getComputedStyle(e); const b=e.getBoundingClientRect(); return {vis:cs.display!=='none',l:b.left,r:b.right,t:b.top,b:b.bottom,w:b.width,h:b.height};})()");
           check(sz.name + ' 地块详情卡完整落在视口内', ip.vis && ip.l >= -1 && ip.r <= sz.w + 1 && ip.t >= 0 && ip.b <= sz.h + 1, JSON.stringify(ip));
+          const closeSize = await js("(function(){const b=document.querySelector('#infoPanel .ip-close').getBoundingClientRect();return {w:b.width,h:b.height};})()");
+          check(sz.name + ' 详情卡关闭按钮触控尺寸足够', closeSize.w >= 30 && closeSize.h >= 30, JSON.stringify(closeSize));
           await js("document.querySelector('.ip-close').click()");
           await js("document.querySelector('#btnMenu').click()");
           await sleep(200);
