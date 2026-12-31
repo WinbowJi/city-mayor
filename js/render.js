@@ -23,6 +23,7 @@
     terrainDirty: true,
     time: 0,
     night: 0,
+    immersive: false,
     clouds: [],
     ui: { left: 258, right: 252, top: 60 }
   };
@@ -1102,7 +1103,11 @@
     const hasWin = typeof window !== 'undefined' && window.matchMedia;
     const narrow = hasWin ? window.matchMedia('(max-width: 900px)').matches : (w < 900);
     const mid = hasWin ? window.matchMedia('(max-width: 1180px)').matches : (w < 1180);
-    if (narrow) {
+    if (R.immersive) {
+      R.ui.left = 12;
+      R.ui.right = 12;
+      R.ui.top = 12;
+    } else if (narrow) {
       const bar = CM.$('#topbar');
       R.ui.left = 12;
       R.ui.right = 12;
@@ -1585,9 +1590,11 @@
     }
     mark('terrainImage');
 
-    /* 数据图层（地形之上、建筑之下） */
-    drawTourismZones(c, state);
-    drawOverlay(c, state);
+    /* 数据图层（地形之上、建筑之下）；沉浸模式隐藏地块颜色与旅游区着色 */
+    if (!R.immersive) {
+      drawTourismZones(c, state);
+      drawOverlay(c, state);
+    }
     mark('overlay');
 
     /* 海面波纹 */
@@ -1633,8 +1640,8 @@
     drawSeaExtras(c, state, l.daylight);
     mark('seaExtras');
 
-    /* 选中/悬停：在地面上，被建筑遮住 */
-    drawGroundMarks(c, state);
+    /* 选中/悬停：在地面上，被建筑遮住；沉浸模式不画 */
+    if (!R.immersive) drawGroundMarks(c, state);
     mark('groundMarks');
 
     /* 路灯 / 小车 / 行人 */

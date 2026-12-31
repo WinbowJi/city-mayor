@@ -608,3 +608,21 @@ body.side-open .drawer-close{display:block;right:calc(min(340px,92vw) - 76px)}
 .menu-links{margin-top:14px;padding-top:12px}
 .start-links a,.menu-links a{color:var(--gold-dim);text-decoration:none;border-bottom:1px dashed var(--line2);padding-bottom:1px}
 .start-links a:hover,.menu-links a:hover{border-bottom-color:var(--brass);color:var(--ink)}
+
+/* 沉浸模式：只留城市画面，隐藏顶栏、工具栏、面板、地块颜色与提示 */
+.exit-immersive{
+  display:none;position:fixed;z-index:58;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));
+  height:34px;padding:0 12px;border-radius:2px;background:rgba(232,226,209,.82);border:1px solid var(--line2);
+  color:var(--ink);font-size:12px;box-shadow:2px 2px 0 rgba(7,24,29,.22);opacity:.5;transition:opacity .2s;
+}
+.exit-immersive:hover{opacity:1}
+body.immersive .exit-immersive{display:block}
+body.immersive #topbar,
+body.immersive #toolbar,
+body.immersive #sidepanel,
+body.immersive #infoPanel,
+body.immersive #layerbar,
+body.immersive #toasts,
+body.immersive #drawerMask,
+body.immersive #drawerClose,
+body.immersive .legend{display:none !important}

@@ -179,6 +179,23 @@ function httpJson(url) {
     await js("document.querySelector('#billClose').click()");
     await sleep(150);
 
+    await js("document.querySelector('#btnMenu').click()");
+    await sleep(150);
+    await js("document.querySelector('#mImmersive').click()");
+    await sleep(250);
+    check('沉浸模式隐藏顶栏/工具栏/面板/图层条',
+      await js("document.body.classList.contains('immersive') && CM.renderer.immersive === true && getComputedStyle(document.querySelector('#topbar')).display === 'none' && getComputedStyle(document.querySelector('#toolbar')).display === 'none' && getComputedStyle(document.querySelector('#sidepanel')).display === 'none' && getComputedStyle(document.querySelector('#layerbar')).display === 'none'"));
+    await shot('new-immersive.png');
+    await js("document.querySelector('#btnExitImmersive').click()");
+    await sleep(200);
+    check('点退出沉浸恢复界面', await js("!document.body.classList.contains('immersive') && CM.renderer.immersive === false && getComputedStyle(document.querySelector('#topbar')).display !== 'none'"));
+    await js("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'i', bubbles: true }))");
+    await sleep(150);
+    check('快捷键 I 进入沉浸模式', await js("document.body.classList.contains('immersive') === true"));
+    await js("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))");
+    await sleep(150);
+    check('Esc 退出沉浸模式', await js("document.body.classList.contains('immersive') === false"));
+
     check('全程无 console/异常', errors.length === 0, errors.join(' | '));
     const failed = checks.filter(c => !c.ok);
     console.log(JSON.stringify({ checks, errors }, null, 2));

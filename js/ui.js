@@ -174,6 +174,8 @@
     if (drawerClose) drawerClose.addEventListener('click', function () {
       document.body.classList.remove('tools-open', 'side-open');
     });
+    const exitImm = CM.$('#btnExitImmersive');
+    if (exitImm) exitImm.addEventListener('click', function () { U.setImmersive(false); });
     /* 跨断点旋转/调整窗口时收起不再适用的抽屉 */
     window.addEventListener('resize', function () {
       if (window.innerWidth > 900) document.body.classList.remove('tools-open');
@@ -181,6 +183,18 @@
     });
 
     U.syncBg(CM.game.getBgPref());
+  };
+
+  /* 沉浸模式：只留城市画面；网页端用 body.immersive 隐藏 DOM，渲染器跳过地块颜色/选中标记 */
+  U.immersive = function () { return document.body.classList.contains('immersive'); };
+  U.setImmersive = function (on) {
+    on = !!on;
+    document.body.classList.toggle('immersive', on);
+    if (on) document.body.classList.remove('tools-open', 'side-open');
+    if (CM.renderer) {
+      CM.renderer.immersive = on;
+      if (CM.renderer.resize) CM.renderer.resize();
+    }
   };
 
   U.setTool = function (key) {
@@ -987,6 +1001,7 @@
       '<button class="mbtn" id="mBg"><b>后台运行：<span id="mBgState">' + (CM.game.getBgPref() ? '开' : '关') + '</span></b><span>开启后浏览器最小化或切换标签，城市仍按真实时间继续发展</span></button>' +
       '<button class="mbtn" id="mHelp"><b>玩法说明</b><span>核心机制与数值含义</span></button>' +
       '<button class="mbtn" id="mBill"><b>完整账单</b><span>查看本月收入、支出与今日产业明细</span></button>' +
+      '<button class="mbtn" id="mImmersive"><b>沉浸模式</b><span>隐藏顶栏、工具栏、面板与地块颜色，只留下城市画面（按 I 或 Esc 退出）</span></button>' +
       (state.seed != null ? '<button class="mbtn" id="mSeedCopy"><b>复制地图种子</b><span>种子 ' + CM.esc(String(state.seed)) + ' · 发给朋友可生成同一座岛</span></button>' +
         '<button class="mbtn" id="mShareLink"><b>复制开图链接</b><span>粘贴到浏览器即可用同一张地图开新局</span></button>' : '') +
       '<button class="mbtn" id="mExport"><b>导出当前城市</b><span>下载当前世界为 .json 文件</span></button>' +
@@ -1003,6 +1018,11 @@
     });
     CM.$('#mHelp', U.els.modalRoot).addEventListener('click', function () { U.showHelp(state); });
     CM.$('#mBill', U.els.modalRoot).addEventListener('click', function () { U.showBill(state); });
+    CM.$('#mImmersive', U.els.modalRoot).addEventListener('click', function () {
+      U.closeModal();
+      state.paused = false;
+      U.setImmersive(true);
+    });
     const seedCopy = CM.$('#mSeedCopy', U.els.modalRoot);
     if (seedCopy) seedCopy.addEventListener('click', function () { U.copyText(String(state.seed), '种子'); });
     const shareLink = CM.$('#mShareLink', U.els.modalRoot);
@@ -1025,7 +1045,7 @@
       '<p><b>2.5 矿井与工业。</b>任意开荒陆地都能盲建「矿井」，地下矿藏有石矿、铁矿、煤矿、石油、金矿、铜矿与地下水，<b>每座矿井下七种矿脉各自独立随机出现（1～7 种不等，可能七种全有），建好才知道挖到什么，储量永远未知</b>，全部挖完才枯竭；含地下水的矿井可当供水源。工厂每日把库存原料加工成货物，原料不足按市价外购（物流仓库 4 格内打 9 折），成品当日按市价卖出。</p>' +
       '<p><b>2.6 旅游区。</b>用「旅游区」工具免费划出地块，再在旅游区内自建观景台、海滨浴场、民宿、度假酒店、灯塔（部分需要临海）。旅游区地块与旅游建筑累计景观分和接待容量，游客带来旅游收入。</p>' +
       '<p><b>3. 配套要跟上。</b>道路必须连到市政厅；建筑挨着没连通的路、或缺水缺电，都会停摆。水电、治安、消防、教育、医疗、文化、绿地、环卫都有覆盖半径，<b>而且会顺着连通道路继续送到更远的街区</b>——沿街地块和道路两侧都算覆盖到，路网越完善服务越容易铺开。美术馆、体育场提供文化服务，能额外提升满意度。</p>' +
-      '<p><b>4. 时间按天走。</b>1× 速度下 5 分钟一个游戏日，有昼夜变化；可以随时暂停，或加速到 2×～128×，也能输入自定义倍率。</p>' +
+      '<p><b>4. 时间按天走。</b>1× 速度下 5 分钟一个游戏日，有昼夜变化；可以随时暂停，或加速到 2×～128×，也能输入自定义倍率。菜单里的「沉浸模式」（快捷键 I）会隐藏全部界面与地块颜色，只留城市画面，按 Esc 或右上角按钮退出。</p>' +
       '<p><b>5. 钱来自税收与贸易。</b>住宅提供人口、商业和工业提供岗位；月收入＝人口税＋岗位税＋贸易净额＋旅游收入，维护费与贷款月供每月扣。经营模式可在财政面板申请市政贷款/债券（每 60 天刷新随机报价，最多 3 笔），点「查看完整账单」可看收入、支出与今日产业逐项明细；金库为负算违约并扣满意度；金库为负时不能继续动工。</p>' +
       '<p><b>6. 沙盒模式</b>资金无限，适合试验布局、看城市长大。</p>' +
       '<p style="font-size:11.5px"><a href="https://game.telson.dev/my-city/guide/" target="_blank" rel="noopener">查看完整图文玩法指南 ↗</a></p>' +

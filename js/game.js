@@ -553,7 +553,11 @@
     window.addEventListener('touchcancel', touchEnd);
 
     window.addEventListener('keydown', function (e) {
-      /* Esc 关弹窗优先级最高：开始界面（尚无对局）也要能关，因此放在 st 判空之前 */
+      /* Esc 关弹窗 / 退出沉浸模式优先级最高：开始界面（尚无对局）也要能关，因此放在 st 判空之前 */
+      if (e.key === 'Escape' && CM.ui.immersive && CM.ui.immersive()) {
+        CM.ui.setImmersive(false);
+        return;
+      }
       if (e.key === 'Escape' && CM.ui.modalOpen) {
         CM.ui.closeModal();
         return;
@@ -581,6 +585,7 @@
       /* 弹窗打开时屏蔽数字变速、镜头平移与切工具，避免遮挡下误改底层游戏状态
          （Esc 关弹窗在监听器最前面处理，空格的弹窗语义在上方处理） */
       if (CM.ui.modalOpen) return;
+      if (k === 'i' && CM.ui.setImmersive) { CM.ui.setImmersive(!CM.ui.immersive()); return; }
       if (e.key === '0') G.setSpeed(0);
       if (e.key === '1') G.setSpeed(1);
       if (e.key === '2') G.setSpeed(2);
