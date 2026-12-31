@@ -580,7 +580,7 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ui.drawerOpen = true;
   ui.drawHud(makeCtx(), 375, 667, stub2, null, { speed: function () { }, tool: function () { }, saves: function () { } });
   ok('更多抽屉画出矿井/旅游区/工厂/贷款入口',
-    ['dr-mine', 'dr-tzone', 'dr-hotel', 'dr-steel', 'dr-loan', 'dr-bill'].every(function (id) { return !!btn(id); }),
+    ['dr-mine', 'dr-tzone', 'dr-farm', 'dr-hotel', 'dr-steel', 'dr-loan', 'dr-bill'].every(function (id) { return !!btn(id); }),
     ui.btns.map(function (b) { return b.id; }).join(','));
   ui.drawerOpen = false;
   ui.loansOpen = true;

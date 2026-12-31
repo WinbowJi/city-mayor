@@ -755,7 +755,7 @@ Ui.prototype.drawDrawer = function (ctx, w, h, topPad, safeBottom, actions) {
   ctx.fillText('更多工具', px + 12, py + 20);
   this.add('dr-close', px + pw - 34, py + 6, 26, 26, '×', () => { this.drawerOpen = false; }, { fontSize: 15 });
   const items = [
-    ['mine', '矿井'], ['tzone', '旅游区'], ['lookout', '观景台'],
+    ['mine', '矿井'], ['tzone', '旅游区'], ['farm', '农场'], ['lookout', '观景台'],
     ['beach', '浴场'], ['homestay', '民宿'], ['hotel', '酒店'],
     ['lighthouse', '灯塔'], ['steel', '炼钢厂'], ['copper', '炼铜厂'],
     ['refinery', '炼油厂'], ['materials', '建材厂'], ['machinery', '机械厂'],

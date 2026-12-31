@@ -103,6 +103,8 @@
                  inputs: { stone: 2 }, outputs: { materials: 1.8 }, desc: '石矿 → 建材。' },
     machinery: { key: 'machinery', name: '机械厂',   cost: 16000, upkeep: 340, jobs: 48, pol: 14, h: 24, color: '#9c9a8e', style: 'factory2',
                  inputs: { steel: 1.5 }, outputs: { machinery: 1 }, desc: '钢材 → 机械。' },
+    farm:      { key: 'farm',      name: '农场',     cost: 7000,  upkeep: 120, jobs: 14, pol: 2,  h: 12, color: '#9fb35a', style: 'farm',
+                 inputs: {}, outputs: { grain: 1, cotton: 1 }, desc: '种粮食和棉花，供食品厂与纺织厂做原料；需要供水。' },
     food:      { key: 'food',      name: '食品厂',   cost: 9000,  upkeep: 140, jobs: 16, pol: 4,  h: 16, color: '#c8b89a', style: 'factory',
                  inputs: { grain: 1 }, outputs: { food: 0.8 }, desc: '粮食 → 食品，原料不足按市价外购，需要供水。' },
     textile:   { key: 'textile',   name: '纺织厂',   cost: 10000, upkeep: 160, jobs: 22, pol: 5,  h: 16, color: '#c2b6a0', style: 'factory',
@@ -129,6 +131,7 @@
 
   CM.IND_GROUPS = [
     { name: '冶炼与重工', items: ['steel', 'copper', 'refinery', 'materials', 'machinery'] },
+    { name: '农业与原料', items: ['farm'] },
     { name: '轻工制造', items: ['food', 'textile', 'chemical'] },
     { name: '物流', items: ['warehouse'] }
   ];

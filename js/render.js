@@ -252,6 +252,25 @@
         break;
       }
       /* ---------- 物流仓库 ---------- */
+      /* ---------- 农场：田垄 + 小谷仓 ---------- */
+      case 'farm': {
+        const hw = 24, hd = 12;
+        fillDiamond(c, cx, cy, hw, hd, dim ? '#6f7a4f' : '#8fae58');
+        c.strokeStyle = dim ? 'rgba(50,60,40,.45)' : 'rgba(58,88,38,.55)';
+        c.lineWidth = 1.4;
+        for (let k = -2; k <= 2; k++) {
+          c.beginPath();
+          c.moveTo(cx - 16 + k * 6, cy + 6 + k * 3);
+          c.lineTo(cx + 6 + k * 6, cy - 4 + k * 3);
+          c.stroke();
+        }
+        const bx = cx - 7, by = cy - 7;
+        shadow(c, bx, by, 9, 4.5, 8, 3, 0.16);
+        isoBox(c, bx, by, 8, 4, 8, '#cfa86f', '#a67f4c', '#bb915a');
+        poly(c, [[bx - 8, by - 8], [bx, by - 4], [bx, by - 9], [bx - 8, by - 11]], '#8f5a3c');
+        poly(c, [[bx, by - 4], [bx + 8, by - 8], [bx + 8, by - 11], [bx, by - 9]], '#7a4a30');
+        break;
+      }
       case 'warehouse': {
         const hw = 24, hd = 12, h = 9;
         shadow(c, cx, cy, hw, hd, 11, 5, 0.17);
@@ -1039,8 +1058,9 @@
     const side = CM.$('#sidepanel');
     const rightVisible = side && getComputedStyle(side).display !== 'none';
     /* 手机/平板：工具栏与侧栏改为抽屉，不再为固定面板预留画布边距；顶栏在窄屏为两行 */
-    const narrow = window.matchMedia('(max-width: 900px)').matches;
-    const mid = window.matchMedia('(max-width: 1180px)').matches;
+    const hasWin = typeof window !== 'undefined' && window.matchMedia;
+    const narrow = hasWin ? window.matchMedia('(max-width: 900px)').matches : (w < 900);
+    const mid = hasWin ? window.matchMedia('(max-width: 1180px)').matches : (w < 1180);
     if (narrow) {
       const bar = CM.$('#topbar');
       R.ui.left = 12;

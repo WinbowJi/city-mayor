@@ -95,7 +95,8 @@ const { CM } = require('./cm.js');
     CM.ui.refresh(st);
 
     CM.ui.toast('第 1 天 · ' + (mode === 'sandbox' ? '沙盒模式，资金无限' : '经营模式，启动资金 ' + CM.money(st.money)), '');
-    CM.ui.toast('左栏开荒修路，右键取消工具，空格暂停。', '');
+    const narrow = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 900px)').matches;
+    CM.ui.toast(narrow ? '点「工具」开荒修路，点「面板」看城市概况；单指拖动平移，双指缩放。' : '左栏开荒修路，右键取消工具，空格暂停。', '');
   };
 
   /* ---------- 工具 ---------- */
@@ -463,6 +464,94 @@ const { CM } = require('./cm.js');
       e.preventDefault();
       CM.renderer.zoomBy(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY);
     }, { passive: false });
+
+    /* ---------- 触屏：单指拖刷/平移，双指捏合缩放 + 平移 ---------- */
+    let touchG = null;
+    function tDist(a, b) {
+      const dx = a.clientX - b.clientX, dy = a.clientY - b.clientY;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+    function tMid(a, b) { return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; }
+    cv.addEventListener('touchstart', function (e) {
+      if (!G.state || CM.ui.modalOpen) return;
+      const st = G.state;
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        const a = e.touches[0], b = e.touches[1], mid = tMid(a, b);
+        const z = CM.renderer.cam.zoom;
+        touchG = { dist: tDist(a, b) || 1, zoom: z,
+          wx: (mid.x - CM.renderer.cam.x) / z, wy: (mid.y - CM.renderer.cam.y) / z };
+        G.drag = null;
+        return;
+      }
+      if (e.touches.length !== 1 || touchG) return;
+      e.preventDefault();
+      const p = e.touches[0];
+      const t = CM.renderer.pick(p.clientX, p.clientY);
+      st.hover = t;
+      if (st.tool === 'select') {
+        G.drag = { tool: 'select', x: p.clientX, y: p.clientY, camx: CM.renderer.cam.x, camy: CM.renderer.cam.y, moved: false, tile: t };
+        return;
+      }
+      if (PAINT_TOOLS[st.tool]) {
+        G.drag = { tool: st.tool, last: null, moved: false };
+        if (applyTool(t, st.tool)) G.drag.last = t;
+        else G.drag.blocked = true;
+        return;
+      }
+      applyTool(t, st.tool);
+    }, { passive: false });
+
+    window.addEventListener('touchmove', function (e) {
+      const st = G.state;
+      if (!st) return;
+      if (e.touches.length === 2 && touchG) {
+        e.preventDefault();
+        const a = e.touches[0], b = e.touches[1], mid = tMid(a, b);
+        const nz = CM.clamp(touchG.zoom * (tDist(a, b) / touchG.dist), 0.3, 2.6);
+        CM.renderer.cam.zoom = nz;
+        CM.renderer.cam.x = mid.x - touchG.wx * nz;
+        CM.renderer.cam.y = mid.y - touchG.wy * nz;
+        CM.renderer.clampCam();
+        return;
+      }
+      if (e.touches.length !== 1 || !G.drag || touchG) return;
+      e.preventDefault();
+      const p = e.touches[0];
+      const t = CM.renderer.pick(p.clientX, p.clientY);
+      if (t !== st.hover) st.hover = t;
+      if (G.drag.tool === 'select') {
+        const dx = p.clientX - G.drag.x, dy = p.clientY - G.drag.y;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) G.drag.moved = true;
+        if (G.drag.moved) {
+          CM.renderer.cam.x = G.drag.camx + dx;
+          CM.renderer.cam.y = G.drag.camy + dy;
+          CM.renderer.clampCam();
+        }
+        return;
+      }
+      if (PAINT_TOOLS[G.drag.tool] && !G.drag.blocked) {
+        G.drag.moved = true;
+        if (!t || !G.drag.last || G.drag.last === t) return;
+        lineTiles(G.drag.last, t, function (tt) {
+          if (tt && applyTool(tt, G.drag.tool)) G.drag.last = tt;
+        });
+        G.drag.last = t;
+      }
+    }, { passive: false });
+
+    function touchEnd(e) {
+      if (touchG) {
+        if (!e.touches || e.touches.length < 2) touchG = null;
+        return;
+      }
+      if (!G.drag) return;
+      if (e.touches && e.touches.length > 0) return;
+      if (G.drag.tool === 'select' && !G.drag.moved && G.state) G.select(G.state.hover);
+      G.drag = null;
+    }
+    window.addEventListener('touchend', touchEnd);
+    window.addEventListener('touchcancel', touchEnd);
 
     window.addEventListener('keydown', function (e) {
       /* Esc 关弹窗优先级最高：开始界面（尚无对局）也要能关，因此放在 st 判空之前 */

@@ -94,7 +94,7 @@
     CM.ui.refresh(st);
 
     CM.ui.toast('第 1 天 · ' + (mode === 'sandbox' ? '沙盒模式，资金无限' : '经营模式，启动资金 ' + CM.money(st.money)), '');
-    const narrow = window.matchMedia && window.matchMedia('(max-width: 900px)').matches;
+    const narrow = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 900px)').matches;
     CM.ui.toast(narrow ? '点「工具」开荒修路，点「面板」看城市概况；单指拖动平移，双指缩放。' : '左栏开荒修路，右键取消工具，空格暂停。', '');
   };
 

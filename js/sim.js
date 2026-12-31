@@ -293,26 +293,31 @@
       }
     }
 
-    /* 2) 工厂加工：先扣当日库存原料，缺的按市价外购（物流仓库 4 格内 9 折） */
-    for (i = 0; i < st.tiles.length; i++) {
-      t = st.tiles[i];
-      b = t.building;
-      if (!b || !b.active || !CM.IND[b.kind]) continue;
-      const d = CM.IND[b.kind];
-      const disc = discount(t);
-      for (const k in d.inputs) {
-        const need = d.inputs[k];
-        const have = Math.min(stock[k] || 0, need);
-        if (have > 0) stock[k] -= have;
-        const short = need - have;
-        if (short > 0) {
-          const od = CM.ORE[k] || CM.GOODS[k];
-          if (od) daily.cost += short * (od.buy || od.price) * disc;
+    /* 2) 工厂加工：先跑无原料工厂（农场等），再跑消耗原料的工厂，保证本地原料当天可用；
+     *    原料先扣当日库存，缺的按市价外购（物流仓库 4 格内 9 折） */
+    for (let pass = 0; pass < 2; pass++) {
+      for (i = 0; i < st.tiles.length; i++) {
+        t = st.tiles[i];
+        b = t.building;
+        if (!b || !b.active || !CM.IND[b.kind]) continue;
+        const d = CM.IND[b.kind];
+        const hasInput = Object.keys(d.inputs).length > 0;
+        if ((pass === 0) === hasInput) continue;
+        const disc = discount(t);
+        for (const k in d.inputs) {
+          const need = d.inputs[k];
+          const have = Math.min(stock[k] || 0, need);
+          if (have > 0) stock[k] -= have;
+          const short = need - have;
+          if (short > 0) {
+            const od = CM.ORE[k] || CM.GOODS[k];
+            if (od) daily.cost += short * (od.buy || od.price) * disc;
+          }
         }
-      }
-      for (const k in d.outputs) {
-        stock[k] = (stock[k] || 0) + d.outputs[k];
-        daily.made[k] = (daily.made[k] || 0) + d.outputs[k];
+        for (const k in d.outputs) {
+          stock[k] = (stock[k] || 0) + d.outputs[k];
+          daily.made[k] = (daily.made[k] || 0) + d.outputs[k];
+        }
       }
     }
 
