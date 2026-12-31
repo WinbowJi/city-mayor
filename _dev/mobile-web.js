@@ -135,6 +135,20 @@ function httpJson(url) {
       })()`);
       check(sz.name + ' 页面无横向溢出', lay.overflow && lay.topbarOverflow, JSON.stringify({ overflow: lay.overflow, topbarOverflow: lay.topbarOverflow }));
       check(sz.name + ' 层级条完整落在视口内', lay.layerOk, JSON.stringify(lay.layer));
+      if (sz.name === 'phone-390') {
+        const fs0 = await js("({v: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs')), mode: document.documentElement.getAttribute('data-fs-mode'), chip: parseFloat(getComputedStyle(document.querySelector('.chip .v')).fontSize)})");
+        check(sz.name + ' 自动字体缩放对手机生效', fs0.mode === 'auto' && fs0.v >= 0.84 && fs0.v <= 0.9 && fs0.chip < 13.5, JSON.stringify(fs0));
+        await js("document.querySelector('#btnMenu').click()");
+        await sleep(150);
+        await js("document.querySelector('.fs-opt[data-fs-mode=\"large\"]').click()");
+        await sleep(150);
+        const fs1 = await js("({v: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs')), mode: document.documentElement.getAttribute('data-fs-mode'), chip: parseFloat(getComputedStyle(document.querySelector('.chip .v')).fontSize), saved: localStorage.getItem('cm_font_mode')})");
+        check(sz.name + ' 菜单可手动切换字体大小并保存', fs1.mode === 'large' && Math.abs(fs1.v - 1.15) < 0.01 && fs1.chip > fs0.chip && fs1.saved === 'large', JSON.stringify(fs1));
+        await js("document.querySelector('.fs-opt[data-fs-mode=\"auto\"]').click()");
+        await sleep(120);
+        await js("CM.ui.closeModal()");
+        await sleep(100);
+      }
       if (sz.mode === 'desktop') {
         check(sz.name + ' 桌面显示左工具栏与右侧栏', lay.toolbar && lay.side && !lay.btnTools && !lay.btnSide);
       } else if (sz.mode === 'tablet-land') {

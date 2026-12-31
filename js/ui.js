@@ -176,6 +176,10 @@
     });
     const exitImm = CM.$('#btnExitImmersive');
     if (exitImm) exitImm.addEventListener('click', function () { U.setImmersive(false); });
+    U.applyFontScale();
+    window.addEventListener('resize', function () {
+      if (U.fontMode() === 'auto') U.applyFontScale();
+    });
     /* 跨断点旋转/调整窗口时收起不再适用的抽屉 */
     window.addEventListener('resize', function () {
       if (window.innerWidth > 900) document.body.classList.remove('tools-open');
@@ -183,6 +187,34 @@
     });
 
     U.syncBg(CM.game.getBgPref());
+  };
+
+  /* 字体大小：自动按屏幕宽度缩放，也可在菜单里手动选择档位（localStorage 持久化） */
+  const FS_KEY = 'cm_font_mode';
+  const FS_MODES = { small: 0.85, normal: 1, large: 1.15, xlarge: 1.3 };
+  U.fontMode = function () {
+    let m = 'auto';
+    try { m = localStorage.getItem(FS_KEY) || 'auto'; } catch (e) { }
+    return (m === 'auto' || FS_MODES[m] != null) ? m : 'auto';
+  };
+  U.fontScale = function () {
+    const mode = U.fontMode();
+    if (mode !== 'auto') return FS_MODES[mode];
+    const w = (typeof window !== 'undefined' && window.innerWidth) ? window.innerWidth : 1200;
+    return Math.max(0.84, Math.min(1, 0.84 + (w - 320) / 880 * 0.16));
+  };
+  U.applyFontScale = function () {
+    if (typeof document === 'undefined') return;
+    const scale = U.fontScale();
+    document.documentElement.style.setProperty('--fs', scale.toFixed(3));
+    document.documentElement.setAttribute('data-fs-mode', U.fontMode());
+  };
+  U.setFontMode = function (mode) {
+    if (mode !== 'auto' && FS_MODES[mode] == null) mode = 'auto';
+    try { localStorage.setItem(FS_KEY, mode); } catch (e) { }
+    U.applyFontScale();
+    const label = { auto: '自动', small: '偏小', normal: '标准', large: '偏大', xlarge: '特大' }[mode];
+    U.toast('字体大小：' + label + '（' + Math.round(U.fontScale() * 100) + '%）', 'good');
   };
 
   /* 沉浸模式：只留城市画面；网页端用 body.immersive 隐藏 DOM，渲染器跳过地块颜色/选中标记 */
@@ -292,7 +324,7 @@
       for (let i = 0; i < CM.TUTORIAL.length; i++) dots += '<i class="' + (i <= state.tut.step ? 'on' : '') + '"></i>';
       h += '<div class="card tut">' +
         '<h3>开局引导 <span class="tag">' + (state.tut.step + 1) + '/' + CM.TUTORIAL.length + '</span>' +
-        '<button id="tutClose" style="margin-left:auto;color:var(--ink-3);font-size:11px">跳过</button></h3>' +
+        '<button id="tutClose" style="margin-left:auto;color:var(--ink-3);font-size:calc(11px * var(--fs,1))">跳过</button></h3>' +
         '<div class="step">' + step.text + '</div>' +
         '<div class="dots">' + dots + '</div></div>';
     }
@@ -325,8 +357,8 @@
       '<div class="row" style="border-top:1px solid var(--line);margin-top:4px;padding-top:6px"><span>月净额</span><b class="' + ((s.net || 0) >= 0 ? 'up' : 'down') + '">' + ((s.net || 0) >= 0 ? '+' : '') + CM.money(s.net || 0) + '</b></div>' +
       '<div class="row"><span>金库</span><b class="' + (s.money < 0 ? 'down' : '') + '">' + CM.money(s.money) + '</b></div>' +
       (debt > 0 ? '<div class="row"><span>贷款余额</span><b class="down">' + CM.money(debt) + '</b></div>' : '') +
-      (s.mode !== 'sandbox' ? '<button id="btnLoan" class="btn btn--ghost" style="width:100%;margin-top:10px;padding:8px 10px;font-size:12.5px;justify-content:center">贷款 / 市政债券</button>' : '') +
-      '<button id="btnBill" class="btn btn--ghost" style="width:100%;margin-top:8px;padding:8px 10px;font-size:12.5px;justify-content:center">查看完整账单</button>' +
+      (s.mode !== 'sandbox' ? '<button id="btnLoan" class="btn btn--ghost" style="width:100%;margin-top:10px;padding:8px 10px;font-size:calc(12.5px * var(--fs,1));justify-content:center">贷款 / 市政债券</button>' : '') +
+      '<button id="btnBill" class="btn btn--ghost" style="width:100%;margin-top:8px;padding:8px 10px;font-size:calc(12.5px * var(--fs,1));justify-content:center">查看完整账单</button>' +
       '</div>';
 
     function fmtFlows(obj, dict) {
@@ -611,12 +643,12 @@
       ' · 第 ' + c.year + ' 年 ' + c.month + ' 月 ' + c.day + ' 日 · 人口 ' + Math.round(st.pop || 0);
     const defaultName = (st.mode === 'sandbox' ? '沙盒' : '经营') + ' · 导入 · 第 ' + c.year + ' 年 ' + c.month + ' 月';
     const previewName = uniqueWorldName(defaultName);
-    const fileInfo = meta ? '<p style="font-size:11px">导入文件：' + CM.esc(meta.name) + ' · ' +
+    const fileInfo = meta ? '<p style="font-size:calc(11px * var(--fs,1))">导入文件：' + CM.esc(meta.name) + ' · ' +
       Math.max(1, Math.round((meta.size || 0) / 1024)) + ' KB</p>' : '';
-    const switchNote = playing ? '<p style="font-size:11.5px">当前世界会先自动保存，再切换到导入的城市。</p>' : '';
+    const switchNote = playing ? '<p style="font-size:calc(11.5px * var(--fs,1))">当前世界会先自动保存，再切换到导入的城市。</p>' : '';
     let html = '<div class="m-kicker">导入存档</div><h2>存档已校验通过</h2>' +
       '<p>' + CM.esc(info) + '</p>' + fileInfo + switchNote +
-      '<p style="font-size:11.5px">直接载入会创建为「' + CM.esc(previewName) + '」，之后可在存档面板重命名。</p>' +
+      '<p style="font-size:calc(11.5px * var(--fs,1))">直接载入会创建为「' + CM.esc(previewName) + '」，之后可在存档面板重命名。</p>' +
       '<p>选择导入方式：</p>' +
       '<div class="m-actions">' +
       '<button class="mbtn" data-import="play"><b>直接载入并开始</b><span>' + (playing ? '作为新世界载入，替换当前对局' : '作为新世界载入并开始') + '</span></button>' +
@@ -660,7 +692,7 @@
       '<button id="seedCopy" class="primary">复制种子</button>' +
       '<button id="seedLink">复制开图链接</button>' +
       '</div>' +
-      '<p style="font-size:11px;margin-top:12px;color:var(--muted)">开图链接：<code>' +
+      '<p style="font-size:calc(11px * var(--fs,1));margin-top:12px;color:var(--muted)">开图链接：<code>' +
       CM.esc(CM.shareUrl(location.href, state.mode, seed)) +
       '</code></p>' +
       '<div class="mrow"><button id="seedClose">关闭</button></div>';
@@ -679,13 +711,13 @@
     const playing = !!state;
     const saves = CM.game.listSaves().sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
     let html = '<div class="m-kicker">世界存档</div><h2>世界与存档</h2>';
-    html += '<p style="font-size:11.5px">每个世界就是一个存档，游戏会自动写回当前世界；这里可以查看、重命名、导出或切换世界，也可以把 .json 存档拖到这里导入。</p>';
+    html += '<p style="font-size:calc(11.5px * var(--fs,1))">每个世界就是一个存档，游戏会自动写回当前世界；这里可以查看、重命名、导出或切换世界，也可以把 .json 存档拖到这里导入。</p>';
     if (playing) {
       html += '<div class="save-io" style="border:none;padding-top:0;margin-top:0">' +
         '<button id="svSaveQuit" class="primary">保存并退出到世界列表</button></div>';
     }
     if (!saves.length) {
-      html += '<p style="font-size:12px;color:var(--muted);margin:14px 0">还没有任何存档。</p>';
+      html += '<p style="font-size:calc(12px * var(--fs,1));color:var(--muted);margin:14px 0">还没有任何存档。</p>';
     }
     saves.forEach(function (s) {
       html += '<div class="slot"><div class="sinfo"><b>' + CM.esc(s.name) + (s.isCurrent ? ' · 当前世界' : '') + '</b><span>' + CM.esc(s.desc) + '</span></div>' +
@@ -737,7 +769,7 @@
       function render(list) {
         if (!list.length) {
           wrap.innerHTML = '<div class="cloud-saves"><div class="cloud-saves__head">云端存档 · ' + CM.esc(userName) + '</div>' +
-            '<p style="font-size:11.5px;color:var(--muted);margin:6px 0 0">云端还没有存档。本机新建的存档会自动同步上来。</p></div>';
+            '<p style="font-size:calc(11.5px * var(--fs,1));color:var(--muted);margin:6px 0 0">云端还没有存档。本机新建的存档会自动同步上来。</p></div>';
           return;
         }
         let h = '<div class="cloud-saves"><div class="cloud-saves__head">云端存档 · ' + CM.esc(userName) + '（' + list.length + '）</div>';
@@ -750,11 +782,11 @@
         h += '</div>';
         wrap.innerHTML = h;
       }
-      wrap.innerHTML = '<p style="font-size:11.5px;color:var(--muted);margin:8px 0">正在读取云端存档…</p>';
+      wrap.innerHTML = '<p style="font-size:calc(11.5px * var(--fs,1));color:var(--muted);margin:8px 0">正在读取云端存档…</p>';
       MCCloud.saves().then(function (j) {
         render(j.saves || []);
       }).catch(function () {
-        wrap.innerHTML = '<p style="font-size:11.5px;color:var(--muted);margin:8px 0">云端存档暂时连不上。</p>';
+        wrap.innerHTML = '<p style="font-size:calc(11.5px * var(--fs,1));color:var(--muted);margin:8px 0">云端存档暂时连不上。</p>';
       });
       /* 异步插入的按钮用委托处理 */
       wrap.addEventListener('click', function (e) {
@@ -890,7 +922,7 @@
     const sign = function (v) { return (v >= 0 ? '+' : '-') + CM.money(Math.abs(v)); };
     const cls = function (v) { return v >= 0 ? 'up' : 'down'; };
     let html = '<div class="m-kicker">财政</div><h2>完整账单</h2>' +
-      '<p style="font-size:11.5px">第 ' + cal.year + ' 年 ' + cal.month + ' 月 ' + cal.day + ' 日 · ' +
+      '<p style="font-size:calc(11.5px * var(--fs,1))">第 ' + cal.year + ' 年 ' + cal.month + ' 月 ' + cal.day + ' 日 · ' +
       (state.mode === 'sandbox' ? '沙盒模式（资金不结算，以下为测算）' : '经营模式 · 税率 ' + Math.round(tax * 100) + '%') +
       ' · 收入/支出按当前状态实时测算（月化），贸易与今日产业为当日快照</p>';
 
@@ -921,7 +953,7 @@
       '<div class="row"><span>今日销售 / 外购</span><b>+' + CM.money(state.tradeRevenue || 0) + ' / -' + CM.money(state.tradeCost || 0) + '</b></div>' +
       '<div class="row"><span>今日贸易净额</span><b class="' + cls((state.tradeRevenue || 0) - (state.tradeCost || 0)) + '">' + sign((state.tradeRevenue || 0) - (state.tradeCost || 0)) + '</b></div>' +
       '<div class="row"><span>景观分 / 游客 / 接待</span><b>' + Math.round(scenic) + ' / ' + tourVisitors + ' / ' + Math.round(tourCap) + '</b></div>' +
-      (stoppedN > 0 ? '<p style="font-size:11px;color:var(--muted);margin:4px 0 0">另有 ' + stoppedN + ' 座建筑停摆中（无路 / 缺电 / 缺水 / 矿藏枯竭），停摆期间不产出也不计维护。</p>' : '') +
+      (stoppedN > 0 ? '<p style="font-size:calc(11px * var(--fs,1));color:var(--muted);margin:4px 0 0">另有 ' + stoppedN + ' 座建筑停摆中（无路 / 缺电 / 缺水 / 矿藏枯竭），停摆期间不产出也不计维护。</p>' : '') +
       '<div class="mrow"><button id="billClose">关闭</button></div>';
 
     U.openModal(html, function () { state.paused = false; });
@@ -940,13 +972,13 @@
     loans.forEach(function (l) { debt += l.remaining || 0; });
     const monthly = CM.sim.loanMonthly(state);
     let html = '<div class="m-kicker">财政</div><h2>贷款 / 市政债券</h2>' +
-      '<p style="font-size:11.5px">授信额度 ' + CM.money(limit) + ' · 贷款余额 ' + CM.money(debt) +
+      '<p style="font-size:calc(11.5px * var(--fs,1))">授信额度 ' + CM.money(limit) + ' · 贷款余额 ' + CM.money(debt) +
       ' · 当前月供 ' + CM.money(Math.round(monthly)) + ' / 月 · 金库为负算违约，扣满意度。</p>';
     if (state.mode === 'sandbox') {
       html += '<p>沙盒模式资金无限，不需要贷款。</p>';
     } else {
       html += '<div class="m-kicker" style="margin-top:12px">本期限报价（每 ' + CM.LOAN.periodDays + ' 天刷新）</div>';
-      if (!offers.length) html += '<p style="font-size:12px">暂无可借额度（先发展城市提高信用）。</p>';
+      if (!offers.length) html += '<p style="font-size:calc(12px * var(--fs,1))">暂无可借额度（先发展城市提高信用）。</p>';
       offers.forEach(function (o) {
         const pay = o.amount / o.term + o.amount * o.rate;
         html += '<div class="slot"><div class="sinfo"><b>' + CM.money(o.amount) + ' · ' + o.term + ' 个月 · 月利率 ' + (o.rate * 100).toFixed(2) + '%</b>' +
@@ -986,10 +1018,10 @@
     const worldName = CM.game.worldId ? CM.game.slotName(CM.game.worldId) : '';
     const worldMeta = worldName ? CM.game.listSaves().find(function (s) { return s.id === CM.game.worldId; }) : null;
     const savedLine = worldMeta && worldMeta.at ? ' · ' + relTime(worldMeta.at) : '';
-    const worldLine = worldName ? '<p style="font-size:11.5px;margin-top:-4px">当前世界：' + CM.esc(worldName) +
+    const worldLine = worldName ? '<p style="font-size:calc(11.5px * var(--fs,1));margin-top:-4px">当前世界：' + CM.esc(worldName) +
       (state.seed != null ? ' · 种子 ' + CM.esc(String(state.seed)) : '') + savedLine + '</p>' : '';
     const html = '<div class="m-kicker">菜单</div><h2>' + CM.MODE[state.mode].name + ' · ' + state.W + '×' + state.H + '</h2>' + worldLine +
-      '<p style="font-size:11.5px">第 ' + cal.year + ' 年 ' + cal.month + ' 月 ' + cal.day + ' 日 · 人口 ' + CM.num(state.pop) +
+      '<p style="font-size:calc(11.5px * var(--fs,1))">第 ' + cal.year + ' 年 ' + cal.month + ' 月 ' + cal.day + ' 日 · 人口 ' + CM.num(state.pop) +
       ' · 岗位 ' + CM.num(state.jobs) +
       ' · 就业率 ' + Math.round((1 - (state.unemployment || 0)) * 100) + '%' +
       ' · 满意度 ' + Math.round(state.satisfaction) +
@@ -1002,6 +1034,11 @@
       '<button class="mbtn" id="mHelp"><b>玩法说明</b><span>核心机制与数值含义</span></button>' +
       '<button class="mbtn" id="mBill"><b>完整账单</b><span>查看本月收入、支出与今日产业明细</span></button>' +
       '<button class="mbtn" id="mImmersive"><b>沉浸模式</b><span>隐藏顶栏、工具栏、面板与地块颜色，只留下城市画面（按 I 或 Esc 退出）</span></button>' +
+      '<div class="fs-row"><b>字体大小</b><div class="fs-opts">' +
+      [['auto', '自动'], ['small', '偏小'], ['normal', '标准'], ['large', '偏大'], ['xlarge', '特大']].map(function (o) {
+        return '<button type="button" class="fs-opt" data-fs-mode="' + o[0] + '">' + o[1] + '</button>';
+      }).join('') +
+      '</div><span class="fs-hint">自动模式按屏幕宽度缩放，手机/平板会自动变小</span></div>' +
       (state.seed != null ? '<button class="mbtn" id="mSeedCopy"><b>复制地图种子</b><span>种子 ' + CM.esc(String(state.seed)) + ' · 发给朋友可生成同一座岛</span></button>' +
         '<button class="mbtn" id="mShareLink"><b>复制开图链接</b><span>粘贴到浏览器即可用同一张地图开新局</span></button>' : '') +
       '<button class="mbtn" id="mExport"><b>导出当前城市</b><span>下载当前世界为 .json 文件</span></button>' +
@@ -1010,6 +1047,9 @@
       '<div class="menu-links">' + '<a href="https://game.telson.dev/" target="_blank" rel="noopener">游戏首页</a><a href="https://game.telson.dev/my-city/" target="_blank" rel="noopener">我的城市介绍</a><a href="https://game.telson.dev/my-city/guide/" target="_blank" rel="noopener">玩法指南</a><a href="https://telson.dev/" target="_blank" rel="noopener">telson.dev ↗</a>' + '</div>';
     U.openModal(html, function () { state.paused = false; });
     state.paused = true;
+    CM.$$('.fs-opt', U.els.modalRoot).forEach(function (x) {
+      x.classList.toggle('active', x.dataset.fsMode === U.fontMode());
+    });
     CM.$('#mResume', U.els.modalRoot).addEventListener('click', function () { U.closeModal(); state.paused = false; });
     CM.$('#mBg', U.els.modalRoot).addEventListener('click', function () {
       CM.game.toggleBg();
@@ -1022,6 +1062,14 @@
       U.closeModal();
       state.paused = false;
       U.setImmersive(true);
+    });
+    CM.$$('.fs-opt', U.els.modalRoot).forEach(function (b) {
+      b.addEventListener('click', function () {
+        U.setFontMode(b.dataset.fsMode);
+        CM.$$('.fs-opt', U.els.modalRoot).forEach(function (x) {
+          x.classList.toggle('active', x.dataset.fsMode === U.fontMode());
+        });
+      });
     });
     const seedCopy = CM.$('#mSeedCopy', U.els.modalRoot);
     if (seedCopy) seedCopy.addEventListener('click', function () { U.copyText(String(state.seed), '种子'); });
@@ -1045,10 +1093,10 @@
       '<p><b>2.5 矿井与工业。</b>任意开荒陆地都能盲建「矿井」，地下矿藏有石矿、铁矿、煤矿、石油、金矿、铜矿与地下水，<b>每座矿井下七种矿脉各自独立随机出现（1～7 种不等，可能七种全有），建好才知道挖到什么，储量永远未知</b>，全部挖完才枯竭；含地下水的矿井可当供水源。工厂每日把库存原料加工成货物，原料不足按市价外购（物流仓库 4 格内打 9 折），成品当日按市价卖出。</p>' +
       '<p><b>2.6 旅游区。</b>用「旅游区」工具免费划出地块，再在旅游区内自建观景台、海滨浴场、民宿、度假酒店、灯塔（部分需要临海）。旅游区地块与旅游建筑累计景观分和接待容量，游客带来旅游收入。</p>' +
       '<p><b>3. 配套要跟上。</b>道路必须连到市政厅；建筑挨着没连通的路、或缺水缺电，都会停摆。水电、治安、消防、教育、医疗、文化、绿地、环卫都有覆盖半径，<b>而且会顺着连通道路继续送到更远的街区</b>——沿街地块和道路两侧都算覆盖到，路网越完善服务越容易铺开。美术馆、体育场提供文化服务，能额外提升满意度。</p>' +
-      '<p><b>4. 时间按天走。</b>1× 速度下 5 分钟一个游戏日，有昼夜变化；可以随时暂停，或加速到 2×～128×，也能输入自定义倍率。菜单里的「沉浸模式」（快捷键 I）会隐藏全部界面与地块颜色，只留城市画面，按 Esc 或右上角按钮退出。</p>' +
+      '<p><b>4. 时间按天走。</b>1× 速度下 5 分钟一个游戏日，有昼夜变化；可以随时暂停，或加速到 2×～128×，也能输入自定义倍率。菜单里的「沉浸模式」（快捷键 I）会隐藏全部界面与地块颜色，只留城市画面，按 Esc 或右上角按钮退出；菜单里还能调整字体大小（自动 / 偏小 / 标准 / 偏大 / 特大）。</p>' +
       '<p><b>5. 钱来自税收与贸易。</b>住宅提供人口、商业和工业提供岗位；月收入＝人口税＋岗位税＋贸易净额＋旅游收入，维护费与贷款月供每月扣。经营模式可在财政面板申请市政贷款/债券（每 60 天刷新随机报价，最多 3 笔），点「查看完整账单」可看收入、支出与今日产业逐项明细；金库为负算违约并扣满意度；金库为负时不能继续动工。</p>' +
       '<p><b>6. 沙盒模式</b>资金无限，适合试验布局、看城市长大。</p>' +
-      '<p style="font-size:11.5px"><a href="https://game.telson.dev/my-city/guide/" target="_blank" rel="noopener">查看完整图文玩法指南 ↗</a></p>' +
+      '<p style="font-size:calc(11.5px * var(--fs,1))"><a href="https://game.telson.dev/my-city/guide/" target="_blank" rel="noopener">查看完整图文玩法指南 ↗</a></p>' +
       '<div class="mrow"><button id="hpClose" class="primary">知道了</button></div>';
     U.openModal(html, function () { state.paused = false; });
     state.paused = true;
