@@ -1027,6 +1027,7 @@
       '<p><b>4. 时间按天走。</b>1× 速度下 5 分钟一个游戏日，有昼夜变化；可以随时暂停，或加速到 2×～128×，也能输入自定义倍率。</p>' +
       '<p><b>5. 钱来自税收与贸易。</b>住宅提供人口、商业和工业提供岗位；月收入＝人口税＋岗位税＋贸易净额＋旅游收入，维护费与贷款月供每月扣。经营模式可在财政面板申请市政贷款/债券（每 60 天刷新随机报价，最多 3 笔），点「查看完整账单」可看收入、支出与今日产业逐项明细；金库为负算违约并扣满意度；金库为负时不能继续动工。</p>' +
       '<p><b>6. 沙盒模式</b>资金无限，适合试验布局、看城市长大。</p>' +
+      '<p style="font-size:11.5px"><a href="https://game.telson.dev/my-city/guide/" target="_blank" rel="noopener">查看完整图文玩法指南 ↗</a></p>' +
       '<div class="mrow"><button id="hpClose" class="primary">知道了</button></div>';
     U.openModal(html, function () { state.paused = false; });
     state.paused = true;
