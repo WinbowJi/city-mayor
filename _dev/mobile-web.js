@@ -201,6 +201,17 @@ function httpJson(url) {
           await shot('mobile-phone-bill.png');
           await js("document.querySelector('#billClose').click()");
           await sleep(150);
+          /* 手机沉浸模式：菜单进入，顶栏隐藏，右上角退出按钮可点 */
+          await js("document.querySelector('#btnMenu').click()");
+          await sleep(150);
+          await js("document.querySelector('#mImmersive').click()");
+          await sleep(250);
+          const imm = await js("(function(){const b=document.querySelector('#btnExitImmersive').getBoundingClientRect();const cs=getComputedStyle(document.querySelector('#btnExitImmersive'));return {cls:document.body.classList.contains('immersive'),top:getComputedStyle(document.querySelector('#topbar')).display,vis:cs.display!=='none',l:b.left,r:b.right,t:b.top,b:b.bottom,w:b.width,h:b.height};})()");
+          check(sz.name + ' 沉浸模式隐藏顶栏且退出按钮在视口内', imm.cls && imm.top === 'none' && imm.vis && imm.l >= 0 && imm.r <= sz.w + 1 && imm.t >= 0 && imm.b <= sz.h + 1 && imm.w >= 40 && imm.h >= 30, JSON.stringify(imm));
+          await shot('mobile-phone-immersive.png');
+          await js("document.querySelector('#btnExitImmersive').click()");
+          await sleep(200);
+          check(sz.name + ' 点退出沉浸恢复顶栏', await js("!document.body.classList.contains('immersive') && getComputedStyle(document.querySelector('#topbar')).display!=='none'"));
           /* 跨断点旋转：工具抽屉打开时放大到平板宽度应自动收起，缩回手机后工具栏重新隐藏 */
           await js("document.querySelector('#btnTools').click()");
           await sleep(150);
