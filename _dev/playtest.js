@@ -39,6 +39,7 @@ function res(t, z) {
   return true;
 }
 function build(t, k) { if (!land(t) || t.road || t.building) return false; clear(t); t.zone = null; t.building = { kind: k, active: true, idle: 0 }; spent += CM.PUB[k].cost; return true; }
+function factory(t, k) { if (!land(t) || t.road || t.building) return false; clear(t); t.zone = null; t.building = { kind: k, active: true, idle: 0 }; spent += CM.bdef(k).cost; return true; }
 
 /* 在陆地中轴上铺两条横街 + 连接 */
 const cx = st.hall.x, cy = st.hall.y;
@@ -74,8 +75,8 @@ placeNear(cx + 6, cy + 3, ['fire', 'clinic'], 6);
 /* 工业区单独补一组水电，避免工厂全部停摆 */
 placeNear(cx, cy + 4, ['wind', 'water'], 5);
 
-/* 私营建筑：沿街两侧直接建成 */
-let zc = 0;
+/* 私营建筑：沿街两侧直接建成；工业街每 5 座里配 1 座农场，让食品厂/纺织厂用本地粮食与棉花 */
+let zc = 0, farmN = 0;
 for (const yy of [cy - 3, cy + 1, cy + 5]) {
   for (let x = cx - 9; x <= cx + 9; x++) {
     for (const dy of [-1, 1]) {
@@ -83,13 +84,15 @@ for (const yy of [cy - 3, cy + 1, cy + 5]) {
       if (!land(t) || t.road || t.building) continue;
       if (!roadAdj(t)) continue;
       const z = (yy === cy + 1 && dy === 1) ? 'C' : (yy === cy + 5 ? 'I' : 'R');
-      res(t, z); zc++;
+      if (z === 'I' && zc % 5 === 0) { factory(t, 'farm'); farmN++; }
+      else res(t, z);
+      zc++;
     }
   }
 }
 CM.sim.recompute(st);
 st.money -= spent;
-console.log('初始建设：花', spent, '元，剩', Math.round(st.money), '| 私营建筑', zc, '栋');
+console.log('初始建设：花', spent, '元，剩', Math.round(st.money), '| 私营建筑', zc, '栋 | 农场', farmN, '座');
 
 const rows = [];
 function expand(round) {

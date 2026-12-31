@@ -219,7 +219,7 @@ js/main.js          启动与错误兜底
   - `node _dev/pixcheck.py`：把截图转成 ASCII + 亮度统计，用来确认"海中央一座岛"与昼夜明暗。
   - `node _dev/cost.js`：打印种子 20261115 的填海造价按原始离岸深度分档统计（每档价格与地块数），并模拟沿同一方向连续填海 3 格的报价轨迹，人工核对“越深越贵、栈桥外扩不变便宜”。
   - `node _dev/seedshape.js`：把种子 1 / 8888 / 42 的岛形用 ASCII 字符画（海 ~、沙滩 :、林 T、丘 ^、路 #、建筑字母）打印出来，直观看岛的尺寸、拉伸与湾岬。
-  - `node _dev/playtest.js`：岛屿版 400 天数值推演，每 100 天打印人口/容量/岗位/失业率/金库/月收支/满意度/污染/陆地/填海表格，调参时观察长期经济曲线用。
+  - `node _dev/playtest.js`：岛屿版 400 天数值推演（按当前种子地图尺寸生成，工业街混入农场验证粮食/棉花本地原料链），每 100 天打印人口/容量/岗位/失业率/金库/月收支/满意度/污染/陆地/填海表格，调参时观察长期经济曲线用。
   - `node _dev/memcheck.js`：无头 Chrome 连跑 240 帧后输出渲染缓存键、离屏画布尺寸与近似显存占用（MB），验证 slabBg 等缓存不随帧增长泄漏（使用 profile2，跑完自动清理 Chrome 进程树）。
   - `_dev/chrome-proc.js` 不是测试而是上述无头 Chrome 自测共用的进程护栏（killChromeTree / awaitProfileClear）：清理 headless Chrome 退出后被系统领养的孤儿子进程，并等待 profile 单实例锁释放后再启动下一例，消除同 profile 连跑时 flaky 的 “no target”，无需直接运行。
   - 调试入口：`index.html?start=manage&seed=8888`（跳过开始界面直接开局）、`?demo=1&days=260&tod=0.45`（直接生成发展过的岛）。
