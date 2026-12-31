@@ -172,6 +172,7 @@ function httpJson(url) {
     await js("document.querySelector('#btnMenu').click()");
     await sleep(200);
     check('菜单提供完整账单入口', await js("!!document.querySelector('#mBill')"));
+    check('菜单提供站点导航入口', await js("document.querySelectorAll('.menu-links a').length >= 4 && !!document.querySelector('.menu-links a[href=\"https://game.telson.dev/my-city/guide/\"]')"));
     await js("document.querySelector('#mBill').click()");
     await sleep(200);
     check('从菜单可打开完整账单', await js("(document.querySelector('.modal') || {}).textContent.indexOf('完整账单') >= 0"));

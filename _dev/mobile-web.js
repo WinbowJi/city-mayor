@@ -117,6 +117,7 @@ function httpJson(url) {
           scrollable: (function(){ const s=document.querySelector('#startScreen'); return s.scrollHeight<=s.clientHeight+2 || getComputedStyle(s).overflowY==='auto' || getComputedStyle(s).overflowY==='scroll'; })() };
       })()`);
       check(sz.name + ' 开始界面不横向溢出且可纵向滚动', startLay.overflow && startLay.cardOk && startLay.scrollable, JSON.stringify(startLay));
+      check(sz.name + ' 开始界面提供站点导航入口', await js("document.querySelectorAll('.start-links a').length >= 4 && !!document.querySelector('.start-links a[href=\"https://game.telson.dev/my-city/guide/\"]')"));
       await send('Page.navigate', { url: BASE + '?start=manage&seed=20261115' });
       await sleep(1300);
       await js('CM.game.setSpeed(0)');
