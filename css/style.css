@@ -576,7 +576,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none
   .slot{align-items:flex-start}
   .slot .sinfo{flex:1 1 100%}
   .slot button{flex:1 1 auto}
-  .seedinput,.sp-speed-input,input,select,textarea{font-size:calc(16px * var(--fs,1))}
+  .seedinput,.sp-speed-input,input,select,textarea{font-size:max(16px, calc(16px * var(--fs,1)))}
   .seedinput{width:100%;min-width:0;flex:1 1 140px}
   .setup-label{min-width:0}
   .start-foot button.primary{width:100%}

@@ -138,6 +138,8 @@ function httpJson(url) {
       if (sz.name === 'phone-390') {
         const fs0 = await js("({v: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs')), mode: document.documentElement.getAttribute('data-fs-mode'), chip: parseFloat(getComputedStyle(document.querySelector('.chip .v')).fontSize)})");
         check(sz.name + ' 自动字体缩放对手机生效', fs0.mode === 'auto' && fs0.v >= 0.84 && fs0.v <= 0.9 && fs0.chip < 13.5, JSON.stringify(fs0));
+        const inpFs = await js("parseFloat(getComputedStyle(document.querySelector('#worldNameInput')).fontSize)");
+        check(sz.name + ' 输入框字号不低于 16px（避免 iOS 聚焦放大）', inpFs >= 16, String(inpFs));
         await js("document.querySelector('#btnMenu').click()");
         await sleep(150);
         await js("document.querySelector('.fs-opt[data-fs-mode=\"large\"]').click()");
