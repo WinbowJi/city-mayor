@@ -100,22 +100,30 @@
     return dim ? 'rgba(40,54,68,0.28)' : 'rgba(38,52,66,0.55)';
   }
 
-  /* ================= 树 ================= */
+  /* ================= 树（随风摆动） ================= */
   function drawTree(c, cx, cy, scale, variant) {
     const s = scale;
+    /* 树冠随风轻摆：位置相位 + 时间，风大时摆幅略大 */
+    const sway = Math.sin(R.time * 1.7 + cx * 0.06 + cy * 0.045) * 1.6 * s;
+    const lean = sway * 0.45;
     c.fillStyle = 'rgba(10,22,30,0.14)';
     c.beginPath(); c.ellipse(cx + 5 * s, cy + 2 * s, 7 * s, 3.2 * s, 0, 0, 6.2832); c.fill();
     c.fillStyle = '#5b4128';
-    c.fillRect(cx - 1.1 * s, cy - 7 * s, 2.2 * s, 7 * s);
+    c.beginPath();
+    c.moveTo(cx - 1.1 * s, cy);
+    c.lineTo(cx - 0.7 * s + lean, cy - 7 * s);
+    c.lineTo(cx + 0.7 * s + lean, cy - 7 * s);
+    c.lineTo(cx + 1.1 * s, cy);
+    c.closePath(); c.fill();
     const dark = variant ? '#2f5c33' : '#356439';
     const mid = variant ? '#3c7440' : '#437f45';
     const lite = variant ? '#559950' : '#5da757';
     c.fillStyle = dark;
-    c.beginPath(); c.ellipse(cx, cy - 11 * s, 7.4 * s, 6.2 * s, 0, 0, 6.2832); c.fill();
+    c.beginPath(); c.ellipse(cx + sway, cy - 11 * s, 7.4 * s, 6.2 * s, 0, 0, 6.2832); c.fill();
     c.fillStyle = mid;
-    c.beginPath(); c.ellipse(cx - 1.4 * s, cy - 13 * s, 5.6 * s, 4.8 * s, 0, 0, 6.2832); c.fill();
+    c.beginPath(); c.ellipse(cx - 1.4 * s + sway, cy - 13 * s, 5.6 * s, 4.8 * s, 0, 0, 6.2832); c.fill();
     c.fillStyle = lite;
-    c.beginPath(); c.ellipse(cx - 2.2 * s, cy - 15 * s, 3.1 * s, 2.5 * s, 0, 0, 6.2832); c.fill();
+    c.beginPath(); c.ellipse(cx - 2.2 * s + sway, cy - 15 * s, 3.1 * s, 2.5 * s, 0, 0, 6.2832); c.fill();
   }
 
   /* ================= 建筑 ================= */
@@ -258,10 +266,11 @@
         fillDiamond(c, cx, cy, hw, hd, dim ? '#6f7a4f' : '#8fae58');
         c.strokeStyle = dim ? 'rgba(50,60,40,.45)' : 'rgba(58,88,38,.55)';
         c.lineWidth = 1.4;
+        const wind = Math.sin(R.time * 1.5 + cx * 0.05) * 1.2;
         for (let k = -2; k <= 2; k++) {
           c.beginPath();
           c.moveTo(cx - 16 + k * 6, cy + 6 + k * 3);
-          c.lineTo(cx + 6 + k * 6, cy - 4 + k * 3);
+          c.quadraticCurveTo(cx - 5 + k * 6 + wind, cy + 2 + k * 3, cx + 6 + k * 6 + wind * 1.6, cy - 4 + k * 3);
           c.stroke();
         }
         const bx = cx - 7, by = cy - 7;
@@ -740,6 +749,28 @@
         c.fillRect(cx - 3.4, cy - h - 4, 6.8, 4);
         c.fillStyle = '#5b5040';
         c.beginPath(); c.moveTo(cx - 4.6, cy - h - 4); c.lineTo(cx, cy - h - 9); c.lineTo(cx + 4.6, cy - h - 4); c.closePath(); c.fill();
+        /* 夜间旋转光束 */
+        if (R.night > 0.15) {
+          c.save();
+          c.globalCompositeOperation = 'lighter';
+          const a = R.time * 0.9 + cx * 0.01;
+          const bx = cx, by = cy - h - 2;
+          for (let k = 0; k < 2; k++) {
+            const ang = a + k * Math.PI;
+            const len = 70;
+            const g = c.createLinearGradient(bx, by, bx + Math.cos(ang) * len, by + Math.sin(ang) * len * 0.45);
+            g.addColorStop(0, 'rgba(255,235,170,' + (0.28 * R.night) + ')');
+            g.addColorStop(1, 'rgba(255,235,170,0)');
+            c.fillStyle = g;
+            c.beginPath();
+            c.moveTo(bx, by);
+            c.lineTo(bx + Math.cos(ang - 0.11) * len, by + Math.sin(ang - 0.11) * len * 0.45);
+            c.lineTo(bx + Math.cos(ang + 0.11) * len, by + Math.sin(ang + 0.11) * len * 0.45);
+            c.closePath();
+            c.fill();
+          }
+          c.restore();
+        }
         break;
       }
       default:
@@ -801,6 +832,8 @@
     const seed = st.seed;
     R.coastSea = [];
     R.seaWaves = [];
+    R.seaGlints = [];
+    R.boats = [];
     for (let i = 0; i < R.order.length; i++) {
       const t = st.tiles[R.order[i]];
       drawGround(c, t, seed);
@@ -815,6 +848,14 @@
       }
       if (((t.x * 3 + t.y * 5) % 7 === 0) && (t.depth || 0) <= 3) {
         R.seaWaves.push({ x: t.x, y: t.y, ph: CM.hash2(t.x, t.y, seed + 17) * 6.283 });
+      }
+      /* 海面细碎反光 */
+      if (((t.x * 7 + t.y * 11) % 13 === 0) && (t.depth || 0) <= 5) {
+        R.seaGlints.push({ x: t.x, y: t.y, ph: CM.hash2(t.x, t.y, seed + 29) * 6.283 });
+      }
+      /* 海面上的小帆船：离岸 2～5 格的少数海格 */
+      if ((t.depth || 0) >= 2 && (t.depth || 0) <= 5 && ((t.x * 5 + t.y * 9 + 4) % 61 === 0) && R.boats.length < 5) {
+        R.boats.push({ x: t.x, y: t.y, ph: CM.hash2(t.x, t.y, seed + 41) * 6.283, hue: CM.hash2(t.x, t.y, seed + 43) });
       }
     }
     R.terrainDirty = false;
@@ -1377,6 +1418,135 @@
     }
   }
 
+  /* 道路上的路灯 / 小车 / 行人 */
+  function drawRoadLife(c, st) {
+    const seed = st.seedNum != null ? st.seedNum : CM.seedToNum(st.seed);
+    const t = R.time;
+    const carCols = ['#d95f52', '#e2b45f', '#4f8fbf', '#e9e4d4', '#6a9b6e', '#c78a5a'];
+    const peopleCols = ['#d95f52', '#4f8fbf', '#e2b45f', '#7a9c6b', '#b47ac0', '#e6dcc8'];
+    for (let i = 0; i < R.order.length; i++) {
+      const tile = st.tiles[R.order[i]];
+      if (!tile.road || !tile.roadConn) continue;
+      const cx = (tile.x - tile.y) * HW, cy = (tile.x + tile.y) * HD;
+      /* 路灯：约每 5 格路一盏 */
+      if (CM.hash2(tile.x, tile.y, seed + 301) < 0.22) {
+        const lx = cx + 7, ly = cy + 1;
+        c.strokeStyle = 'rgba(58,66,72,.85)';
+        c.lineWidth = 1.5;
+        c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx, ly - 11); c.stroke();
+        c.fillStyle = R.night > 0.2 ? '#ffe6a6' : '#c9c2b2';
+        c.beginPath(); c.arc(lx, ly - 12, 2.1, 0, 6.2832); c.fill();
+        if (R.night > 0.15) {
+          c.save();
+          c.globalCompositeOperation = 'lighter';
+          const g = c.createRadialGradient(lx, ly - 8, 0, lx, ly - 8, 16);
+          g.addColorStop(0, 'rgba(255,196,110,' + (0.34 * R.night) + ')');
+          g.addColorStop(1, 'rgba(255,196,110,0)');
+          c.fillStyle = g;
+          c.fillRect(lx - 16, ly - 24, 32, 32);
+          c.restore();
+        }
+      }
+      /* 小车：沿相邻道路行驶，约每 14 格路一辆 */
+      if (CM.hash2(tile.x, tile.y, seed + 401) < 0.075) {
+        const h = CM.hash2(tile.x, tile.y, seed + 409);
+        const dir = DIRS4[Math.floor(h * 4) % 4];
+        const nxt = CM.tileAt(st, tile.x + dir[0], tile.y + dir[1]);
+        if (nxt && nxt.road && nxt.roadConn) {
+          const nx = (nxt.x - nxt.y) * HW, ny = (nxt.x + nxt.y) * HD;
+          const p = (t * 0.16 + h * 7) % 1;
+          const px = cx + (nx - cx) * p, py = cy + (ny - cy) * p;
+          const ang = Math.atan2(ny - cy, nx - cx);
+          const col = carCols[Math.floor(h * 97) % carCols.length];
+          c.save();
+          c.translate(px, py - 2);
+          c.rotate(ang);
+          c.fillStyle = 'rgba(10,20,26,.22)';
+          c.beginPath(); c.ellipse(1.5, 2.5, 5.2, 2.2, 0, 0, 6.2832); c.fill();
+          c.fillStyle = col;
+          c.beginPath(); c.roundRect ? c.roundRect(-5, -2.4, 10, 4.8, 1.6) : c.rect(-5, -2.4, 10, 4.8); c.fill();
+          c.fillStyle = 'rgba(30,44,52,.72)';
+          c.fillRect(-1.2, -2.1, 3.6, 4.2);
+          if (R.night > 0.2) {
+            c.fillStyle = 'rgba(255,240,180,' + (0.5 + 0.5 * R.night) + ')';
+            c.beginPath(); c.arc(5.2, -1.2, 1.2, 0, 6.2832); c.arc(5.2, 1.2, 1.2, 0, 6.2832); c.fill();
+          }
+          c.restore();
+        }
+      }
+      /* 行人：约每 10 格路一个，沿路小幅往返 */
+      if (CM.hash2(tile.x, tile.y, seed + 501) < 0.10) {
+        const h = CM.hash2(tile.x, tile.y, seed + 509);
+        const dir = DIRS4[Math.floor(h * 4) % 4];
+        const nxt = CM.tileAt(st, tile.x + dir[0], tile.y + dir[1]);
+        if (nxt && nxt.road && nxt.roadConn) {
+          const nx = (nxt.x - nxt.y) * HW, ny = (nxt.x + nxt.y) * HD;
+          const p = 0.5 + 0.38 * Math.sin(t * 0.55 + h * 6.283);
+          const px = cx + (nx - cx) * p, py = cy + (ny - cy) * p;
+          const bob = Math.abs(Math.sin(t * 5 + h * 9)) * 1.1;
+          const col = peopleCols[Math.floor(h * 131) % peopleCols.length];
+          c.fillStyle = 'rgba(10,20,26,.2)';
+          c.beginPath(); c.ellipse(px, py + 1.5, 2.4, 1.1, 0, 0, 6.2832); c.fill();
+          c.strokeStyle = col; c.lineWidth = 1.7; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(px, py - 1.5 - bob); c.lineTo(px, py - 4.6 - bob); c.stroke();
+          c.fillStyle = '#e8c9a0';
+          c.beginPath(); c.arc(px, py - 5.8 - bob, 1.5, 0, 6.2832); c.fill();
+        }
+      }
+    }
+  }
+
+  /* 海面反光、帆船与飞鸟 */
+  function drawSeaExtras(c, st, daylight) {
+    const t = R.time;
+    if (R.seaGlints && R.seaGlints.length) {
+      c.fillStyle = 'rgba(235,250,255,.42)';
+      for (let i = 0; i < R.seaGlints.length; i++) {
+        const g = R.seaGlints[i];
+        const a = 0.5 + 0.5 * Math.sin(t * 1.9 + g.ph);
+        if (a < 0.45) continue;
+        const cx = (g.x - g.y) * HW, cy = (g.x + g.y) * HD;
+        c.globalAlpha = (a - 0.45) * 1.2;
+        c.fillRect(cx - 2.2, cy - 0.6, 4.4, 1.2);
+      }
+      c.globalAlpha = 1;
+    }
+    if (R.boats && R.boats.length) {
+      for (let i = 0; i < R.boats.length; i++) {
+        const b = R.boats[i];
+        const drift = Math.sin(t * 0.18 + b.ph) * 9;
+        const bob = Math.sin(t * 1.4 + b.ph) * 1.4;
+        const cx = (b.x - b.y) * HW + drift, cy = (b.x + b.y) * HD + bob;
+        c.fillStyle = 'rgba(10,25,35,.18)';
+        c.beginPath(); c.ellipse(cx + 3, cy + 3, 9, 3, 0, 0, 6.2832); c.fill();
+        c.fillStyle = b.hue > 0.5 ? '#d9c7a2' : '#c9d6dd';
+        c.beginPath(); c.moveTo(cx - 8, cy); c.lineTo(cx + 8, cy); c.lineTo(cx + 5, cy + 3.2); c.lineTo(cx - 5, cy + 3.2); c.closePath(); c.fill();
+        c.fillStyle = '#f2ead6';
+        c.beginPath(); c.moveTo(cx - 0.5, cy - 1); c.lineTo(cx - 0.5, cy - 13); c.lineTo(cx + 7, cy - 2); c.closePath(); c.fill();
+        c.fillStyle = b.hue > 0.5 ? '#c96a5a' : '#5f93b8';
+        c.beginPath(); c.moveTo(cx - 1.5, cy - 1); c.lineTo(cx - 1.5, cy - 11); c.lineTo(cx - 7, cy - 2); c.closePath(); c.fill();
+      }
+    }
+    if (daylight > 0.25) {
+      const b = R.mapBox();
+      for (let k = 0; k < 4; k++) {
+        const ph = k * 1.9;
+        const u = ((t * 0.018 + k * 0.27) % 1);
+        const bx = b.wx + (b.ex - b.wx) * u + Math.sin(t * 0.7 + ph) * 14;
+        const by = b.ny + (b.sy - b.ny) * (0.28 + 0.16 * k) + Math.sin(t * 0.9 + ph) * 8;
+        const flap = Math.sin(t * 7 + ph) * 2.4;
+        c.strokeStyle = 'rgba(40,52,58,' + (0.5 * daylight) + ')';
+        c.lineWidth = 1.3;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(bx - 5, by - flap * 0.5);
+        c.lineTo(bx, by + 1);
+        c.lineTo(bx + 5, by - flap * 0.5);
+        c.stroke();
+      }
+    }
+  }
+
   R.frame = function (state, dt) {
     if (!state) return;
     R.state = state;
@@ -1460,9 +1630,16 @@
 
     mark('coastFoam');
 
+    drawSeaExtras(c, state, l.daylight);
+    mark('seaExtras');
+
     /* 选中/悬停：在地面上，被建筑遮住 */
     drawGroundMarks(c, state);
     mark('groundMarks');
+
+    /* 路灯 / 小车 / 行人 */
+    drawRoadLife(c, state);
+    mark('roadLife');
 
     /* 树木与建筑 */
     for (let i = 0; i < R.order.length; i++) {
