@@ -1433,22 +1433,27 @@
       const tile = st.tiles[R.order[i]];
       if (!tile.road || !tile.roadConn) continue;
       const cx = (tile.x - tile.y) * HW, cy = (tile.x + tile.y) * HD;
-      /* 路灯：约每 5 格路一盏 */
-      if (CM.hash2(tile.x, tile.y, seed + 301) < 0.22) {
-        const lx = cx + 7, ly = cy + 1;
+      /* 路灯：约每 5 格路一盏，立在道路边缘（不挡车道） */
+      if (CM.hash2(tile.x, tile.y, seed + 301) < 0.16) {
+        const lh = CM.hash2(tile.x, tile.y, seed + 307);
+        const corners = [[HW * 0.7, 0], [0, HD * 0.7], [-HW * 0.7, 0], [0, -HD * 0.7]];
+        const cp = corners[Math.floor(lh * 4) % 4];
+        const lx = cx + cp[0], ly = cy + cp[1];
+        c.fillStyle = 'rgba(10,20,26,.22)';
+        c.beginPath(); c.ellipse(lx, ly + 0.5, 2.6, 1.2, 0, 0, 6.2832); c.fill();
         c.strokeStyle = 'rgba(58,66,72,.85)';
         c.lineWidth = 1.5;
-        c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx, ly - 11); c.stroke();
+        c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx, ly - 10); c.stroke();
         c.fillStyle = R.night > 0.2 ? '#ffe6a6' : '#c9c2b2';
-        c.beginPath(); c.arc(lx, ly - 12, 2.1, 0, 6.2832); c.fill();
+        c.beginPath(); c.arc(lx, ly - 11, 2.1, 0, 6.2832); c.fill();
         if (R.night > 0.15) {
           c.save();
           c.globalCompositeOperation = 'lighter';
-          const g = c.createRadialGradient(lx, ly - 8, 0, lx, ly - 8, 16);
-          g.addColorStop(0, 'rgba(255,196,110,' + (0.34 * R.night) + ')');
+          const g = c.createRadialGradient(lx, ly - 8, 0, lx, ly - 8, 12);
+          g.addColorStop(0, 'rgba(255,196,110,' + (0.26 * R.night) + ')');
           g.addColorStop(1, 'rgba(255,196,110,0)');
           c.fillStyle = g;
-          c.fillRect(lx - 16, ly - 24, 32, 32);
+          c.fillRect(lx - 12, ly - 20, 24, 24);
           c.restore();
         }
       }
@@ -1459,12 +1464,15 @@
         const nxt = CM.tileAt(st, tile.x + dir[0], tile.y + dir[1]);
         if (nxt && nxt.road && nxt.roadConn) {
           const nx = (nxt.x - nxt.y) * HW, ny = (nxt.x + nxt.y) * HD;
+          const vx = nx - cx, vy = ny - cy, vlen = Math.hypot(vx, vy) || 1;
+          /* 靠右车道：沿行驶方向向右偏移半个车道 */
+          const laneX = -vy / vlen * 4.6, laneY = vx / vlen * 4.6;
           const p = (t * 0.16 + h * 7) % 1;
-          const px = cx + (nx - cx) * p, py = cy + (ny - cy) * p;
-          const ang = Math.atan2(ny - cy, nx - cx);
+          const px = cx + vx * p + laneX, py = cy + vy * p + laneY;
+          const ang = Math.atan2(vy, vx);
           const col = carCols[Math.floor(h * 97) % carCols.length];
           c.save();
-          c.translate(px, py - 2);
+          c.translate(px, py - 1.5);
           c.rotate(ang);
           c.fillStyle = 'rgba(10,20,26,.22)';
           c.beginPath(); c.ellipse(1.5, 2.5, 5.2, 2.2, 0, 0, 6.2832); c.fill();
@@ -1486,8 +1494,11 @@
         const nxt = CM.tileAt(st, tile.x + dir[0], tile.y + dir[1]);
         if (nxt && nxt.road && nxt.roadConn) {
           const nx = (nxt.x - nxt.y) * HW, ny = (nxt.x + nxt.y) * HD;
-          const p = 0.5 + 0.38 * Math.sin(t * 0.55 + h * 6.283);
-          const px = cx + (nx - cx) * p, py = cy + (ny - cy) * p;
+          const vx = nx - cx, vy = ny - cy, vlen = Math.hypot(vx, vy) || 1;
+          /* 人行道：沿路缘向外偏移，避免站在车道上 */
+          const walkX = vy / vlen * 9.5, walkY = -vx / vlen * 9.5;
+          const p = 0.5 + 0.34 * Math.sin(t * 0.55 + h * 6.283);
+          const px = cx + vx * p + walkX, py = cy + vy * p + walkY;
           const bob = Math.abs(Math.sin(t * 5 + h * 9)) * 1.1;
           const col = peopleCols[Math.floor(h * 131) % peopleCols.length];
           c.fillStyle = 'rgba(10,20,26,.2)';
@@ -1685,15 +1696,6 @@
       const b = R.mapBox();
       c.save();
       c.globalCompositeOperation = 'lighter';
-      const la = 0.3 * R.night;
-      c.fillStyle = 'rgba(255,190,105,' + la + ')';
-      for (let i = 0; i < R.order.length; i++) {
-        const t = state.tiles[R.order[i]];
-        if (t.road) {
-          const cx = (t.x - t.y) * HW, cy = (t.x + t.y) * HD;
-          c.beginPath(); c.arc(cx, cy - 1, 7, 0, 6.2832); c.fill();
-        }
-      }
       let glowBudget = 500;
       for (let i = 0; i < R.order.length && glowBudget > 0; i++) {
         const t = state.tiles[R.order[i]];
