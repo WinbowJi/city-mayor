@@ -159,7 +159,7 @@ CM.sim.production(stA);
 CM.sim.production(stB);
 check('同一矿井同时开采多种矿', stA.dailyMined.iron > 0 && stA.dailyMined.coal > 0, JSON.stringify(stA.dailyMined));
 check('炼钢厂产出钢材', stA.dailyMade.steel > 0, JSON.stringify(stA.dailyMade));
-check('农场产出粮食与棉花', stA.dailyMade.grain > 0 && stA.dailyMade.cotton > 0, JSON.stringify(stA.dailyMade));
+check('农场产出粮食与棉花且有 ±10% 确定性波动', stA.dailyMade.grain >= 0.9 && stA.dailyMade.grain <= 1.1 && Math.abs(stA.dailyMade.grain - stA.dailyMade.cotton) < 1e-9 && Math.abs(stA.dailyMade.grain - stB.dailyMade.grain) < 1e-9, JSON.stringify(stA.dailyMade));
 check('食品厂优先用本地粮食产出食品', stA.dailyMade.food > 0 && stA.tradeCost > 0, JSON.stringify(stA.dailyMade) + ' cost=' + stA.tradeCost);
 check('食品厂/纺织厂造价维护与产出平衡', CM.IND.food.outputs.food === 0.8 && CM.IND.textile.outputs.textile === 0.8 && CM.IND.food.cost === 9000 && CM.IND.textile.cost === 10000 && CM.IND.food.upkeep === 140 && CM.IND.textile.upkeep === 160 && CM.IND.food.inputs.grain === 1 && CM.IND.textile.inputs.cotton === 1 && CM.GOODS.grain.buy === 80 && CM.GOODS.cotton.buy === 90);
 check('原料不足按市价外购并计入成本', stA.tradeCost > 0, 'cost=' + stA.tradeCost);

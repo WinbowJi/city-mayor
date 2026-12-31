@@ -314,9 +314,12 @@
             if (od) daily.cost += short * (od.buy || od.price) * disc;
           }
         }
+        /* 农场靠天吃饭：每天产量有 ±10% 的确定性波动（同种子同日同地块稳定） */
+        const farmVar = b.kind === 'farm' ? (0.9 + 0.2 * CM.hash2(t.x, t.y, ((sn + st.day * 23 + 11) >>> 0))) : 1;
         for (const k in d.outputs) {
-          stock[k] = (stock[k] || 0) + d.outputs[k];
-          daily.made[k] = (daily.made[k] || 0) + d.outputs[k];
+          const qty = d.outputs[k] * farmVar;
+          stock[k] = (stock[k] || 0) + qty;
+          daily.made[k] = (daily.made[k] || 0) + qty;
         }
       }
     }
