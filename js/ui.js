@@ -1038,7 +1038,7 @@
       [['auto', '自动'], ['small', '偏小'], ['normal', '标准'], ['large', '偏大'], ['xlarge', '特大']].map(function (o) {
         return '<button type="button" class="fs-opt" data-fs-mode="' + o[0] + '">' + o[1] + '</button>';
       }).join('') +
-      '</div><span class="fs-hint">自动模式按屏幕宽度缩放，手机/平板会自动变小</span></div>' +
+      '</div><span class="fs-hint" id="fsHint">自动模式按屏幕宽度缩放，手机/平板会自动变小</span></div>' +
       (state.seed != null ? '<button class="mbtn" id="mSeedCopy"><b>复制地图种子</b><span>种子 ' + CM.esc(String(state.seed)) + ' · 发给朋友可生成同一座岛</span></button>' +
         '<button class="mbtn" id="mShareLink"><b>复制开图链接</b><span>粘贴到浏览器即可用同一张地图开新局</span></button>' : '') +
       '<button class="mbtn" id="mExport"><b>导出当前城市</b><span>下载当前世界为 .json 文件</span></button>' +
@@ -1050,6 +1050,8 @@
     CM.$$('.fs-opt', U.els.modalRoot).forEach(function (x) {
       x.classList.toggle('active', x.dataset.fsMode === U.fontMode());
     });
+    const fsHint0 = CM.$('#fsHint', U.els.modalRoot);
+    if (fsHint0) fsHint0.textContent = '当前字号：' + Math.round(U.fontScale() * 100) + '%' + (U.fontMode() === 'auto' ? '（自动随屏幕宽度变化）' : '');
     CM.$('#mResume', U.els.modalRoot).addEventListener('click', function () { U.closeModal(); state.paused = false; });
     CM.$('#mBg', U.els.modalRoot).addEventListener('click', function () {
       CM.game.toggleBg();
@@ -1069,6 +1071,8 @@
         CM.$$('.fs-opt', U.els.modalRoot).forEach(function (x) {
           x.classList.toggle('active', x.dataset.fsMode === U.fontMode());
         });
+        const hint = CM.$('#fsHint', U.els.modalRoot);
+        if (hint) hint.textContent = '当前字号：' + Math.round(U.fontScale() * 100) + '%' + (U.fontMode() === 'auto' ? '（自动随屏幕宽度变化）' : '');
       });
     });
     const seedCopy = CM.$('#mSeedCopy', U.els.modalRoot);

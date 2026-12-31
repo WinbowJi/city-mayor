@@ -145,7 +145,8 @@ function httpJson(url) {
         await js("document.querySelector('.fs-opt[data-fs-mode=\"large\"]').click()");
         await sleep(150);
         const fs1 = await js("({v: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs')), mode: document.documentElement.getAttribute('data-fs-mode'), chip: parseFloat(getComputedStyle(document.querySelector('.chip .v')).fontSize), saved: localStorage.getItem('cm_font_mode')})");
-        check(sz.name + ' 菜单可手动切换字体大小并保存', fs1.mode === 'large' && Math.abs(fs1.v - 1.15) < 0.01 && fs1.chip > fs0.chip && fs1.saved === 'large', JSON.stringify(fs1));
+        const fsHint = await js("(document.querySelector('#fsHint') || {}).textContent || ''");
+        check(sz.name + ' 菜单可手动切换字体大小并保存', fs1.mode === 'large' && Math.abs(fs1.v - 1.15) < 0.01 && fs1.chip > fs0.chip && fs1.saved === 'large' && fsHint.indexOf('115%') >= 0, JSON.stringify(fs1) + ' hint=' + fsHint);
         await js("document.querySelector('.fs-opt[data-fs-mode=\"auto\"]').click()");
         await sleep(120);
         await js("CM.ui.closeModal()");
