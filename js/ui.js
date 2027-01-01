@@ -1211,6 +1211,19 @@
         b.onclick = function () {
           const id = b.dataset.world;
           if (b.dataset.broken) { cleanBroken(id); return; }
+          if (!CM.game.getSaveRaw(id) && window.MCCloud && CM.game.cloudUser && CM.game.loadCloud) {
+            b.disabled = true;
+            CM.game.loadCloud(id).then(function (ok) {
+              b.disabled = false;
+              if (ok) {
+                U.hideStart();
+                U.toast('已载入云端存档：' + CM.game.slotName(id), 'good');
+              } else {
+                U.toast('云端存档读取失败', 'bad');
+              }
+            });
+            return;
+          }
           if (CM.game.loadGame(id)) {
             U.hideStart();
             U.toast('已进入世界：' + CM.game.slotName(id), 'good');
@@ -1239,6 +1252,7 @@
       });
     }
     renderWorlds();
+    U.renderWorlds = renderWorlds;
 
     const modeBtns = CM.$$('.mode', sc);
     modeBtns.forEach(function (b) {
