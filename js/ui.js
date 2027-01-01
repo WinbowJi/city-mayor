@@ -1044,7 +1044,7 @@
       '<button class="mbtn" id="mExport"><b>导出当前城市</b><span>下载当前世界为 .json 文件</span></button>' +
       '<button class="mbtn" id="mRestart"><b>回到世界列表</b><span>保存当前世界并返回世界列表</span></button>' +
       '</div>' +
-      '<div class="menu-links">' + '<a href="https://game.telson.dev/" target="_blank" rel="noopener">游戏首页</a><a href="https://game.telson.dev/my-city/" target="_blank" rel="noopener">我的城市介绍</a><a href="https://game.telson.dev/my-city/guide/" target="_blank" rel="noopener">玩法指南</a><a href="https://telson.dev/" target="_blank" rel="noopener">telson.dev ↗</a>' + '</div>';
+      '<div class="menu-links">' + '<a href="https://game.telson.dev/" target="_blank" rel="noopener">游戏首页</a><a href="https://game.telson.dev/my-city/" target="_blank" rel="noopener">我的城市介绍</a><a href="https://game.telson.dev/my-city/guide/" target="_blank" rel="noopener">玩法指南</a><a href="https://game.telson.dev/my-city/changelog/" target="_blank" rel="noopener">更新日志</a><a href="https://telson.dev/" target="_blank" rel="noopener">telson.dev ↗</a>' + '</div>';
     U.openModal(html, function () { state.paused = false; });
     state.paused = true;
     CM.$$('.fs-opt', U.els.modalRoot).forEach(function (x) {
