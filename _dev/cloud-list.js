@@ -68,6 +68,16 @@ const server = http.createServer((req, res) => {
       return { ok: ok, name: name, ren: window.__clren, del: window.__cldel, left: CM.game.cloudSaves.length };
     })()`);
     check('云端存档条目可重命名与删除并同步云端', cloudOps.ok === true && cloudOps.name === '云端新名' && cloudOps.ren === 'c1:云端新名' && cloudOps.del === 'c1' && cloudOps.left === 0, JSON.stringify(cloudOps));
+    const brokenFallback = await js(`(function(){
+      CM.game.cloudUser = { username: 'tester' };
+      CM.game.cloudSaves = [{ id: 'c2', name: '云端二号', meta: { mode: 'manage', seed: '7', day: 2, pop: 3 }, updatedAt: Math.floor(Date.now() / 1000), bytes: 100 }];
+      localStorage.setItem('cm_save_index_v2', JSON.stringify([{ id: 'c2', name: '旧索引名', at: 1 }]));
+      var list = CM.game.listSaves();
+      var item = list.find(function (x) { return x.id === 'c2'; });
+      localStorage.removeItem('cm_save_index_v2');
+      return { exists: !!(item && item.exists), cloud: !!(item && item.cloud), desc: item ? item.desc : '' };
+    })()`);
+    check('本机只有索引无实体时按云端存档展示', brokenFallback.exists && brokenFallback.cloud && brokenFallback.desc.indexOf('云端') >= 0, JSON.stringify(brokenFallback));
 
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await send('Page.navigate', { url: 'http://127.0.0.1:' + HTTP_PORT + '/my-city/index.html' });
