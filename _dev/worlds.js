@@ -127,6 +127,7 @@ function httpJson(url) {
     await js("CM.$('#worldList [data-rename]').click()");
     await sleep(150);
     check('重命名按钮打开输入弹窗', await js("!!CM.$('#askTextInput') && CM.$('.modal').textContent.indexOf('重命名世界') >= 0"));
+    check('重命名弹窗显示在开始界面之上且可点击', await js("(function(){ var ok=CM.$('#askOk'); var r=ok.getBoundingClientRect(); var el=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2); var mz=parseFloat(getComputedStyle(CM.$('#modalRoot')).zIndex), sz=parseFloat(getComputedStyle(CM.$('#startScreen')).zIndex); return mz>sz && el===ok; })()"));
     await js("CM.$('#askCancel').click()");
     await sleep(100);
     await js("CM.$('#worldList [data-del]').click()");

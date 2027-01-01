@@ -253,7 +253,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none
 .legend .sw{width:11px;height:11px;border-radius:1px;display:inline-block;border:1px solid rgba(30,44,42,.35)}
 
 /* ---------- 提示：纸条批注 ---------- */
-#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:60px;width:368px;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:40;pointer-events:none}
+#toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:60px;width:368px;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:95;pointer-events:none}
 .toast{
   max-width:368px;padding:7px 13px;border-radius:2px;font-size:calc(12px * var(--fs,1));line-height:1.55;color:var(--ink);
   background:var(--paper2);border:1px solid rgba(30,44,42,.42);border-left:3px solid var(--brass);
@@ -266,7 +266,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0;background:none
 @keyframes tout{to{opacity:0;transform:translateY(-5px)}}
 
 /* ---------- 弹窗：摊开的一张海图 ---------- */
-#modalRoot{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:rgba(4,12,15,.78);backdrop-filter:blur(3px)}
+#modalRoot{position:fixed;inset:0;z-index:100;display:none;place-items:center;background:rgba(4,12,15,.78);backdrop-filter:blur(3px)}
 #modalRoot.on{display:grid}
 .modal{
   width:min(580px,calc(100vw - 48px));max-height:calc(100vh - 80px);overflow:auto;
