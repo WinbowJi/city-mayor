@@ -58,6 +58,16 @@ const server = http.createServer((req, res) => {
     await sleep(300);
     const loaded = await js("({id: window.__cl, hidden: document.querySelector('#startScreen').classList.contains('hidden')})");
     check('点击云端存档条目会调用云端读档并进入游戏', loaded.id === 'c1' && loaded.hidden === true, JSON.stringify(loaded));
+    const cloudOps = await js(`(function(){
+      window.__clren = null; window.__cldel = null;
+      MCCloud.rename = function (id, n) { window.__clren = id + ':' + n; return Promise.resolve(); };
+      MCCloud.del = function (id) { window.__cldel = id; return Promise.resolve(); };
+      var ok = CM.game.renameSave('c1', '云端新名');
+      var name = (CM.game.cloudSaves[0] || {}).name;
+      CM.game.deleteSave('c1');
+      return { ok: ok, name: name, ren: window.__clren, del: window.__cldel, left: CM.game.cloudSaves.length };
+    })()`);
+    check('云端存档条目可重命名与删除并同步云端', cloudOps.ok === true && cloudOps.name === '云端新名' && cloudOps.ren === 'c1:云端新名' && cloudOps.del === 'c1' && cloudOps.left === 0, JSON.stringify(cloudOps));
 
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await send('Page.navigate', { url: 'http://127.0.0.1:' + HTTP_PORT + '/my-city/index.html' });

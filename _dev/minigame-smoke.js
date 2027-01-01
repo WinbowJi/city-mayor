@@ -132,6 +132,25 @@ const sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms
   ok('自定义种子生效', String(G.state.seed) === '8888');
   ok('创建提示带地图尺寸与种子', ui.toastMsg.indexOf('×') >= 0 && ui.toastMsg.indexOf('种子 8888') >= 0, ui.toastMsg);
   ok('创建世界即落盘并成为当前世界', !!G.worldId && G.listSaves().some(function (s) { return s.name === '冒烟世界' && s.isCurrent; }));
+  const curWid = G.worldId;
+  G.toStart();
+  await sleep(250);
+  ok('开始界面世界条目带改名/删除按钮', !!btn('wren-' + curWid) && !!btn('wdel-' + curWid));
+  const beforeRenameCalls = modalCalls.length;
+  btn('wren-' + curWid).onTap();
+  ok('开始界面改名按钮调起输入弹窗', modalCalls.length === beforeRenameCalls + 1 && modalCalls[modalCalls.length - 1].editable === true);
+  modalCalls[modalCalls.length - 1].success({ confirm: true, content: '改名后的世界' });
+  ok('开始界面改名生效', G.slotName(curWid) === '改名后的世界');
+  const beforeDelCalls = modalCalls.length;
+  btn('wdel-' + curWid).onTap();
+  ok('开始界面删除按钮调起确认弹窗', modalCalls.length === beforeDelCalls + 1 && modalCalls[modalCalls.length - 1].content.indexOf('改名后的世界') >= 0);
+  modalCalls[modalCalls.length - 1].success({ confirm: false });
+  ok('取消删除后世界仍在', G.listSaves().some(function (s) { return s.id === curWid; }));
+  G.renameSave(curWid, '冒烟世界');
+  GameGlobal.__mc.refreshWorlds();
+  btn('world-' + curWid).onTap();
+  await sleep(250);
+  ok('从列表重新进入世界继续测试', !!G.state && G.worldId === curWid);
 
   /* 种子步骤取消：不创建世界，也不影响当前对局 */
   const beforeCancel = G.listSaves().length;

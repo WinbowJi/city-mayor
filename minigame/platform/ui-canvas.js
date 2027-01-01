@@ -236,10 +236,19 @@ Ui.prototype.drawStart = function (ctx, w, h, worlds, actions, icon, page) {
     for (let i = start; i < end; i++) {
       const s = list[i];
       const broken = !s.exists || s.desc === '存档损坏' || s.desc === '空存档位';
-      this.add('world-' + s.id, lx, y, lw, 44, (s.isCurrent ? '● ' : '') + s.name,
-        broken ? () => actions.removeBroken(s.id) : () => actions.world(s.id),
-        { paper: true, active: s.isCurrent, fontSize: 13, sub: shortWorldDesc(s),
-          right: broken ? '损坏' : '进入', rightDanger: broken });
+      if (broken) {
+        this.add('world-' + s.id, lx, y, lw, 44, (s.isCurrent ? '● ' : '') + s.name,
+          () => actions.removeBroken(s.id),
+          { paper: true, active: s.isCurrent, fontSize: 13, sub: shortWorldDesc(s), right: '损坏', rightDanger: true });
+      } else {
+        const aw = 40, ag = 4;
+        const mw = lw - (aw * 2 + ag + 6);
+        this.add('world-' + s.id, lx, y, mw, 44, (s.isCurrent ? '● ' : '') + s.name,
+          () => actions.world(s.id),
+          { paper: true, active: s.isCurrent, fontSize: 13, sub: shortWorldDesc(s), right: '进入' });
+        if (actions.rename) this.add('wren-' + s.id, lx + mw + 6, y, aw, 44, '改名', () => actions.rename(s.id), { paper: true, fontSize: 10.5 });
+        if (actions.del) this.add('wdel-' + s.id, lx + mw + 6 + aw + ag, y, aw, 44, '删除', () => actions.del(s.id), { paper: true, fontSize: 10.5 });
+      }
       y += 50;
     }
     if (totalPages > 1) {

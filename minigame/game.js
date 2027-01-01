@@ -134,7 +134,9 @@ function startLoop() {
             worldPage = Math.min(Math.max(worldPage + d, 0), pages - 1);
             startDirty = true;
           },
-          removeBroken: removeBrokenWorld
+          removeBroken: removeBrokenWorld,
+          rename: renameWorld,
+          del: deleteWorld
         }, icon, worldPage);
       } catch (e) {
         fatal(e);
@@ -285,6 +287,37 @@ function saveAndQuit() {
 function enterWorld(w) {
   if (G.loadGame(w.id)) ui.toast('已进入世界：' + w.name);
   else ui.toast('世界读取失败：存档损坏或版本不符');
+}
+
+function renameWorld(id) {
+  if (!id) return;
+  wx.showModal({
+    title: '重命名世界', editable: true, placeholderText: G.slotName(id),
+    success: (res) => {
+      if (!res.confirm) return;
+      if (G.renameSave(id, res.content)) {
+        refreshWorlds();
+        ui.toast('已重命名');
+      } else {
+        ui.toast('名字不能为空');
+      }
+    }
+  });
+}
+
+function deleteWorld(id) {
+  if (!id) return;
+  const name = G.slotName(id);
+  wx.showModal({
+    title: '删除世界', content: '确定删除「' + name + '」？此操作不可恢复。',
+    success: (res) => {
+      if (!res.confirm) return;
+      G.deleteSave(id);
+      worldPage = 0;
+      refreshWorlds();
+      ui.toast('已删除世界');
+    }
+  });
 }
 
 function renameCurrent() {
