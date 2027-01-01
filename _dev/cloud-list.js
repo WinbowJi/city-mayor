@@ -53,6 +53,7 @@ const server = http.createServer((req, res) => {
       return { found: !!item, text: item ? item.textContent : '', count: document.querySelectorAll('.world-item').length };
     })()`);
     check('开始界面世界列表并入云端存档', list.found && list.text.indexOf('云端城市') >= 0 && list.text.indexOf('云端') >= 0, JSON.stringify(list));
+    check('云端独有存档的显示名取自云端名称', await js("CM.game.slotName('c1')") === '云端城市', await js("CM.game.slotName('c1')"));
     await js("window.__cl = null; CM.game.loadCloud = function (id) { window.__cl = id; return Promise.resolve(true); };");
     await js("document.querySelector('.world-item[data-world=\"c1\"]').click()");
     await sleep(300);
