@@ -121,7 +121,7 @@
     }
 
     /* 3. 私人建筑（住宅/商业/工厂/矿井/旅游）运转状态与统计 */
-    let cap = 0, jobs = 0, resN = 0, ciN = 0, polSources = 0, units = 0, tourCap = 0;
+    let cap = 0, jobs = 0, jobsC = 0, jobsI = 0, resN = 0, ciN = 0, polSources = 0, units = 0, tourCap = 0;
     const rateUnit = { water: 0, power: 0, police: 0, fire: 0, school: 0, health: 0, culture: 0, park: 0, waste: 0 };
 
     for (i = 0; i < tiles.length; i++) {
@@ -145,7 +145,12 @@
 
       if (b.active) {
         if (d.cap) { cap += d.cap; resN++; units++; }
-        if (d.jobs) { jobs += d.jobs; ciN++; units++; }
+        if (d.jobs) {
+          jobs += d.jobs; ciN++; units++;
+          if (CM.RES[b.kind] && CM.RES[b.kind].zone === 'C') jobsC += d.jobs;
+          else if (CM.TOUR[b.kind]) jobsC += d.jobs;
+          else if (CM.IND[b.kind] || b.kind === 'mine') jobsI += d.jobs;
+        }
         if (d.tcap) tourCap += d.tcap;
         const w = (d.cap || d.jobs || d.tcap || 1);
         for (const k in rateUnit) if (t.cov[k]) rateUnit[k] += w;
@@ -243,7 +248,8 @@
       trees: trees, parks: parks, sea: sea, land: land, reclaimed: reclaimed,
       coastLand: st.coastLand || 0,
       polSources: polSources, svcRates: svcRates,
-      tourCap: tourCap, scenic: st.scenic
+      tourCap: tourCap, scenic: st.scenic,
+      jobsC: jobsC, jobsI: jobsI
     };
     st.capacity = cap;
     st.jobs = jobs;
@@ -457,13 +463,34 @@
 
     const cap = s.cap;
     const satF = CM.clamp((st.satisfaction - 25) / 55, 0, 1);
-    const occ = cap > 0 ? CM.clamp(st.pop / cap, 0, 1.3) : 0;
+    const satMul = 0.5 + 0.5 * satF;
+    const jobsC = s.jobsC || 0, jobsI = s.jobsI || 0;
+    const vac = cap > 0 ? Math.max(0, (cap - st.pop) / cap) : 1;
 
-    const lowVac = CM.clamp((0.95 - occ) * 1.3, 0, 1);
-    st.demandR = CM.clamp(lowVac * (0.35 + 0.65 * satF) + (st.pop < 26 ? 0.35 : 0) + 0.05, 0, 1);
-    st.demandC = CM.clamp(un * 1.15 + st.pop / 320 + (st.pop < 25 ? 0.18 : 0) + 0.06 -
-      (s.jobs > labor * 1.35 ? 0.2 : 0), 0, 1);
-    st.demandI = CM.clamp(un * 0.85 + st.pop / 420 + 0.04, 0, 1) * 0.85;
+    /* 住宅需求：没有住房 → 100%；空置越多需求越低，接近住满时升高；岗位多而缺人时也提升 */
+    if (cap <= 0) {
+      st.demandR = 1;
+    } else {
+      let dR = CM.clamp((0.15 - vac) / 0.15, 0, 1);
+      if (st.pop < 26) dR = Math.max(dR, 0.2);
+      if (s.jobs > labor * 1.1 && vac > 0.05) dR = Math.max(dR, 0.55);
+      st.demandR = CM.clamp(dR * satMul + 0.04, 0, 1);
+    }
+    /* 商业需求：按“每 4 个居民约需 1 个商业/服务岗位”估算覆盖度，缺商业或失业高时升高，建了商业/服务后立即下降 */
+    if (st.pop < 5) {
+      st.demandC = jobsC > 0 ? 0.06 : 0.32;
+    } else {
+      const cover = CM.clamp(jobsC / (st.pop * 0.25), 0, 1.5);
+      st.demandC = CM.clamp((1 - Math.min(1, cover)) * 0.85 + un * 0.35, 0, 1);
+    }
+    /* 工业需求：失业越高越需要岗位；工业岗位已占劳动人口 45% 以上后回落，建工厂后立即下降 */
+    if (st.pop < 5) {
+      st.demandI = jobsI > 0 ? 0.06 : 0.30;
+    } else {
+      const indNeed = labor * 0.45;
+      const shortI = indNeed > 0 ? CM.clamp((indNeed - jobsI) / indNeed, 0, 1) : 0;
+      st.demandI = CM.clamp(un * 0.85 + shortI * 0.35, 0, 1);
+    }
 
     const unEff = un * CM.clamp(labor / 25, 0.2, 1);
     let target = cap * (0.45 + 0.55 * satF) * (1 - CM.clamp(unEff * 0.85, 0, 0.78));

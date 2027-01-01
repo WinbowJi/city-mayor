@@ -98,8 +98,8 @@ check('空地图无道路无建筑：net=0 且金库分文不动', empty.net ===
 check('空地图人口容量为 0，人口恒为 0', empty.capacity === 0 && empty.pop === 0 && empty.labor === 0);
 /* pop=0 时 wellbeing 目标满意度为 max(基础分, 55)=55，按 0.014 趋近 */
 check('空地图首日满意度从 58 趋近目标 55（=57.958）', approx(empty.satisfaction, 58 + (55 - 58) * 0.014));
-check('空地图首日需求：R 拉满 1、C=0.24、I=0.034',
-  approx(empty.demandR, 1) && approx(empty.demandC, 0.24) && approx(empty.demandI, 0.034),
+check('空地图首日需求：无房 R=1、缺商业 C=0.32、缺工业 I=0.30',
+  approx(empty.demandR, 1) && approx(empty.demandC, 0.32) && approx(empty.demandI, 0.30),
   [empty.demandR, empty.demandC, empty.demandI].join('/'));
 
 const yearSt = baseState(CM1, 5, 5);
@@ -147,12 +147,42 @@ check('无住宅容量时人口按 1.2%/天流出：100 → 98.8', approx(city.p
 const satTarget = 34 + 9 + 9 - (1 - 7 / 55) * 30;
 check('高失业拉低满意度目标并按天趋近（≈69.381）',
   approx(city.satisfaction, 70 + (satTarget - 70) * 0.014, 1e-9), 'sat=' + city.satisfaction);
-check('需求指数：R≈0.9318、C 拉满 1、I=0.85',
-  approx(city.demandR, 0.9318181818, 1e-9) && approx(city.demandC, 1) && approx(city.demandI, 0.85),
+check('需求指数：无房 R=1、商业≈0.9175、工业拉满 1',
+  approx(city.demandR, 1) && approx(city.demandC, (1 - 7 / 25) * 0.85 + (1 - 7 / 55) * 0.35, 1e-9) && approx(city.demandI, 1),
   [city.demandR, city.demandC, city.demandI].join('/'));
 for (let i = 0; i < 360; i++) CM1.sim.tick(city);
 saneScalars(city, '微型城市连推一整年');
 check('长期高失业下满意度被钳在合法区间且人口不出现负值', city.pop >= 0 && city.satisfaction >= 0);
+
+/* ---------- 3b. 市场需求会随新建建筑即时变化 ---------- */
+(function demandResponsive() {
+  const CMd = loadCM(1);
+  const d = utilCity(CMd);
+  d.pop = 100; d.satisfaction = 70;
+  CMd.sim.tick(d);
+  const baseI = d.demandI, baseC = d.demandC;
+  CMd.tileAt(d, 5, 3).building = { kind: 'steel', active: true, idle: 0 };
+  CMd.sim.tick(d);
+  check('建工厂后工业需求立即下降', d.demandI < baseI * 0.5 && d.demandI < 0.35, 'I ' + baseI + ' -> ' + d.demandI);
+  check('建工厂后失业下降、商业需求也随之回落', d.demandC < baseC, 'C ' + baseC + ' -> ' + d.demandC);
+  CMd.tileAt(d, 4, 2).building = { kind: 'C1', active: true, idle: 0 };
+  CMd.tileAt(d, 2, 4).building = { kind: 'C1', active: true, idle: 0 };
+  CMd.tileAt(d, 4, 4).building = { kind: 'C1', active: true, idle: 0 };
+  CMd.sim.tick(d);
+  check('补建商业后商业需求立即下降', d.demandC < 0.25, 'C=' + d.demandC);
+
+  const CMh = loadCM(1);
+  const h = utilCity(CMh);
+  CMh.tileAt(h, 5, 3).building = { kind: 'R1', active: true, idle: 0 };
+  h.pop = 0; h.satisfaction = 70;
+  CMh.sim.recompute(h);
+  const cap0 = h.capacity;
+  CMh.sim.tick(h);
+  const lowR = h.demandR;
+  h.pop = cap0; h.satisfaction = 70;
+  CMh.sim.tick(h);
+  check('住宅空置时需求低、住满后需求高', cap0 > 0 && lowR < 0.3 && h.demandR > 0.6, 'cap=' + cap0 + ' low=' + lowR + ' high=' + h.demandR);
+})();
 
 /* ---------- 4. 私营建筑：直接建成即 active，sim 不再生楼/自动升级 ---------- */
 const CM0 = loadCM(0);

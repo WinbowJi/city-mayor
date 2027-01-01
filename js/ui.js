@@ -340,10 +340,11 @@
       '<div class="row"><span>常住人口</span><b>' + CM.num(s.pop) + '</b></div>' +
       '</div>';
 
-    h += '<div class="card"><h3>市场需求 <span class="tag">市民想要什么</span></h3>' +
-      meter('住宅 · 住得下', (s.demandR || 0) * 100, 'linear-gradient(90deg,#3f9d63,#6fe09a)') +
-      meter('商业 · 有事做', (s.demandC || 0) * 100, 'linear-gradient(90deg,#3b7fb5,#5ab6ff)') +
-      meter('工业 · 能挣钱', (s.demandI || 0) * 100, 'linear-gradient(90deg,#b57f2f,#f2b95c)') +
+    h += '<div class="card"><h3>市场需求 <span class="tag">每天更新</span></h3>' +
+      meter('住宅需求 · 缺房', (s.demandR || 0) * 100, 'linear-gradient(90deg,#3f9d63,#6fe09a)') +
+      meter('商业需求 · 缺店', (s.demandC || 0) * 100, 'linear-gradient(90deg,#3b7fb5,#5ab6ff)') +
+      meter('工业需求 · 缺岗', (s.demandI || 0) * 100, 'linear-gradient(90deg,#b57f2f,#f2b95c)') +
+      '<div class="row" style="font-size:10px;color:var(--ink-3);padding-top:4px"><span>按空置住房、商业覆盖与失业实时估算</span></div>' +
       '</div>';
 
     let debt = 0;
