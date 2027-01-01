@@ -44,6 +44,8 @@ const server = http.createServer((req, res) => {
     await sleep(3500);
     const live = await js("(function(){return {items:document.querySelectorAll('.cl-item').length,source:document.querySelector('#clSource').textContent,days:document.querySelectorAll('.cl-day').length};})()");
     check('更新日志可加载提交记录（GitHub 或回退快照）', live.items >= 10 && live.days >= 2 && /GitHub|快照/.test(live.source), JSON.stringify(live));
+    const upd = await js("(document.querySelector('#clUpdated') || {}).textContent || ''");
+    check('更新日志显示最近更新时间', /最近更新：\d{4}/.test(upd), upd);
     await shot('changelog-zh.png');
 
     /* 阻断 GitHub API，验证本地快照回退 */
@@ -58,7 +60,8 @@ const server = http.createServer((req, res) => {
     await js("document.querySelector('.lang-toggle [data-lang=\"en\"]').click()");
     await sleep(300);
     const en = await js("({h1:document.querySelector('h1').textContent, source:document.querySelector('#clSource').textContent, badges:Array.from(document.querySelectorAll('.cl-badge')).slice(0,6).map(function(b){return b.textContent;})})");
-    check('英文模式静态文案与提交徽章切换', en.h1.indexOf('Changelog') >= 0 && /snapshot|GitHub/.test(en.source) && en.badges.every(function (b) { return !/[\u4e00-\u9fff]/.test(b); }), JSON.stringify(en));
+    const enUpd = await js("(document.querySelector('#clUpdated') || {}).textContent || ''");
+    check('英文模式静态文案与提交徽章切换', en.h1.indexOf('Changelog') >= 0 && /snapshot|GitHub/.test(en.source) && en.badges.every(function (b) { return !/[\u4e00-\u9fff]/.test(b); }) && /Last updated:/.test(enUpd), JSON.stringify(en) + ' upd=' + enUpd);
 
     /* 手机视口 */
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
